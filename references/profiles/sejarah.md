@@ -12,13 +12,13 @@ Load this profile whenever producing World History, archaeology, engineering her
 
 ---
 
-## 2. 100% 3D PBR Staging & Empathetic Tragedy Rules
+## 2. Smart Hybrid Staging (`~70%` 2.5D Sinematik + `~30%` 3D PBR Hero) & Empathetic Tragedy Rules
 
-- **Light Engineering / Archaeology Topics (Giza, Great Wall, Troy):** Expressive White-Glove Stickman host (`<PaperCutSprite3D />`) wearing period-appropriate historical wardrobe (Egyptian linen tunic, traveler cloak, 1989 coat) inside rich 100% 3D PBR stages + forensic moves (`HubzInvestigationMoves.tsx`).
+- **Light Engineering / Archaeology Topics (Giza, Great Wall, Troy, Gunung Padang):** Pair expressive White-Glove Stickman host (`<PaperCutSprite3D />`) wearing period-appropriate wardrobe inside **rich 2.5D illustrated depth-parallax scenes (`~70%`)** with **1–2 bespoke 3D PBR Hero Cutaways/Maps (`~30%`)** for structural or stratigraphic revelations + forensic moves (`HubzInvestigationMoves.tsx`).
 - **Sensitive & Tragic Topics (Pompeii, Titanic, Black Death, Hiroshima):**
   - Strictly factual, empathetic, neutral storytelling. Never glorify weapons/violence and never use graphic gore or shock clickbait.
-  - Render **100% 3D PBR stages in dignified archival/monochrome/dusk palettes** (`deep-monochrome`, `volcanic-ash`, `abyss-ocean`) — calm architectural/map/monument staging, zero playful cartoon tone.
-- **Act 5 Finale:** Close with `<Stickman3D pose="lantern" showLantern />` (calm non-glaring 3D lantern mascot) inside the episode's golden-dusk 3D stage.
+  - Render **dignified 2.5D archival/monochrome depth-parallax illustrations** for human atmosphere and historical locations, paired with calm **3D PBR technical cutaways or map stages** (`deep-monochrome`, `volcanic-ash`, `abyss-ocean`) — zero playful cartoon tone.
+- **Act 5 Finale:** Close with `<Stickman3D pose="lantern" showLantern />` (calm non-glaring 3D lantern mascot) inside the episode's golden-dusk stage.
 
 ---
 

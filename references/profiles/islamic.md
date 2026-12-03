@@ -15,8 +15,8 @@ Load this profile whenever producing stories of the Prophets (*Kisah Nabi*), Sir
 ## 2. Strict Visual Adab Rules (Non-Negotiable)
 
 - **Zero Prophet Face or Body Depiction:** NEVER draw, render, or silhouette the face, eyes, hands, or Stickman avatar of any Prophet or Angel.
-- **Approved Visual Storytelling for Prophets:**
-  - Sweeping **100% 3D PBR landscapes & architectural spaces** (desert canyons, stone courtyards, moonlit valleys, open sea, wooden ark, ancient masjid, glowing lantern light shafts).
+- **Approved Visual Storytelling for Prophets (Smart Hybrid `~75%` 2.5D Depth + `~25%` 3D Hero):**
+  - Sweeping **2.5D cinematic illustrated depth-parallax landscapes** (`gflow_batch_gen.py` + `depth_map_gen.py`) and **3D PBR Hero architectural/geographic spaces** (desert canyons, stone courtyards, moonlit valleys, open sea, wooden ark, ancient masjid, glowing lantern light shafts).
   - Warm golden radiant light beam, footprints on sand, staff/scroll/lantern symbolism, or **dignified distant back-view robe silhouette** only for non-Prophet companions/crowds when narratively required.
 - **Mascot Separation:** The White-Glove Stickman / 3D Hubz Mascot v2 (`<Stickman3D pose="lantern" showLantern />`) may appear ONLY as the **modern storyteller/host** framing the reflection in Act 5 — NEVER cast as a Prophet or historical religious figure.
 

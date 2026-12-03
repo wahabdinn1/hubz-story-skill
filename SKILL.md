@@ -7,9 +7,9 @@ description: >-
   checking adab, primary sources, 3D PBR staging, broadcast audio, and 4-platform captions.
 ---
 
-# Hubz Story Skill (`v1.0.0` · Unified 3-Profile 3D PBR Storytelling Studio)
+# Hubz Story Skill (`v1.1.0` · Unified 3-Profile Smart Hybrid 2.5D + 3D Studio)
 
-Produce broadcast-grade vertical (`1080x1920`, `30 fps`) animated storytelling Shorts/Reels from a single self-contained skill. Select **1 Topic Profile** at Phase 0 (`islamic`, `sejarah`, or `sains`) while sharing one unified **100% 3D PBR** engine, audio pipeline, and 2026 publishing workflow.
+Produce broadcast-grade vertical (`1080x1920`, `30 fps`) animated storytelling Shorts/Reels from a single self-contained skill. Select **1 Topic Profile** at Phase 0 (`islamic`, `sejarah`, or `sains`) while sharing one unified **Smart Hybrid (`2.5D Cinematic Depth Parallax` + `3D PBR Hero Cutaways`)** engine, audio pipeline, and 2026 publishing workflow.
 
 > **Channel Branding Config:** Copy `brand.config.example.json` to local gitignored `brand.config.json` to set your own channel handles, playlist names, palette, and optional Obsidian tracker path. Never commit secrets or personal channel IDs.
 
@@ -19,17 +19,17 @@ Produce broadcast-grade vertical (`1080x1920`, `30 fps`) animated storytelling S
 
 | Profile (`--pillar`) | Use For | Load This Profile Guide | Key Differentiator |
 |---|---|---|---|
-| **`islamic`** | Kisah Nabi, sirah, sejarah peradaban Islam | [`references/profiles/islamic.md`](references/profiles/islamic.md) | **Dalil Verification (`QS.`/`HR.` shahih)**, strict **Adab `0` Prophet faces/bodies**, `<DalilCard />`, non-phonetic KBBI spelling |
-| **`sejarah`** | Sejarah dunia, arkeologi, tragedi bersejarah | [`references/profiles/sejarah.md`](references/profiles/sejarah.md) | **Primary Source + live URL**, `<SourceCard />`, thematic Stickman wardrobe, tragedies in dignified **archival/monochrome 3D PBR** |
-| **`sains`** | Sains populer, fisika, geologi, antariksa | [`references/profiles/sains.md`](references/profiles/sains.md) | **Institutional Source + live URL** (`NASA`/`BMKG`/`USGS`/`ICAO`), **Scientific Accuracy Guard**, 3D cutaway/globe/macro hero shots |
+| **`islamic`** | Kisah Nabi, sirah, sejarah peradaban Islam | [`references/profiles/islamic.md`](references/profiles/islamic.md) | **Dalil Verification (`QS.`/`HR.` shahih)**, strict **Adab `0` Prophet faces/bodies**, `<DalilCard />`, `~75%` 2.5D cinematic depth landscapes + `~25%` 3D hero/mascot |
+| **`sejarah`** | Sejarah dunia, arkeologi, tragedi bersejarah | [`references/profiles/sejarah.md`](references/profiles/sejarah.md) | **Primary Source + live URL**, `<SourceCard />`, `~70%` 2.5D cinematic depth scenes (dignified archival/monochrome for tragedies) + `~30%` 3D PBR Hero Cutaway |
+| **`sains`** | Sains populer, fisika, geologi, antariksa | [`references/profiles/sains.md`](references/profiles/sains.md) | **Institutional Source + live URL** (`NASA`/`BMKG`/`USGS`/`ICAO`), **Scientific Accuracy Guard**, `~65%` 3D PBR globes/diagrams + `~35%` 2.5D human hooks |
 
 ---
 
-## Single Source of Truth Numeric Spec (`v1.0.0` — Authoritative Across All Guides)
+## Single Source of Truth Numeric Spec (`v1.1.0` — Authoritative Across All Guides)
 
 | Parameter | Locked Standard |
 |---|---|
-| **Visual Mode** | **100% Real 3D PBR Stages** (`assets/Hubz3DWorlds.tsx` + `<PaperCutSprite3D />`); tragedies use dignified archival/monochrome 3D PBR; `islamic` mode enforces strict `0` Prophet face/body depiction |
+| **Visual Mode** | **Smart Hybrid (`2.5D Cinematic Depth Parallax` + `3D PBR Hero Cutaways`):** `sejarah`/`islamic` use `~70-75%` rich 2.5D illustrated worlds (`gflow_batch_gen.py` + `depth_map_gen.py` parallax + `<PaperCutSprite3D />`) + `~25-30%` bespoke 3D PBR Hero diagrams/maps (`Hubz3DWorlds.tsx`); `sains` uses `~65%` 3D PBR globes/cutaways + `~35%` 2.5D human hooks; tragedies stay dignified archival/monochrome; `islamic` enforces strict `0` Prophet face/body depiction |
 | **Script Length & Language** | **`190-255` words** · **`90-120s`** target (`130s` hard max) · Bahasa Indonesia lisan baku-natural (zero phonetic leaks, zero em-dashes, zero listicles) |
 | **Voice Tempo & Pauses** | **`130-136 WPM`** (`Charon`, adaptive `atempo`) · routine **`0.32s`**, question **`0.48s`**, hook breath **`0.70s`**, Act 3 Hush Silence **`1.05s`** |
 | **Narrative Engine** | 5-Act Curiosity + 2nd-person POV + **Detective Pivot (`TAPI` or curiosity question — literal `MAKANYA` optional)** + Binary A/B CTA |
@@ -63,11 +63,11 @@ Never skip or combine gates. Always verify new 3D stages on calibration stills b
 4. Write `TREATMENT.md` (all 7 sections, including `SourceCard`/`DalilCard` entries with live URLs or exact surah/hadith numbers).
 5. **STOP AT GATE 1:** Present verified sources/dalil, full script, `TREATMENT.md` summary, and asset plan. Wait for explicit user approval before generating audio, images, or video.
 
-### Phase 1–4: 100% 3D PBR Production & 4-Gate QA
+### Phase 1–4: Smart Hybrid (`2.5D Depth + 3D Hero`) Production & 4-Gate QA
 1. Read `references/TECHNIQUE.md`.
 2. **Phase 1 (Audio & Alignment):** Generate VO via `scripts/gemini_tts_gen.py --pillar <pillar>`, align & tighten pacing via `scripts/align_vo.py` (`130-136 WPM`, `0.32s`/`0.48s`/`0.70s`/`1.05s` -> writes `narration.mp3`, `word_pop.json`, `beats.json`, `subtitles_id.srt`), pass `scripts/asr_check.py --min-ratio 0.82`, and render `48 kHz` real-instrument music + foley via `scripts/audio_engine/` (first-time setup: run `python scripts/audio_engine/fetch_instruments.py`).
-3. **Phase 2 (`0`-Credit Character Sheets & Props):** Generate character acting sheets and archival props via `scripts/gflow_batch_gen.py` (automatic `0`-credit guard), slice sprites with `scripts/slice_and_key_sprites.py`, and pass **QA Gate 1** visually.
-4. **Phase 3 (Remotion 3D PBR Worlds & Stills Calibration):** Copy `assets/HubzV6Engine.tsx`, `assets/Hubz3DWorlds.tsx`, and `assets/HubzInvestigationMoves.tsx`; build real 3D PBR stages for ALL shots (`WorldAtmosphere3D` + procedural PBR + 3-pass `LemoPostFX3D`) with `<PaperCutSprite3D />` (or dignified light/silhouette staging in `islamic` mode), `<SmartKaraokeCaption maxWords={3} />`, zero top-right in-video watermark, and `<Stickman3D pose="lantern" showLantern />` on Act 5. Pass **QA Gate 2** on `6-8` calibration stills, then render full MP4.
+3. **Phase 2 (`0`-Credit Illustrated Worlds, Depth Maps & Character Sheets):** Generate cinematic narrative backdrops (`bg_*.png`), archival props, and character acting sheets via `scripts/gflow_batch_gen.py` (automatic `0`-credit guard), generate depth maps (`scripts/depth_map_gen.py`) for 2.5D parallax scenes, slice sprites with `scripts/slice_and_key_sprites.py`, and pass **QA Gate 1** visually.
+4. **Phase 3 (Remotion Smart Hybrid Assembly & Stills Calibration):** Copy `assets/HubzV6Engine.tsx`, `assets/Hubz3DWorlds.tsx`, and `assets/HubzInvestigationMoves.tsx`; pair rich 2.5D depth-parallax narrative shots (with `<PaperCutSprite3D />` or dignified light/silhouette staging in `islamic` mode) with bespoke 3D PBR Hero stages (`WorldAtmosphere3D` + procedural PBR + 3-pass `LemoPostFX3D`) for technical cutaways, maps, globes, and space physics; add `<SmartKaraokeCaption maxWords={3} />`, zero top-right in-video watermark, and `<Stickman3D pose="lantern" showLantern />` on Act 5. Pass **QA Gate 2** on `6-8` calibration stills, then render full MP4.
 5. **Phase 4 (Mix, Broadcast Master & QA Gates 3–4):** Master via `scripts/master_mux.py` (`-14.0 LUFS`, `<= -1.0 dBFS`, `latency=1`), pass **QA Gate 3 (`scripts/qc_pixel_scan.py --video`)** and **QA Gate 4 (`scripts/contact_sheet.py` visual audit of 16–20 settled frames)**.
 
 ### Phase 5: Gate 2 Social Kit & Finalization

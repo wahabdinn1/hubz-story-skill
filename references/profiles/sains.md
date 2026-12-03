@@ -12,9 +12,10 @@ Load this profile whenever producing Popular Science, physics, geology, aviation
 
 ---
 
-## 2. 100% 3D PBR Scientific Accuracy Guard
+## 2. Smart Hybrid Staging (`~65%` 3D PBR Hero + `~35%` 2.5D Human Hook) & Accuracy Guard
 
-- **Hero 3D Technical Stages:** Build bespoke 3D PBR cutaways, topographic maps, tectonic cross-sections, planetary globes, or macro molecular/mineral scenes inside `<Ep>World3DStages.tsx` with `WorldAtmosphere3D` + 3-pass `LemoPostFX3D`. Omit the Stickman completely on pure cutaway/map/macro shots so the scientific mechanism commands 100% of the frame.
+- **Hero 3D Technical Stages (`~65%`):** Build bespoke 3D PBR cutaways, topographic maps, tectonic cross-sections, planetary globes, or orbital/physics simulations inside `<Ep>World3DStages.tsx` with `WorldAtmosphere3D` + 3-pass `LemoPostFX3D`. Omit the Stickman completely on pure cutaway/map/macro shots so the scientific mechanism commands 100% of the frame.
+- **2.5D Cinematic Human Hooks (`~35%`):** Use `gflow_batch_gen.py` + `depth_map_gen.py` parallax backdrops + expressive `<PaperCutSprite3D />` Stickman for relatable human openings, real-world everyday impact (e.g., coastal flooding, night-sky stargazing, terrace heat), and calm Act 5 reflection.
 - **Physical Correctness Checks:**
   - Verify directional accuracy (e.g., Earth rotates west-to-east, subduction slab angle, jet engine intake -> compressor -> combustion -> turbine flow, geographic island positions).
   - Never use brick/masonry procedural textures (`sandstone`/`stone-masonry`) on natural terrain maps or geological strata — use `desert-sand` or `basalt-rock`.
