@@ -1,0 +1,23 @@
+{
+  "channelName": "Your Channel Name",
+  "handles": {
+    "youtube": "@yourchannel_yt",
+    "instagram": "@yourchannel_ig",
+    "facebook": "@yourchannel_fb",
+    "tiktok": "@yourchannel_tt"
+  },
+  "brandColors": {
+    "accentGold": "#FFD700",
+    "deepNavy": "#1A1A2E"
+  },
+  "schedule": {
+    "dailySlot": "19:00 WIB",
+    "maxPerDay": 1
+  },
+  "playlists": {
+    "islamic": "Kisah Nabi",
+    "sejarah": "Sejarah Dunia",
+    "sains": "Sains Populer"
+  },
+  "optionalTrackerPath": ""
+}

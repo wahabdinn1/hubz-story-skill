@@ -1,0 +1,91 @@
+# Hubz Story v6: Multi-Platform Publishing Guide (`PUBLISHING.md`)
+
+Gate 2 social metadata, Keyword Mapping Table, color-coded dual thumbnails, linters, and Season 2 Obsidian Content Tracker protocol. Wait for explicit user approval at Gate 2 before writing `publishing/metadata.md`, rendering thumbnails, or marking Obsidian `Siap Upload`.
+
+---
+
+## 1. Publish Cadence & Live Keyword Mapping (`search_web` Per Platform)
+
+- **Strict Publish Rhythm:** Publish exactly **`1` video/day at `19.00 WIB`** across YouTube Shorts, Instagram Reels, Facebook Reels, and TikTok. Never burst `2-4` uploads on the same day or publish off-hours.
+- Run at least **4 live Indonesian web searches** (1 per platform intent) before drafting metadata. Never copy-paste a single keyword list across all four platforms:
+  1. **YouTube Shorts (Evergreen / Search Intent):** Search concrete Indonesian queries (e.g. `bagaimana piramida giza dibangun tanpa mesin`, `kenapa el nino 2026 indonesia bmkg`). Extract **3 concrete search queries** for description lines 1-2 + `12-14` specific lowercase backend tags.
+  2. **TikTok (Colloquial / Problem-Led Search):** Search `site:tiktok.com <topik>` or `<topik> penjelasan singkat tiktok`. Extract **1 primary long-tail keyword** (mirror verbatim in `script.txt`, on-screen text, and first `80` chars of caption for **Triple Mention**) + **1 secondary query** for Pinned Comment + `3-5` active niche tags.
+  3. **Instagram Reels (Explore / Save-Share Discovery):** Search `site:instagram.com <topik> reels` or popular Indonesian history/science tags. Extract **1 concrete visual/curiosity hook (`<=90` chars before `... more`)** + `3-5` topical tags (`#sejarahdunia` or `#sainspopuler`, `#faktamenarik`, topic-specific tag).
+  4. **Facebook Page & Reels (Conversation / Dilemma):** Formulate **1 concrete curiosity question or second-person dilemma naming the exact subject** (`0` hashtags, `0` external URLs in caption body).
+- **Mandatory Keyword Mapping Table (`publishing/metadata.md` Section `## 2`):**
+  Always render an explicit mapping table:
+  `Platform | Researched Query | Intent | Exact Placement (Title / First 80c / On-Screen / Pinned Comment / Tags)`
+
+---
+
+## 2. Four Platform Kits (2026 Short-Form Caption Standard + 4-Step Humanizer)
+
+**Cross-Platform 2026 Rules (distilled from `vyralcontent` + `rediumvex` + local linters):**
+- **Native, never copy-pasted:** Every platform MUST use a **different caption formula** tuned to its #1 2026 distribution signal (`DM Shares > Saves > Stance Comments > Watch Time > Likes`).
+- **Short & Spoiler-Free:** Never write a long summary that spoils the video before the viewer finishes watching. Stick strictly to each platform's character sweet-spot below.
+- **Anti-Engagement-Bait & One Ask:** Strictly **ONE clear CTA per caption**. Never use `"like if you agree"`, `"follow for part 2"`, `"comment YES"`, or `"tag 3 friends"`. Ask for a specific DM share (*"Kirim ke temanmu yang..."*) or a real opinion/stance (*"Lebih ngeri A atau B?"*).
+- **Zero Episode Boilerplate:** Never add episode-number labels (`Sains Populer · Ep 02`) to captions or clean thumbnails — cold feed viewers lack prior episode context.
+
+1. **YouTube Shorts (`yt-package` + `yt-seo` Shorts Mode · Formula: SEO Search Hook + Stance CTA):**
+   - Pick a punchy **3-word thumbnail headline** with **zero word overlap** with the YouTube title.
+   - **Curiosity-Gap & Conflict Title (`<=40-45` chars ideal so both mobile & desktop stay unclipped, max `58` chars):** Lead with `"Kenapa...?"`, `"Bagaimana...?"`, `"Apa yang Terjadi Jika...?"`, or a concrete conflict/dilemma with a real figure (`8 Bandara`, `2,3 Juta Batu`). **Hard ban on duration or format-filler titles** (`"2 Menit"`, `"30 Menit"`, `"Full"`, `"Kompilasi Lengkap"`, `"Urutan Kronologis"`). Run `python .agents/skills/hubz-story-skill/scripts/yt_title_lint.py --title "..." --thumb "<3_WORDS>"` (target **`100/100`**).
+   - **Parser-Safe Title Block (`local-social-publisher`):** Write the 3 YouTube title options as **3 bare lines inside ONE ` ```text ` code block** under a heading containing `Judul` (zero `[PILIHAN A]` prefixes or separate code blocks):
+     ```text
+     <judul 1>
+     <judul 2>
+     <judul 3>
+     ```
+   - **Compact SEO Description (`150-300` chars) & Parser-Safe Backend Tags:** Put the YouTube description inside `### YouTube Shorts (Deskripsi ...)`, front-loading the primary search query inside the **first `100` chars** + `1` stance question + short source credit + `3-5` all-lowercase hashtags (`#shorts` included). Immediately follow with the exact bold label and single inline backtick line (NEVER an H4 `#### Backend Tags` fenced block):
+     ```markdown
+     **Tags backend YouTube Studio (`14/15`, semua lowercase):**
+     `tag1, tag2, tag3, ...`
+     ```
+     Zero chapter timelines (`00:00`), zero boilerplate series labels; `12-14` (`<=15`) all-lowercase tags; zero `#fyp`/`#viral`/`#reels`.
+   - **Playlist:** Assign to `Sejarah Dunia` or `Sains Populer`.
+2. **Instagram Reels (`ig-caption` Short-First Mode · Formula: Curiosity Gap + DM Share CTA):**
+   - **Sweet-spot length: `80-200` chars body** (ideal `138-150` chars). Line 1 MUST be **`<=90` chars** so it lands uncut before `... more` with the main keyword inside the visible window.
+   - **Optimize for DM Shares (#1 IG Reels signal):** Pair the 1-line hook with ONE specific send prompt (*"Kirim ke temanmu yang sering..."*) + `3-5` all-lowercase niche hashtags below the fold, `0` links, `0` emoji spam.
+   - Lint via `python .agents/skills/hubz-story-skill/scripts/ig_caption_lint.py <ig.txt> --keywords "<k1,k2,k3,k4>"`.
+3. **Facebook Page / Reels (`SOCIAL_BENCHMARKS.md` + `scripts/fb_caption_gen.py` · Formula: Curiosity Question + Short Punch):**
+   - **Line 1 MUST match the chosen YouTube title verbatim.** **NEVER pass `--series-label`** (no `Sains Populer · Ep 02` on Line 2).
+   - **Ultra-short body (`<=200` chars total, 3 crisp lines):** Line 1 exact YT title -> `1` punchy factual sentence (zero spoilers) -> `1` short binary stance question. Never promise a future *"Besok 19.00 WIB..."* episode unless already scheduled.
+   - **`0` hashtags** and **`0` external URLs** in Facebook caption body; place the YouTube link strictly in the **Pinned Comment**.
+   - Validate via `python .agents/skills/hubz-story-skill/scripts/fb_caption_gen.py --check <file> --yt-title "<Exact YT Title>" --mode season2`.
+4. **TikTok (`scripts/tiktok_lint.py` · Formula: Myth Buster / Watch-Time Hook):**
+   - Single compact field: **`<=110` chars readable body** (hook + primary TikTok keyword inside first `80` chars, **Triple Mention** mirrored in `script.txt` & on-screen text) + **`3-5` all-lowercase niche hashtags** = **`<=250` chars TOTAL** (hard fail `>280`, zero `#fyp`/`#viral`/`#foryou`/`#shorts`/`#reels`).
+   - Place the stance discussion question + secondary query in the **Pinned comment (TikTok SEO)**.
+   - Truthful REACH config: Cover `9:16` (`thumbnail-9x16.png`), `Privacy: Public`, `Comments/Duet/Stitch: ON`, **`Disclosure: AI-generated / AIGC label: ON (ilustrasi & VO AI)`**, `Delivery: Inbox Draft (Hubz Publisher)`.
+5. **Required `metadata.md` Sections, Objection-Killer Pinned Comment & Final Lints:**
+   - Include `## 4. Pinned Comment` and `## 5. Pre-Publish Checklist`.
+   - **Objection-Killer Pinned Comment (Hubz Publisher Parser Contract):** Never repeat the caption or paste a dry bibliography wall in `## 4. Pinned Comment`. Write **1 crisp bonus fact or objection-killer** (answering the #1 skeptical question viewers are about to type so they read while the video loops, lifting watch time) directly as a **Markdown blockquote (`> ...`)** — `local-social-publisher/src/features/hubz-importer/parser.ts` ONLY reads lines starting with `>` inside `## 4. Pinned Comment`! Put any optional Facebook YouTube URL or TikTok First Comment note on normal bullet lines below the blockquote so they don't overwrite the parsed `pinnedComment`.
+   - Full 4-step Humanizer pass: zero `bukan X melainkan Y`, zero forced triads, zero em-dashes (`U+2014`).
+   - Must pass ALL THREE (all bundled inside `scripts/`):
+     - `python .agents/skills/hubz-story-skill/scripts/qc_pixel_scan.py --metadata projects/season-<N>/<ep>/publishing/metadata.md` (`QC_CHECK_PASS`)
+     - `python .agents/skills/hubz-story-skill/scripts/tiktok_lint.py --metadata projects/season-<N>/<ep>/publishing/metadata.md --script projects/season-<N>/<ep>/script.txt --keyword "<primary_keyword>"` (`TIKTOK_LINT_PASS`)
+     - `python .agents/skills/hubz-story-skill/scripts/fb_caption_gen.py --check projects/season-<N>/<ep>/publishing/fb_caption.txt --yt-title "<Exact YT Title>" --mode season2` (`FB_CAPTION_PASS`)
+
+---
+
+## 3. Clean High-CTR Dual Thumbnails (`0` Credits via `scripts/make_thumbnails.py --clean`)
+
+Render both `16:9` (`1280x720`) and `9:16` (`1080x1920`) thumbnails using **`--clean` mode** (zero episode/source badge clutter, maximum visual contrast, strictly Gold `#FFD700` / Deep Navy `#1A1A2E` brand identity):
+```powershell
+python .agents/skills/hubz-story-skill/scripts/make_thumbnails.py `
+  --pillar sains --clean `
+  --words "KACA DI MESIN?" `
+  --stat-badge "2.000°C" `
+  --art-dir projects/season-<N>/<ep>/remotion/public/art --out-dir projects/season-<N>/<ep>/publishing `
+  --bg bg_thumb_volcano3d.png --bg2 bg_thumb_jet3d.png --actor host_sains_1.png
+```
+- **Clean High-CTR Composition Rules:**
+  - Extract clean caption-free 3D frames directly from the rendered video (`--bg` + optional `--bg2` smooth cross-blend) + expressive White-Glove Stickman pointing at the focal hazard/mystery (`--actor`).
+  - Use **2-3 massive bold words** (`White` line 1 / `Gold #FFD700` line 2 with thick `#1A1A2E` stroke) that never repeat words in the YouTube title, plus at most **1 crisp numeric `--stat-badge`** (e.g. `2.000°C`) — **no `S2-02 · SAINS POPULER` or source pill clutter**.
+  - Locked safe zones: `9:16` headline in upper safe zone (`y=335/490`, bottom `~300px` clear of UI captions & right-side icons); `16:9` bottom-right clear of YT duration badge. Visually inspect BOTH PNGs via `read_file`.
+
+---
+
+## 4. Season 2 Obsidian Content Tracker & Phase 6 Loop
+
+- Tracker file: `Hubz/Ngonten/Content Tracker - Season 2 Sejarah & Sains.md` (inside the user's Obsidian vault).
+- Keep `> [!todo]+` ONLY on the active batch (`> [!todo]-` on completed or future batches).
+- Update `updated: YYYY-MM-DD`, check off Phase 0-5 boxes, set status to `Siap Upload`, and log **Phase 6 (`48h` & `7d`)** results per [`SOCIAL_BENCHMARKS.md`](SOCIAL_BENCHMARKS.md).

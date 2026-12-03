@@ -1,0 +1,22 @@
+# Local channel configuration & secrets (never commit personal handles, IDs, or keys)
+brand.config.json
+.env
+.env.*
+
+# Downloaded CC0 48 kHz audio sample library (~1 GB; fetch via scripts/audio_engine/fetch_instruments.py)
+scripts/audio_engine/instruments/
+
+# Python & Node artifacts
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+node_modules/
+
+# Rendered media & temporary files
+*.mp4
+*.wav
+*.mp3
+*.tmp
+.DS_Store
+Thumbs.db
