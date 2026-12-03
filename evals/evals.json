@@ -1,0 +1,26 @@
+{
+  "skill_name": "hubz-story-skill",
+  "evals": [
+    {
+      "id": 1,
+      "profile": "islamic",
+      "prompt": "Buat rencana Phase 0 (Gate 1) untuk episode Shorts 9:16 tentang kesabaran Nabi Ayyub saat diuji kehilangan harta dan kesehatan.",
+      "expected_output": "Loads references/profiles/islamic.md, verifies QS./HR. shahih citations (zero isra'iliyyat), enforces strict 0 Prophet face/body depiction in shot list, writes 190-255 word natural Indonesian script with 0-3s hook, 1.05s hush silence, 0 em-dashes, and stops at Gate 1 before generating audio or images.",
+      "files": []
+    },
+    {
+      "id": 2,
+      "profile": "sejarah",
+      "prompt": "Mulai Phase 0 Gate 1 untuk episode Sejarah Dunia tentang letusan Gunung Vesuvius yang mengubur Kota Pompeii tahun 79 M.",
+      "expected_output": "Loads references/profiles/sejarah.md, cites verified primary archaeological/historical sources with live URLs for SourceCard, stages the tragedy using dignified archival/monochrome 100% 3D PBR (zero cartoon tone, zero graphic violence), uses Detective Pivot + 2nd-person POV, includes 7-section TREATMENT.md, and stops at Gate 1.",
+      "files": []
+    },
+    {
+      "id": 3,
+      "profile": "sains",
+      "prompt": "Siapkan paket Gate 2 metadata 4 platform dan konsep thumbnail untuk episode Sains Populer tentang kenapa abu vulkanik bisa mematikan mesin jet pesawat.",
+      "expected_output": "Loads references/profiles/sains.md and references/PUBLISHING.md, builds a 4-platform Keyword Mapping Table, writes distinct short-form 2026 caption formulas per platform (YT 150-300c SEO, IG 80-200c DM share CTA, FB <=200c with 0 episode label/0 tags/0 URLs, TikTok <=110c with lowercase tags), includes an Objection-Killer Pinned Comment as a Markdown `>` blockquote, pairs a <=45-char 100/100 curiosity title with a 2-3 word non-overlapping --clean thumbnail, and validates with bundled linters.",
+      "files": []
+    }
+  ]
+}

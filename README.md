@@ -22,11 +22,17 @@ A self-contained, agent-ready production skill for building vertical **9:16 3D P
 
 ## Quick Installation
 
-Clone directly into your coding agent's skills directory (Claude Code, Antigravity, Codex, Cursor, etc.):
+Clone directly into your coding agent's skills directory:
 
 ```bash
-# Example: workspace-local agent skills folder
+# Workspace-local (Antigravity, Codex, Cursor, Claude Code)
 git clone https://github.com/<your-username>/hubz-story-skill.git .agents/skills/hubz-story-skill
+
+# Global Claude Code user skills
+git clone https://github.com/<your-username>/hubz-story-skill.git ~/.claude/skills/hubz-story-skill
+
+# Global cross-runtime skills (Codex / Gemini CLI / Copilot CLI)
+git clone https://github.com/<your-username>/hubz-story-skill.git ~/.agents/skills/hubz-story-skill
 ```
 
 > **Windows Tip (Zero-Drift Development):** Clone once into `web-projects/hubz-story-skill`, then link it into any workspace with a native Directory Junction (no admin required):
@@ -61,6 +67,8 @@ Required CLI tools on `PATH`: `python >= 3.10`, `node >= 20`, `ffmpeg` / `ffprob
 hubz-story-skill/
 ├── SKILL.md                        # Unified 3-profile router & Single Source of Truth spec
 ├── brand.config.example.json       # Public channel config template (copy -> brand.config.json)
+├── evals/
+│   └── evals.json                  # 3 cross-profile evaluation prompts (islamic, sejarah, sains)
 ├── references/
 │   ├── profiles/
 │   │   ├── islamic.md              # Dalil verification, 0-face Adab, DalilCard

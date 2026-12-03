@@ -1,13 +1,10 @@
 ---
 name: hubz-story-skill
 description: >-
-  Unified standalone end-to-end production skill for vertical 9:16 3D PBR animated storytelling
-  Shorts/Reels across 3 modular topic profiles: Islamic History & Prophets (`islamic`, strict
-  Dalil & 0-face Adab), World History (`sejarah`, Primary Source + archival 3D PBR), and Popular
-  Science (`sains`, Institutional Source + Scientific Accuracy Guard). Bundles 100% 3D PBR
-  Three.js/Remotion engine, 3-word karaoke captions, 48 kHz real-instrument audio, Gemini TTS,
-  Whisper aligner, broadcast -14 LUFS mastering, clean dual thumbnails, and 2026 4-platform
-  publishing linters.
+  Use when planning, scripting, producing, or reviewing vertical 9:16 3D animated storytelling
+  Shorts/Reels across Islamic history and prophets, world history, or popular science; when
+  running Gate 1 treatments, Gate 2 metadata/thumbnails, or Phase 6 retention reviews; or when
+  checking adab, primary sources, 3D PBR staging, broadcast audio, and 4-platform captions.
 ---
 
 # Hubz Story Skill (`v1.0.0` · Unified 3-Profile 3D PBR Storytelling Studio)
