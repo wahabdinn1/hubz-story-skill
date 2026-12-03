@@ -24,7 +24,7 @@ Gate 2 social metadata, Keyword Mapping Table, color-coded dual thumbnails, lint
 - **Native, never copy-pasted:** Every platform MUST use a **different caption formula** tuned to its #1 2026 distribution signal (`DM Shares > Saves > Stance Comments > Watch Time > Likes`).
 - **Short & Spoiler-Free:** Never write a long summary that spoils the video before the viewer finishes watching. Stick strictly to each platform's character sweet-spot below.
 - **Anti-Engagement-Bait & One Ask:** Strictly **ONE clear CTA per caption**. Never use `"like if you agree"`, `"follow for part 2"`, `"comment YES"`, or `"tag 3 friends"`. Ask for a specific DM share (*"Kirim ke temanmu yang..."*) or a real opinion/stance (*"Lebih ngeri A atau B?"*).
-- **Zero Episode Boilerplate:** Never add episode-number labels (`Sains Populer · Ep 02`) to captions or clean thumbnails — cold feed viewers lack prior episode context.
+- **Zero Episode Boilerplate:** Never add episode-number labels (`Sains Populer · Ep 02`) to captions or clean thumbnails: cold feed viewers lack prior episode context.
 
 1. **YouTube Shorts (`yt-package` + `yt-seo` Shorts Mode · Formula: SEO Search Hook + Stance CTA):**
    - Pick a punchy **3-word thumbnail headline** with **zero word overlap** with the YouTube title.
@@ -57,7 +57,7 @@ Gate 2 social metadata, Keyword Mapping Table, color-coded dual thumbnails, lint
    - Truthful REACH config: Cover `9:16` (`thumbnail-9x16.png`), `Privacy: Public`, `Comments/Duet/Stitch: ON`, **`Disclosure: AI-generated / AIGC label: ON (ilustrasi & VO AI)`**, `Delivery: Inbox Draft (Hubz Publisher)`.
 5. **Required `metadata.md` Sections, Objection-Killer Pinned Comment & Final Lints:**
    - Include `## 4. Pinned Comment` and `## 5. Pre-Publish Checklist`.
-   - **Objection-Killer Pinned Comment (Hubz Publisher Parser Contract):** Never repeat the caption or paste a dry bibliography wall in `## 4. Pinned Comment`. Write **1 crisp bonus fact or objection-killer** (answering the #1 skeptical question viewers are about to type so they read while the video loops, lifting watch time) directly as a **Markdown blockquote (`> ...`)** — `local-social-publisher/src/features/hubz-importer/parser.ts` ONLY reads lines starting with `>` inside `## 4. Pinned Comment`! Put any optional Facebook YouTube URL or TikTok First Comment note on normal bullet lines below the blockquote so they don't overwrite the parsed `pinnedComment`.
+   - **Objection-Killer Pinned Comment (Hubz Publisher Parser Contract):** Never repeat the caption or paste a dry bibliography wall in `## 4. Pinned Comment`. Write **1 crisp bonus fact or objection-killer** (answering the #1 skeptical question viewers are about to type so they read while the video loops, lifting watch time) directly as a **Markdown blockquote (`> ...`)**: `local-social-publisher/src/features/hubz-importer/parser.ts` ONLY reads lines starting with `>` inside `## 4. Pinned Comment`! Put any optional Facebook YouTube URL or TikTok First Comment note on normal bullet lines below the blockquote so they don't overwrite the parsed `pinnedComment`.
    - Full 4-step Humanizer pass: zero `bukan X melainkan Y`, zero forced triads, zero em-dashes (`U+2014`).
    - Must pass ALL THREE (all bundled inside `scripts/`):
      - `python .agents/skills/hubz-story-skill/scripts/qc_pixel_scan.py --metadata projects/season-<N>/<ep>/publishing/metadata.md` (`QC_CHECK_PASS`)
@@ -79,7 +79,7 @@ python .agents/skills/hubz-story-skill/scripts/make_thumbnails.py `
 ```
 - **Clean High-CTR Composition Rules:**
   - Extract clean caption-free 3D frames directly from the rendered video (`--bg` + optional `--bg2` smooth cross-blend) + expressive White-Glove Stickman pointing at the focal hazard/mystery (`--actor`).
-  - Use **2-3 massive bold words** (`White` line 1 / `Gold #FFD700` line 2 with thick `#1A1A2E` stroke) that never repeat words in the YouTube title, plus at most **1 crisp numeric `--stat-badge`** (e.g. `2.000°C`) — **no `S2-02 · SAINS POPULER` or source pill clutter**.
+  - Use **2-3 massive bold words** (`White` line 1 / `Gold #FFD700` line 2 with thick `#1A1A2E` stroke) that never repeat words in the YouTube title, plus at most **1 crisp numeric `--stat-badge`** (e.g. `2.000°C`): **no `S2-02 · SAINS POPULER` or source pill clutter**.
   - Locked safe zones: `9:16` headline in upper safe zone (`y=335/490`, bottom `~300px` clear of UI captions & right-side icons); `16:9` bottom-right clear of YT duration badge. Visually inspect BOTH PNGs via `read_file`.
 
 ---

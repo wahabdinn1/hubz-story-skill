@@ -13,11 +13,11 @@ Key empirical patterns observed across YouTube Shorts, Instagram Reels, and Face
 - **Failing patterns:** Generic textbook labels (*"Kisah..."*, *"Sejarah singkat..."*) and abstract reflective questions without a concrete subject consistently stall near `0%` discovery.
 
 ### Instagram Reels Patterns
-- **Hook + interaction synergy:** High watch time alone (`70–87%`) still stalls in distribution when comments and saves are near zero. Breakout reach pairs a concrete visual hook (`<=90` chars uncut before `... more`) with an explicit **DM share** or effortless **A/B comment** cue.
+- **Hook + interaction synergy:** High watch time alone (`70-87%`) still stalls in distribution when comments and saves are near zero. Breakout reach pairs a concrete visual hook (`<=90` chars uncut before `... more`) with an explicit **DM share** or effortless **A/B comment** cue.
 
 ### YouTube Shorts Patterns
 - **Curiosity-question consistency:** Concrete `"Kenapa ...?"` / `"Bagaimana ...?"` titles carrying a real figure and zero duration filler reliably clear initial seeding.
-- **Distribution killers:** Burst-uploading `2–4` videos within minutes, posting off-hours, and slow 4-second world-setup openers that lose viewers before the core tension lands.
+- **Distribution killers:** Burst-uploading `2-4` videos within minutes, posting off-hours, and slow 4-second world-setup openers that lose viewers before the core tension lands.
 
 ---
 
@@ -28,7 +28,7 @@ Key empirical patterns observed across YouTube Shorts, Instagram Reels, and Face
    - **Curiosity Question naming concrete subject:** `"Kenapa [subjek/fenomena] ...?"`, `"Bagaimana [subjek] ...?"`, `"Apa yang Terjadi Jika [skenario konkret]?"`
    - **Second-Person Dilemma naming concrete subject:** `"Kalau kamu [situasi konkret], kamu akan [A] atau [B]?"`
    - **Hard Bans:** Never open with generic textbook labels (`"Sejarah Piramida"`, `"Penjelasan El Nino"`, `"Fakta Lubang Hitam"`) or abstract vague questions without a concrete entity.
-3. **Short-First Captions (2026 Standard — Single Source of Truth):**
+3. **Short-First Captions (2026 Standard: Single Source of Truth):**
    - **Facebook Reels:** Line 1 exact YT title (zero boilerplate Line 2 series label) + **`1` concise grounded sentence (`<=200` chars body)** + `1` short comment question. `0` hashtags, `0` external URLs in body (YouTube link strictly in **Pinned Comment**).
    - **Instagram Reels:** `80-200` chars body (Line 1 `<=90` chars uncut before `... more`) + **DM Share CTA** (*"Kirim ke temanmu yang..."*) + `3-5` lowercase niche hashtags below the fold.
 

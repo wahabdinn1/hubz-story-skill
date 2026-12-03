@@ -8,12 +8,12 @@ Execute primary asset manifests via `scripts/gflow_batch_gen.py` (invokes `gflow
 
 Keep clear foreground-midground-background separation so `scripts/depth_map_gen.py` (`Depth Anything V2`) produces clean multi-plane 3D parallax with smooth lower foreground ground for real shadows:
 
-### World History (`sejarah` — Terracotta / Ochre / Dramatic Atmosphere)
+### World History (`sejarah`: Terracotta / Ochre / Dramatic Atmosphere)
 ```text
 Wide panoramic 2D storybook hand-drawn animated film background illustration, clean dark charcoal ink outlines, rich watercolor-cel shading, strong foreground-midground-background depth separation. NO people, NO characters, NO text, NO borders, NO watermarks. <Historical location & era, e.g., Giza plateau at golden dusk with giant limestone pyramid rising in midground, ancient stone causeway stretching smoothly across lower foreground, warm terracotta and ochre dusk sky with atmospheric dust haze.>
 ```
 
-### Popular Science (`sains` — Deep Teal / Cosmic Navy / Crisp Clarity)
+### Popular Science (`sains`: Deep Teal / Cosmic Navy / Crisp Clarity)
 ```text
 Wide panoramic 2D storybook hand-drawn animated film background illustration, clean dark charcoal ink outlines, crisp watercolor-cel shading, rich atmospheric depth layers. NO people, NO characters, NO text, NO labels, NO borders, NO watermarks. <Scientific environment, e.g., dramatic twilight horizon above Earth's curved atmosphere transitioning from deep teal-blue daylight to starry cosmic navy space, clean uncluttered central composition for visual diagrams.>
 ```
