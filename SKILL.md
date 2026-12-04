@@ -2,16 +2,18 @@
 name: hubz-story-skill
 description: >-
   Use when planning, scripting, producing, or reviewing vertical 9:16 3D animated storytelling
-  Shorts/Reels across Islamic history and prophets, world history, or popular science; when
-  running Gate 1 treatments, Gate 2 metadata/thumbnails, or Phase 6 retention reviews; or when
-  checking adab, primary sources, 3D PBR staging, broadcast audio, and 4-platform captions.
+  Shorts/Reels (Islamic history, world history, popular science) OR horizontal 16:9 long-form
+  YouTube documentaries (10-13 min chaptered scripts, ProofClipCard, JourneyHUD, Stickman acting,
+  duet VO); when running Gate 1 treatments/blueprints, Gate 2 metadata/thumbnails, or Phase 6
+  retention reviews; or when checking adab, primary sources, 3D PBR staging, broadcast audio, and
+  multi-platform captions.
 ---
 
-# Hubz Story Skill (`v1.1.0` · Unified 3-Profile Smart Hybrid 2.5D + 3D Studio)
+# Hubz Story Skill (`v1.3.0` · Unified 4-Profile Shorts 9:16 + Long-Form 16:9 Studio)
 
-Produce broadcast-grade vertical (`1080x1920`, `30 fps`) animated storytelling Shorts/Reels from a single self-contained skill. Select **1 Topic Profile** at Phase 0 (`islamic`, `sejarah`, or `sains`) while sharing one unified **Smart Hybrid (`2.5D Cinematic Depth Parallax` + `3D PBR Hero Cutaways`)** engine, audio pipeline, and 2026 publishing workflow.
+Produce broadcast-grade vertical (`1080x1920`, `30 fps`) animated storytelling Shorts/Reels AND horizontal (`1920x1080`, `30 fps`) long-form YouTube documentaries from a single self-contained skill. Select **1 Topic Profile** at Phase 0 (`islamic`, `sejarah`, `sains`, or `longform`) while sharing one unified `gflow-cli` (`0`-credit), `gemini-3.8-flash-tts`, `48 kHz` audio, Remotion, and 2026 publishing toolchain.
 
-> **Channel Branding Config:** Copy `brand.config.example.json` to local gitignored `brand.config.json` to set your own channel handles, playlist names, palette, and optional Obsidian tracker path. Never commit secrets or personal channel IDs.
+> **First-Run Setup & Doctor:** On a new machine or when missing tools/keys, run `python .agents/skills/hubz-story-skill/scripts/doctor.py` (checks CLI tools, Python packages, CC0 instruments, and masked `.env` keys with copy-paste install hints), `--init` (creates `.env` + `brand.config.json` from templates without overwriting), `--store-key <KEY_NAME>` (masked secret save; add `--sync-last30days` for `SCRAPECREATORS_API_KEY`), or `--install-instruments`. Never commit secrets or personal channel IDs.
 
 ---
 
@@ -21,22 +23,23 @@ Produce broadcast-grade vertical (`1080x1920`, `30 fps`) animated storytelling S
 |---|---|---|---|
 | **`islamic`** | Kisah Nabi, sirah, sejarah peradaban Islam | [`references/profiles/islamic.md`](references/profiles/islamic.md) | **Dalil Verification (`QS.`/`HR.` shahih)**, strict **Adab `0` Prophet faces/bodies**, `<DalilCard />`, `~75%` 2.5D cinematic depth landscapes + `~25%` 3D hero/mascot |
 | **`sejarah`** | Sejarah dunia, arkeologi, tragedi bersejarah | [`references/profiles/sejarah.md`](references/profiles/sejarah.md) | **Primary Source + live URL**, `<SourceCard />`, `~70%` 2.5D cinematic depth scenes (dignified archival/monochrome for tragedies) + `~30%` 3D PBR Hero Cutaway |
-| **`sains`** | Sains populer, fisika, geologi, antariksa | [`references/profiles/sains.md`](references/profiles/sains.md) | **Institutional Source + live URL** (`NASA`/`BMKG`/`USGS`/`ICAO`), **Scientific Accuracy Guard**, `~65%` 3D PBR globes/diagrams + `~35%` 2.5D human hooks |
+| **`sains`** | Sains populer, fisika, geologi, antariksa (`9:16`) | [`references/profiles/sains.md`](references/profiles/sains.md) | **Institutional Source + live URL** (`NASA`/`BMKG`/`USGS`/`ICAO`), **Scientific Accuracy Guard**, `~65%` 3D PBR globes/diagrams + `~35%` 2.5D human hooks |
+| **`longform`** | Dokumenter / simulasi sains & kebiasaan YouTube (`16:9`, `10-13` mnt) | [`references/profiles/longform.md`](references/profiles/longform.md) | **Hybrid 16:9** (`StickmanActor` + per-beat Motion Graphics + literal cutaways + `word_pop.json` triggers + `JourneyHUD` + `ProofClipCard` screenshot asli), max `8-10s` per visual state, `1,400-1,900` kata (`7-8` bab), `hubz-id-male`/`hubz-id-duet` scene-adaptive VO, Obsidian mirror |
 
 ---
 
-## Single Source of Truth Numeric Spec (`v1.1.0`: Authoritative Across All Guides)
+## Single Source of Truth Numeric Spec (`v1.3.0`: Authoritative Across All Guides)
 
 | Parameter | Locked Standard |
 |---|---|
-| **Visual Mode** | **Smart Hybrid (`2.5D Cinematic Depth Parallax` + `3D PBR Hero Cutaways`):** `sejarah`/`islamic` use `~70-75%` rich 2.5D illustrated worlds (`gflow_batch_gen.py` + `depth_map_gen.py` parallax + `<PaperCutSprite3D />`) + `~25-30%` bespoke 3D PBR Hero diagrams/maps (`Hubz3DWorlds.tsx`); `sains` uses `~65%` 3D PBR globes/cutaways + `~35%` 2.5D human hooks; tragedies stay dignified archival/monochrome; `islamic` enforces strict `0` Prophet face/body depiction |
-| **Script Length & Language** | **`190-255` words** · **`90-120s`** target (`130s` hard max) · Bahasa Indonesia lisan baku-natural (zero phonetic leaks, zero em-dashes, zero listicles) |
-| **Voice Tempo & Pauses** | **`130-136 WPM`** (`Charon`, adaptive `atempo`) · routine **`0.32s`**, question **`0.48s`**, hook breath **`0.70s`**, Act 3 Hush Silence **`1.05s`** |
+| **Visual Mode** | **Shorts `9:16` (`1080x1920`):** Smart Hybrid (`2.5D Depth Parallax` + `3D PBR Hero Cutaways`): `sejarah`/`islamic` `~70-75%` 2.5D + `~25-30%` 3D PBR; `sains` `~65%` 3D PBR + `~35%` 2.5D; tragedies archival/monochrome; `islamic` `0` Prophet face/body. **Long-Form `16:9` (`1920x1080`):** Hybrid `StickmanActor` + `10-15` literal 0-credit cutaways + per-beat Motion Graphics (`max 8-10s/state`) + `word_pop.json` keyword triggers + `JourneyHUD` + `ProofClipCard` real webpage clippings |
+| **Script Length & Language** | **Shorts `9:16`:** `190-255` words · `90-120s` target (`130s` hard max). **Long-Form `16:9`:** `1,400-1,900` words · `10-13` min (`7-8` chapters, `PRODUCTION_BLUEPRINT.md`, `0` raw digits). Both: Bahasa Indonesia lisan baku-natural (zero phonetic leaks, zero em-dashes, zero listicles) |
+| **Voice Tempo & Pauses** | **`gemini-3.8-flash-tts`** (`v1beta/interactions` + `speech_metadata.style`): `hubz-id-male` (`id-id-assistant-1`, default), `hubz-id-female` (`id-id-storyteller-1`), `hubz-id-duet` (`Host:`/`Wanita:`, per-turn single-speaker locked timbre) · Shorts: 1-take `--chunk-lines 0` -> **`130-136 WPM`**, routine **`0.32s`**, question **`0.48s`**, hook breath **`0.70s`**, Act 3 Hush **`1.05s`** · Long-form 16:9: **`135-145 WPM`**, tempo tunable via `--atempo`, `style`, or `<short pause>`/`<long pause>` |
 | **Narrative Engine** | 5-Act Curiosity + 2nd-person POV + **Detective Pivot (`TAPI` or curiosity question: literal `MAKANYA` optional)** + Binary A/B CTA |
 | **Burned-In Subtitles** | `<SmartKaraokeCaption maxWords={3} maxChars={24} />` (**up to 3 words**, `#FFD700` active highlight, `#1A1A2E` stroke, `gap: 22`) |
 | **Audio Broadcast Master** | `48 kHz` real instruments (`scripts/audio_engine/`) -> `scripts/master_mux.py` (**`-14.0 LUFS`**, true peak **`<= -1.0 dBFS`**, `alimiter latency=1`) |
 | **Titles & Clean Thumbnails** | YT=FB Line 1 (`<=45` chars ideal, `58` max, `100/100` `scripts/yt_title_lint.py`, `0` duration words) · `scripts/make_thumbnails.py --clean` (`2-3` words, `0` title overlap, `0` episode/source pills) |
-| **2026 Platform Captions** | Distinct formula per platform: YT `150-300`c SEO · IG `80-200`c DM Share CTA · FB `<=200`c 3-line punch (`0` episode label/`0` tags/`0` URL) · TikTok `<=110`c (`<=250` total, lowercase tags) · Pinned Comment **`> ` blockquote** |
+| **2026 Platform Captions** | **Shorts `9:16`:** Distinct formula per platform (YT `150-300`c SEO · IG `80-200`c DM Share CTA · FB `<=200`c 3-line punch, `0` episode label/`0` tags/`0` URL · TikTok `<=110`c, `<=250` total, lowercase tags · Pinned Comment `> ` blockquote). **Long-Form `16:9`:** YouTube description with Whisper-synced `DAFTAR ISI (CHAPTERS)` (`00:00`), `REFERENSI DATA`, disclaimer, `3-5` lowercase tags, clean `16:9` thumb, `> ` Pinned Comment |
 
 ---
 
@@ -56,25 +59,25 @@ Produce broadcast-grade vertical (`1080x1920`, `30 fps`) animated storytelling S
 
 Never skip or combine gates. Always verify new 3D stages on calibration stills before running a full video render.
 
-### Phase 0: Profile Selection, Source/Dalil Verification, `TREATMENT.md` & Gate 1
-1. Pick `--pillar islamic | sejarah | sains` and read its matching profile in `references/profiles/<pillar>.md` + `references/DIRECTOR.md` + `references/STYLE.md`.
-2. Verify every date, scientific mechanism, figure, or Qur'an/Hadith citation live from authoritative primary sources (never invent numbers, never rely on unverified claims).
-3. Draft the 5-Act narration (`190-255` words, `90-120s` target, Bahasa Indonesia lisan baku-natural, **0-3s Golden Time Hook**, `1.05s` Hush Silence, Binary A/B CTA, zero em-dashes).
-4. Write `TREATMENT.md` (all 7 sections, including `SourceCard`/`DalilCard` entries with live URLs or exact surah/hadith numbers).
-5. **STOP AT GATE 1:** Present verified sources/dalil, full script, `TREATMENT.md` summary, and asset plan. Wait for explicit user approval before generating audio, images, or video.
+### Phase 0: Profile Selection, Source/Dalil Verification, `TREATMENT.md` / Blueprint & Gate 1
+1. Pick `--pillar islamic | sejarah | sains | longform` and read its matching profile in `references/profiles/<pillar>.md` + `references/DIRECTOR.md` + `references/STYLE.md`.
+2. Verify every date, scientific mechanism, figure, or Qur'an/Hadith citation live from authoritative primary sources (never invent numbers, never rely on unverified claims). When choosing fresh trending angles, audience myths, or current-event hooks (especially `sains` or `longform`), optionally run the installed `last30days` skill to scan recent 30-day community discussions before locking the hook (never substitute social posts for primary sources or dalil).
+3. Draft the narration: `190-255` words (`90-120s`, 5-Act) for Shorts `9:16`, or `1,400-1,900` words (`10-13` min, `7-8` chapters, `0` raw digits) for Long-Form `16:9` (Bahasa Indonesia lisan baku-natural, Binary A/B CTA, zero em-dashes).
+4. Write `TREATMENT.md` (all 7 sections for Shorts `9:16`) OR `PRODUCTION_BLUEPRINT.md` + Obsidian mirror `Hubz/Ngonten/Script/Longform/<ep-slug>.md` (for Long-Form `16:9`).
+5. **STOP AT GATE 1:** Present verified sources/dalil, full script, treatment/blueprint summary, and asset plan. Wait for explicit user approval before generating audio, images, or video.
 
-### Phase 1-4: Smart Hybrid (`2.5D Depth + 3D Hero`) Production & 4-Gate QA
-1. Read `references/TECHNIQUE.md`.
-2. **Phase 1 (Audio & Alignment):** Generate VO via `scripts/gemini_tts_gen.py --pillar <pillar>`, align & tighten pacing via `scripts/align_vo.py` (`130-136 WPM`, `0.32s`/`0.48s`/`0.70s`/`1.05s` -> writes `narration.mp3`, `word_pop.json`, `beats.json`, `subtitles_id.srt`), pass `scripts/asr_check.py --min-ratio 0.82`, and render `48 kHz` real-instrument music + foley via `scripts/audio_engine/` (first-time setup: run `python scripts/audio_engine/fetch_instruments.py`).
-3. **Phase 2 (`0`-Credit Illustrated Worlds, Depth Maps & Character Sheets):** Generate cinematic narrative backdrops (`bg_*.png`), archival props, and character acting sheets via `scripts/gflow_batch_gen.py` (automatic `0`-credit guard), generate depth maps (`scripts/depth_map_gen.py`) for 2.5D parallax scenes, slice sprites with `scripts/slice_and_key_sprites.py`, and pass **QA Gate 1** visually.
-4. **Phase 3 (Remotion Smart Hybrid Assembly & Stills Calibration):** Copy `assets/HubzV6Engine.tsx`, `assets/Hubz3DWorlds.tsx`, and `assets/HubzInvestigationMoves.tsx`; pair rich 2.5D depth-parallax narrative shots (with `<PaperCutSprite3D />` or dignified light/silhouette staging in `islamic` mode) with bespoke 3D PBR Hero stages (`WorldAtmosphere3D` + procedural PBR + 3-pass `LemoPostFX3D`) for technical cutaways, maps, globes, and space physics; add `<SmartKaraokeCaption maxWords={3} />`, zero top-right in-video watermark, and `<Stickman3D pose="lantern" showLantern />` on Act 5. Pass **QA Gate 2** on `6-8` calibration stills, then render full MP4.
+### Phase 1-4: Smart Hybrid / Long-Form 16:9 Production & 4-Gate QA
+1. Read `references/TECHNIQUE.md` (including **Section 6** for `longform` `16:9`).
+2. **Phase 1 (Audio & Alignment):** Generate VO via `scripts/gemini_tts_gen.py --pillar <pillar> --preset hubz-id-male --chunk-lines 0` for Shorts (`<=260` words) or speaker-pure chapter chunks + per-chunk RMS matching & chunk-local Whisper alignment for Long-Form (`1,400+` words; use `--preset hubz-id-female` or `--preset hubz-id-duet` for `Host:`/`Wanita:` dialogue; `gemini-3.8-flash-tts` Interactions API with `speech_metadata.style` and `highpass=f=65`, `48 kHz`), align & tighten pacing via `scripts/align_vo.py` (`130-136 WPM` Shorts / `135-145 WPM` Long-Form -> writes `narration.mp3`, `word_pop.json`, `beats.json`, `subtitles_id.srt`), pass `scripts/asr_check.py --min-ratio 0.82`, and render `48 kHz` real-instrument music + foley via `scripts/audio_engine/` (respecting the **Audio Warmth Guard**: no sustained notes `> C4` or sharp `sfx.ding(>450 Hz)` on serious/finale beats, plus `3.6 kHz` warmth low-pass; first-time setup: `python scripts/audio_engine/fetch_instruments.py`).
+3. **Phase 2 (`0`-Credit Illustrated Worlds, Proof Screenshots & Character Sheets):** Generate cinematic narrative backdrops, archival props/cutaways, and tone-matched character acting sheets (**strictly 0 smiling poses on tragedies**) via `scripts/gflow_batch_gen.py` (automatic `0`-credit guard); generate depth maps (`scripts/depth_map_gen.py`) for Shorts 2.5D parallax OR capture primary-source webpages via `chrome.exe --headless=new` for Long-Form `ProofClipCard`; slice sprites with `scripts/slice_and_key_sprites.py`, and pass **QA Gate 1** visually.
+4. **Phase 3 (Remotion Assembly & 100% All-Shot Stills Calibration):** For Shorts `9:16`, copy `assets/HubzV6Engine.tsx`, `assets/Hubz3DWorlds.tsx`, and `assets/HubzInvestigationMoves.tsx`, enforce **Anti-Monotony Visual Grammar** (`2.5-3.6s/cut` Act 1-2, `>=2` native moves, mid-shot `poseChangedAtSec`, strict `sprite_dims.json` prefix lookup) + smooth-shaded 3D PBR Hero stages + `<SmartKaraokeCaption maxWords={3} />` + `<Stickman3D pose="lantern" showLantern />`. For Long-Form `16:9`, assemble `StickmanActor` + clean 2.5D parallax/cutaways + Motion Graphics + `JourneyHUD` + `ProofClipCard` (avoid CSS `filter: drop-shadow` on sprites and `<svg><pattern>` grids; render with `--concurrency=10 --image-format=jpeg --jpeg-quality=92 --muted --gl=angle`). Pass **QA Gate 2** by visually inspecting calibration stills for **EVERY distinct shot/chapter**, then render full MP4.
 5. **Phase 4 (Mix, Broadcast Master & QA Gates 3-4):** Master via `scripts/master_mux.py` (`-14.0 LUFS`, `<= -1.0 dBFS`, `latency=1`), pass **QA Gate 3 (`scripts/qc_pixel_scan.py --video`)** and **QA Gate 4 (`scripts/contact_sheet.py` visual audit of 16-20 settled frames)**.
 
 ### Phase 5: Gate 2 Social Kit & Finalization
-1. Read `references/PUBLISHING.md` and `references/SOCIAL_BENCHMARKS.md`.
-2. Run 4 live Indonesian keyword searches, build the **Keyword Mapping Table**, draft & lint 4-platform metadata using the 2026 Short-Form Caption Standard (`scripts/yt_title_lint.py`, `scripts/ig_caption_lint.py`, `scripts/fb_caption_gen.py --mode <pillar>`, `scripts/tiktok_lint.py`), and plan `--clean` dual thumbnails.
-3. **STOP AT GATE 2:** Present the verified MP4, Formal QC report, 18-panel contact sheet, Keyword Mapping Table, 3 title/thumbnail options, and 4-platform captions for explicit approval.
-4. After Gate 2 approval: write `publishing/metadata.md`, pass `scripts/qc_pixel_scan.py --metadata`, `scripts/tiktok_lint.py`, and `scripts/fb_caption_gen.py --check`, render & visually inspect dual thumbnails via `scripts/make_thumbnails.py --pillar <pillar> --clean`, and update your local content tracker.
+1. Read `references/PUBLISHING.md` (Sections 1-4 for Shorts `9:16`; **Section 5** for YouTube Long-Form `16:9`) and `references/SOCIAL_BENCHMARKS.md`.
+2. For Shorts `9:16`: run 4 live Indonesian keyword searches (optionally supplemented by the `last30days` skill for recent audience phrasing and objection ideas), build the Keyword Mapping Table, draft & lint 4-platform metadata (`yt_title_lint.py`, `ig_caption_lint.py`, `fb_caption_gen.py`, `tiktok_lint.py`), and plan `--clean` dual thumbnails. For Long-Form `16:9`: lint the YouTube title & `2-3` word `16:9` thumbnail (`yt_title_lint.py`), build Whisper-synced `DAFTAR ISI (CHAPTERS)`, full `REFERENSI DATA`, disclaimer, and `> ` blockquote Pinned Comment.
+3. **STOP AT GATE 2:** Present the verified MP4, Formal QC report, contact sheet, title/thumbnail options, and publishing metadata for explicit approval.
+4. After Gate 2 approval: write `publishing/metadata.md`, run applicable linters, render & visually inspect thumbnails, and update your local content tracker.
 
 ### Phase 6: Post-Publish Review Loop (`48h` & `7d`)
 Publish strictly **`1` video/day** at your channel's prime slot and review `48h` / `7d` retention metrics per `references/SOCIAL_BENCHMARKS.md`.

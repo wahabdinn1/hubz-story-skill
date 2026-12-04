@@ -1,12 +1,13 @@
 # hubz-story-skill
 
-A self-contained, agent-ready production skill for building vertical **9:16 3D PBR animated storytelling Shorts & Reels** (`1080x1920`, `30 fps`, `-14.0 LUFS` broadcast audio) across **3 modular topic profiles** in a single unified codebase:
+A self-contained, agent-ready production skill for building vertical **9:16 3D PBR animated storytelling Shorts & Reels** (`1080x1920`, `30 fps`) AND horizontal **16:9 long-form YouTube documentaries** (`1920x1080`, `10-13` min, `-14.0 LUFS` broadcast audio) across **4 modular topic profiles** in a single unified codebase:
 
 | Profile (`--pillar`) | Focus | Verification & Guardrails |
 |---|---|---|
-| **`islamic`** | Kisah Nabi, Sirah & Islamic History | Verified **Dalil (`QS.` / `HR.` shahih)**, strict **Adab `0` Prophet face/body depiction**, `<DalilCard />`, non-phonetic spelling check |
-| **`sejarah`** | World History, Archaeology & Historical Tragedies | **Primary Source Verification + live URL**, `<SourceCard />`, thematic Stickman wardrobe, tragedies in dignified **archival/monochrome 3D PBR** |
-| **`sains`** | Popular Science, Physics, Geology & Space | **Institutional Source Verification + live URL** (`NASA`, `ESA`, `NOAA`, `USGS`, `ICAO`, `BMKG`, `PVMBG`), **Scientific Accuracy Guard**, 3D cutaway/map/macro scenes |
+| **`islamic`** | Kisah Nabi, Sirah & Islamic History (`9:16`) | Verified **Dalil (`QS.` / `HR.` shahih)**, strict **Adab `0` Prophet face/body depiction**, `<DalilCard />`, non-phonetic spelling check |
+| **`sejarah`** | World History, Archaeology & Historical Tragedies (`9:16`) | **Primary Source Verification + live URL**, `<SourceCard />`, thematic Stickman wardrobe, tragedies in dignified **archival/monochrome 3D PBR** |
+| **`sains`** | Popular Science, Physics, Geology & Space (`9:16`) | **Institutional Source Verification + live URL** (`NASA`, `ESA`, `NOAA`, `USGS`, `ICAO`, `BMKG`, `PVMBG`), **Scientific Accuracy Guard**, 3D cutaway/map/macro scenes |
+| **`longform`** | YouTube Long-Form Science & Habit Simulations (`16:9`, `10-13` min) | **Hybrid 16:9** (`StickmanActor` + Motion Graphics + `JourneyHUD` + `ProofClipCard` live Chrome screenshots), `7-8` chapters (`1,400-1,900` words), `hubz-id-male`/`hubz-id-duet` chunked VO, YouTube Chapters |
 
 ---
 
@@ -14,8 +15,8 @@ A self-contained, agent-ready production skill for building vertical **9:16 3D P
 
 - **100% Real 3D PBR Worlds (`assets/Hubz3DWorlds.tsx`):** Procedural PBR textures, `PMREM` IBL sky dome, 3-pass `LemoPostFX3D` (`GTAOPass` baked on opaque geometry only before depth-tested sprite compositing -> zero AO boxes on transparent sprites), expressive 2D `<PaperCutSprite3D />`, and a calm 3D lantern mascot finale (`<Stickman3D pose="lantern" showLantern />`).
 - **3-Word Smart Karaoke Captions (`assets/HubzV6Engine.tsx`):** `<SmartKaraokeCaption maxWords={3} maxChars={24} />` with auto-fit font sizing, Gold `#FFD700` active highlight, and `#1A1A2E` stroke.
-- **Broadcast 48 kHz Audio Pipeline:** Gemini 2.5 Flash TTS (`scripts/gemini_tts_gen.py`), Whisper `large-v3-turbo` waveform-aware dual onset/offset RMS aligner (`scripts/align_vo.py`), ASR gate (`scripts/asr_check.py`), real CC0 orchestral sampler + foley (`scripts/audio_engine/`), and two-pass `-14.0 LUFS` + `192 kHz` `alimiter latency=1` muxer (`scripts/master_mux.py`).
-- **2026 Short-Form Publishing & Clean Thumbnails:** Platform-native caption rules (distinct formula per platform for YouTube Shorts, Instagram Reels, Facebook Reels, and TikTok), Objection-Killer Pinned Comment (`> ` blockquote format), `--clean` dual thumbnail generator (`16:9` + `9:16`), and **5 bundled linters** (`qc_pixel_scan.py`, `yt_title_lint.py`, `ig_caption_lint.py`, `fb_caption_gen.py`, `tiktok_lint.py`) + `contact_sheet.py`.
+- **Broadcast 48 kHz Audio Pipeline:** Gemini 3.8 Flash TTS (`scripts/gemini_tts_gen.py` via `v1beta/interactions` with locked `hubz-id-male`, `hubz-id-female`, and `hubz-id-duet` presets), Whisper `large-v3-turbo` waveform-aware dual onset/offset RMS aligner (`scripts/align_vo.py`), ASR gate (`scripts/asr_check.py`), real CC0 orchestral sampler + foley (`scripts/audio_engine/`), and two-pass `-14.0 LUFS` + `192 kHz` `alimiter latency=1` muxer (`scripts/master_mux.py`).
+- **2026 Short-Form & Long-Form Publishing:** Platform-native short-form caption rules (YouTube Shorts, Instagram Reels, Facebook Reels, TikTok), YouTube long-form packaging (`DAFTAR ISI` chapters, `REFERENSI DATA`, disclaimer, clean `16:9` thumbnail), Objection-Killer Pinned Comment (`> ` blockquote format), `--clean` dual thumbnail generator, and **5 bundled linters** (`qc_pixel_scan.py`, `yt_title_lint.py`, `ig_caption_lint.py`, `fb_caption_gen.py`, `tiktok_lint.py`) + `contact_sheet.py`.
 - **Two-Gate Human-in-the-Loop Workflow:** Strict Gate 1 (verified sources + `TREATMENT.md` + script approval before rendering) and Gate 2 (4-Gate QA + contact sheet + 4-platform metadata approval before finalizing thumbnails/publishing).
 
 ---
@@ -40,24 +41,29 @@ git clone https://github.com/<your-username>/hubz-story-skill.git ~/.agents/skil
 > mklink /J ".agents\skills\hubz-story-skill" "C:\path\to\web-projects\hubz-story-skill"
 > ```
 
-### 1. Configure Local Branding (Optional)
+### 1. Run Environment Doctor & Initialize Config
+Run the stdlib-only setup checker first to verify CLI tools (`python`, `node`, `ffmpeg`, `gflow`, `chrome`, `yt-dlp`), Python packages, CC0 instruments, and API keys:
 ```bash
-cp brand.config.example.json brand.config.json
+python scripts/doctor.py
+python scripts/doctor.py --init
 ```
-Edit `brand.config.json` (gitignored) with your channel handles, playlists, brand colors, and optional content tracker path.
+`--init` creates `<workspace>/.env` (from `.env.example`) and `brand.config.json` (from `brand.config.example.json`) without ever overwriting existing files.
 
-### 2. Download CC0 48 kHz Orchestral Instruments (One-Time Setup)
+### 2. Store API Keys Safely (Values Never Printed)
+Store keys via hidden prompt or stdin instead of pasting secrets into chat:
+```bash
+python scripts/doctor.py --store-key GEMINI_API_KEY
+python scripts/doctor.py --store-key SCRAPECREATORS_API_KEY --sync-last30days
+```
+`--sync-last30days` writes `SCRAPECREATORS_API_KEY` to both `<workspace>/.env` and `~/.config/last30days/.env` (with credit-saving backfill defaults).
+
+### 3. Download CC0 48 kHz Orchestral Instruments (One-Time Setup)
 The repository stays lightweight (`< 200 KB`) by excluding the raw audio sample library (`scripts/audio_engine/instruments/`). Fetch the free CC0 sample packs once on your machine:
 
 ```bash
-python scripts/audio_engine/fetch_instruments.py
+python scripts/doctor.py --install-instruments
 ```
-
-### 3. Environment Variables (`.env` in your project workspace)
-```env
-GEMINI_API_KEY=your_gemini_api_key
-```
-Required CLI tools on `PATH`: `python >= 3.10`, `node >= 20`, `ffmpeg` / `ffprobe`, and optional `gflow-cli` for `0`-credit image generation.
+Required CLI tools on `PATH`: `python >= 3.10` (`>= 3.12` recommended for `last30days`), `node >= 20`, `ffmpeg` / `ffprobe`, plus optional `gflow-cli` (`0`-credit image gen), `chrome` (`ProofClipCard` captures), and `yt-dlp` (`last30days` YouTube research).
 
 ---
 
@@ -65,19 +71,21 @@ Required CLI tools on `PATH`: `python >= 3.10`, `node >= 20`, `ffmpeg` / `ffprob
 
 ```text
 hubz-story-skill/
-├── SKILL.md                        # Unified 3-profile router & Single Source of Truth spec
+├── SKILL.md                        # Unified 4-profile router & Single Source of Truth spec
+├── .env.example                    # Public env template for required & optional API keys
 ├── brand.config.example.json       # Public channel config template (copy -> brand.config.json)
 ├── evals/
-│   └── evals.json                  # 3 cross-profile evaluation prompts (islamic, sejarah, sains)
+│   └── evals.json                  # 4 cross-profile evaluation prompts (islamic, sejarah, sains, longform)
 ├── references/
 │   ├── profiles/
 │   │   ├── islamic.md              # Dalil verification, 0-face Adab, DalilCard
 │   │   ├── sejarah.md              # Primary Source + URL, archival 3D PBR for tragedies
-│   │   └── sains.md                # Institutional Source + URL, Scientific Accuracy Guard
+│   │   ├── sains.md                # Institutional Source + URL, Scientific Accuracy Guard
+│   │   └── longform.md             # 16:9 YouTube documentary, ProofClipCard, JourneyHUD, duet VO
 │   ├── DIRECTOR.md                 # 5-Act Curiosity, Detective Pivot, 0-3s Hook, TREATMENT.md
 │   ├── STYLE.md                    # Visual DNA, 3D PBR polish, 3-word karaoke, Mascot finale
-│   ├── TECHNIQUE.md                # End-to-end audio, Whisper alignment, Remotion & QA Gates
-│   ├── PUBLISHING.md               # 2026 4-platform captions, Pinned Comment, --clean thumbs
+│   ├── TECHNIQUE.md                # End-to-end audio, Whisper alignment, Remotion, long-form & QA Gates
+│   ├── PUBLISHING.md               # 2026 4-platform Shorts + YouTube Long-Form chapters & thumbs
 │   ├── SOCIAL_BENCHMARKS.md        # Cross-platform retention rubric & Phase 6 48h/7d loop
 │   └── prompt-recipes.md           # Character sheet, prop & environment generation prompts
 ├── assets/
@@ -85,7 +93,8 @@ hubz-story-skill/
 │   ├── HubzV6Engine.tsx            # Core engine, SmartKaraokeCaption (3-word), SourceCard
 │   └── HubzInvestigationMoves.tsx  # Forensic evidence cards & map reveals
 └── scripts/
-    ├── gemini_tts_gen.py           # Gemini 2.5 Flash TTS (--pillar islamic|sejarah|sains)
+    ├── doctor.py                   # Stdlib-only environment audit, --init, --store-key & setup helper
+    ├── gemini_tts_gen.py           # Gemini 3.8 Flash TTS (--pillar islamic|sejarah|sains|longform)
     ├── align_vo.py                 # Whisper large-v3-turbo + stdlib WAV RMS aligner
     ├── asr_check.py                # ASR verification gate
     ├── gflow_batch_gen.py          # 0-credit batch image generator with credit-drop abort

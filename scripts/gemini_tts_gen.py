@@ -1,10 +1,14 @@
 #!/usr/bin/env python3
-"""Hubz Story v6 Portable Indonesian Storytelling VO Generator (Gemini 2.5 Flash TTS).
+"""Hubz Story v6 Portable Indonesian Storytelling VO Generator (Gemini 3.8 Flash TTS).
 
 Channel standard:
-  - Default preset: `charon-cinema` (voice `Charon`, `atempo=1.02`, natural breaths preserved
-    `trim_pause_s=0.0`, `--chunk-lines 6`, `--chunk-pause 0.55`, optional `--pause-after "2:1.2,10:1.8"`,
-    `-14 LUFS` loudnorm).
+  - Model: `gemini-3.8-flash-tts` via Interactions API (`v1beta`) with `speech_metadata` styling.
+  - Presets:
+      * `hubz-id-male` (default): `id-id-assistant-1` (main Indonesian male narrator)
+      * `hubz-id-female`: `id-id-storyteller-1` (Indonesian female narrator / dialogue voice)
+      * `hubz-id-duet`: native dual-speaker dialogue (`Host:` -> `id-id-assistant-1`, `Wanita:` -> `id-id-storyteller-1`)
+  - Mastering: natural breaths preserved (`trim_pause_s=0.0`), optional `--pause-after "2:1.2,10:1.8"`,
+    `-14 LUFS` loudnorm.
   - Supports Season 2 pillars (`--pillar sejarah|sains`) with zero hardcoded OS paths.
 """
 
@@ -12,7 +16,9 @@ from __future__ import annotations
 
 import argparse
 import base64
+import io
 import json
+import re
 import subprocess
 import sys
 import time
@@ -21,9 +27,24 @@ import urllib.request
 import wave
 from pathlib import Path
 
-from _paths import load_env_value
+import os
 
-MODEL_ID = "gemini-2.5-flash-preview-tts"
+try:
+    from _paths import load_env_value
+except ImportError:
+    def load_env_value(key: str, env_path: Path | None = None) -> str | None:
+        if os.environ.get(key):
+            return os.environ[key].strip()
+        candidates = [env_path] if env_path else [Path.cwd() / ".env", Path(__file__).resolve().parents[4] / ".env"]
+        for p in candidates:
+            if p and p.exists():
+                for raw in p.read_text(encoding="utf-8", errors="ignore").splitlines():
+                    ln = raw.strip()
+                    if ln.startswith(f"{key}="):
+                        return ln.split("=", 1)[1].strip().strip('"').strip("'")
+        return None
+
+MODEL_ID = "gemini-3.8-flash-tts"
 
 PILLAR_TONE = {
     "islamic": (
@@ -47,12 +68,36 @@ PILLAR_TONE = {
         "artikulasi jelas dan jeda napas alami antar gagasan, beri jeda hening sejenak sebelum fakta puncak, "
         "dan tutup dengan nada hangat yang membuat pendengar terpukau. Ucapkan istilah sains dan satuan angka secara fasih."
     ),
+    "longform": (
+        "Bacakan narasi dokumenter panjang berikut dalam bahasa Indonesia lisan baku-natural yang hangat, tenang, "
+        "akrab, dan nyaman didengar selama 10 hingga 12 menit (~135-145 WPM). Jaga ritme stabil, jeda napas alami "
+        "antar gagasan, dan artikulasi jernih untuk angka, istilah medis, serta nama lembaga riset."
+    ),
 }
 
 PRESETS = {
-    "charon-cinema": {"voice": "Charon", "atempo": 1.02, "trim_pause_s": 0.0},
-    "charon-snappy": {"voice": "Charon", "atempo": 1.12, "trim_pause_s": 0.35},
-    "enceladus-warm": {"voice": "Enceladus", "atempo": 1.0, "trim_pause_s": 0.0},
+    "hubz-id-male": {
+        "voice": "id-id-assistant-1",
+        "style": "calm, warm, natural Indonesian documentary storytelling narrator, steady relaxed pace, clear studio voice",
+        "atempo": 1.0,
+        "trim_pause_s": 0.0,
+    },
+    "hubz-id-female": {
+        "voice": "id-id-storyteller-1",
+        "style": "calm, warm, natural Indonesian documentary storytelling narrator, steady relaxed pace, clear studio voice",
+        "atempo": 1.0,
+        "trim_pause_s": 0.0,
+    },
+    "hubz-id-duet": {
+        "voice": "id-id-assistant-1",
+        "female_voice": "id-id-storyteller-1",
+        "style": "calm, warm, natural Indonesian documentary storytelling narrator, steady relaxed pace, clear studio voice",
+        "atempo": 1.0,
+        "trim_pause_s": 0.0,
+    },
+    "charon-cinema": {"voice": "Charon", "style": "warm cinematic Indonesian documentary narrator, steady calm pace", "atempo": 1.02, "trim_pause_s": 0.0},
+    "charon-snappy": {"voice": "Charon", "style": "clear energetic Indonesian narrator", "atempo": 1.12, "trim_pause_s": 0.35},
+    "enceladus-warm": {"voice": "Enceladus", "style": "calm warm gentle Indonesian storytelling narrator, steady relaxed pace", "atempo": 1.0, "trim_pause_s": 0.0},
 }
 
 
@@ -77,7 +122,110 @@ def load_gemini_key_pool(env_file: Path | None) -> list[tuple[str, str]]:
     return pool
 
 
-def call_gemini_tts(api_keys: list[tuple[str, str]], prompt: str, voice_name: str, retries: int = 2) -> bytes:
+def _wav_bytes_to_pcm24k(audio_bytes: bytes) -> bytes:
+    """Extract raw 16-bit mono 24kHz PCM from a WAV payload (or pass through raw PCM)."""
+    if audio_bytes[:4] == b"RIFF":
+        with wave.open(io.BytesIO(audio_bytes), "rb") as wf:
+            return wf.readframes(wf.getnframes())
+    return audio_bytes
+
+
+def call_gemini_tts(
+    api_keys: list[tuple[str, str]],
+    prompt: str,
+    voice_name: str,
+    retries: int = 2,
+    style: str = "",
+    female_voice: str | None = None,
+) -> bytes:
+    if MODEL_ID.startswith("gemini-3.8"):
+        if female_voice:
+            # Synthesize each speaker turn via single-speaker Interactions API so extended
+            # locale voices (e.g. id-id-assistant-1, id-id-storyteller-1) keep 100% locked
+            # timbre without multi-speaker prebuilt-voice fallback.
+            turns: list[tuple[str, list[str]]] = []
+            for raw_ln in prompt.splitlines():
+                ln = raw_ln.strip()
+                if not ln:
+                    continue
+                m = re.match(r"^(Wanita|Host)\s*:\s*(.+)$", ln, flags=re.IGNORECASE)
+                if m:
+                    spk_voice = female_voice if m.group(1).lower() == "wanita" else voice_name
+                    txt = m.group(2).strip()
+                else:
+                    spk_voice, txt = voice_name, ln
+                if turns and turns[-1][0] == spk_voice:
+                    turns[-1][1].append(txt)
+                else:
+                    turns.append((spk_voice, [txt]))
+            turn_pcms: list[bytes] = []
+            for ti, (spk_voice, txts) in enumerate(turns):
+                turn_pcms.append(
+                    call_gemini_tts(
+                        api_keys,
+                        " ".join(txts),
+                        spk_voice,
+                        retries=retries,
+                        style=style,
+                        female_voice=None,
+                    )
+                )
+                if ti < len(turns) - 1:
+                    turn_pcms.append(b"\x00\x00" * int(24000 * 0.35))
+                    time.sleep(0.5)
+            return b"".join(turn_pcms)
+
+        ann = {"type": "speech_metadata"}
+        if style:
+            ann["style"] = style
+        content_items = [{"type": "text", "text": prompt, "annotations": [ann]}]
+        speech_cfg: dict | list = [{"voice": voice_name}]
+
+        payload = {
+            "model": MODEL_ID,
+            "input": [{"type": "user_input", "content": content_items}],
+            "response_format": {"type": "audio"},
+            "generation_config": {"speech_config": speech_cfg},
+        }
+        body = json.dumps(payload).encode("utf-8")
+        last_err: Exception | None = None
+        for key_name, api_key in api_keys:
+            url = "https://generativelanguage.googleapis.com/v1beta/interactions"
+            for attempt in range(1, retries + 1):
+                req = urllib.request.Request(
+                    url,
+                    data=body,
+                    headers={"x-goog-api-key": api_key, "Content-Type": "application/json"},
+                    method="POST",
+                )
+                try:
+                    with urllib.request.urlopen(req, timeout=120) as resp:
+                        data = json.loads(resp.read().decode("utf-8"))
+                    for st in data.get("steps", []):
+                        if st.get("type") == "model_output":
+                            for c in st.get("content", []):
+                                if c.get("type") == "audio" and c.get("data"):
+                                    return _wav_bytes_to_pcm24k(base64.b64decode(c["data"]))
+                    raise RuntimeError(f"Empty audio payload from Gemini 3.8 Interactions TTS ({key_name}): {str(data)[:300]}")
+                except urllib.error.HTTPError as e:
+                    err_text = e.read().decode("utf-8", errors="ignore")[:400]
+                    last_err = RuntimeError(f"Gemini TTS HTTP {e.code} ({key_name}): {err_text}")
+                    if e.code == 429:
+                        print(f"  [429] {key_name} quota exhausted; rotating to next key...", flush=True)
+                        break
+                    if e.code in (500, 502, 503, 504) and attempt < retries:
+                        time.sleep(3.0 * attempt)
+                        continue
+                    raise last_err from None
+                except Exception as e:
+                    last_err = e
+                    if attempt < retries:
+                        time.sleep(3.0 * attempt)
+                        continue
+                    raise
+        assert last_err is not None
+        raise last_err
+
     payload = {
         "contents": [{"parts": [{"text": prompt}]}],
         "generationConfig": {
@@ -86,7 +234,7 @@ def call_gemini_tts(api_keys: list[tuple[str, str]], prompt: str, voice_name: st
         },
     }
     body = json.dumps(payload).encode("utf-8")
-    last_err: Exception | None = None
+    last_err = None
     for key_name, api_key in api_keys:
         url = f"https://generativelanguage.googleapis.com/v1beta/models/{MODEL_ID}:generateContent?key={api_key}"
         for attempt in range(1, retries + 1):
@@ -98,7 +246,7 @@ def call_gemini_tts(api_keys: list[tuple[str, str]], prompt: str, voice_name: st
                 for part in parts:
                     inline = part.get("inlineData") or part.get("inline_data")
                     if inline and inline.get("data"):
-                        return base64.b64decode(inline["data"])
+                        return _wav_bytes_to_pcm24k(base64.b64decode(inline["data"]))
                 raise RuntimeError(f"Empty audio payload from Gemini TTS ({key_name}): {str(data)[:300]}")
             except urllib.error.HTTPError as e:
                 err_text = e.read().decode("utf-8", errors="ignore")[:400]
@@ -128,22 +276,23 @@ def master_audio(raw_wav: Path, out_mp3: Path, atempo: float, trim_pause_s: floa
         filters.append(
             f"silenceremove=stop_periods=-1:stop_duration={trim_pause_s:.2f}:stop_threshold=-42dB:detection=peak"
         )
+    filters.append("highpass=f=65")
     filters.append("loudnorm=I=-14:TP=-1.5:LRA=9")
     out_mp3.parent.mkdir(parents=True, exist_ok=True)
     subprocess.run(
-        ["ffmpeg", "-y", "-v", "error", "-i", str(raw_wav), "-af", ",".join(filters), "-ar", "44100", "-b:a", "192k", str(out_mp3)],
+        ["ffmpeg", "-y", "-v", "error", "-i", str(raw_wav), "-af", ",".join(filters), "-ar", "48000", "-ac", "1", "-b:a", "192k", str(out_mp3)],
         check=True,
     )
 
 
 def main() -> int:
-    ap = argparse.ArgumentParser(description="Generate Hubz Story v6 Indonesian VO via Gemini 2.5 Flash TTS")
+    ap = argparse.ArgumentParser(description="Generate Hubz Story v6 Indonesian VO via Gemini 3.8 Flash TTS")
     ap.add_argument("--script", type=Path, required=True)
     ap.add_argument("--out", type=Path, required=True)
     ap.add_argument("--pillar", choices=sorted(PILLAR_TONE.keys()), default="sejarah")
-    ap.add_argument("--preset", choices=sorted(PRESETS.keys()), default="charon-cinema")
+    ap.add_argument("--preset", choices=sorted(PRESETS.keys()), default="hubz-id-male")
     ap.add_argument("--director-note", type=str, default="")
-    ap.add_argument("--chunk-lines", type=int, default=6)
+    ap.add_argument("--chunk-lines", type=int, default=0, help="0 = single continuous 1-take request (prevents speaker timbre drift across chunks)")
     ap.add_argument("--chunk-pause", type=float, default=0.55)
     ap.add_argument("--pause-after", type=str, default="", help="1-based 'line:sec,line:sec' (e.g. '2:1.2,10:1.8')")
     ap.add_argument("--atempo", type=float, default=None)
@@ -201,8 +350,21 @@ def main() -> int:
 
     pcm_parts: list[bytes] = []
     for ci, (ch, gap_s) in enumerate(chunks_with_pause, 1):
-        print(f"[VO {ci}/{len(chunks_with_pause)}] Generating {len(ch.split())} words ({cfg['voice']}/{args.pillar})...", flush=True)
-        pcm_parts.append(call_gemini_tts(api_keys, f"{direction}:\n\n{ch}", cfg["voice"]))
+        print(f"[VO {ci}/{len(chunks_with_pause)}] Generating {len(ch.split())} words ({cfg['voice']}/{MODEL_ID})...", flush=True)
+        # Gemini 3.8 TTS reads contents literally and uses speech_metadata.style; 2.5/3.1 accept style prefix
+        tts_input = ch if MODEL_ID.startswith("gemini-3.8") else f"{direction}:\n\n{ch}"
+        style_str = cfg.get("style", "")
+        if args.director_note.strip():
+            style_str = f"{style_str}, {args.director_note.strip()}".strip(", ")
+        pcm_parts.append(
+            call_gemini_tts(
+                api_keys,
+                tts_input,
+                cfg["voice"],
+                style=style_str,
+                female_voice=cfg.get("female_voice"),
+            )
+        )
         if gap_s > 0:
             pcm_parts.append(b"\x00\x00" * int(24000 * gap_s))
         if ci < len(chunks_with_pause):

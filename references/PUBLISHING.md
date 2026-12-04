@@ -7,7 +7,7 @@ Gate 2 social metadata, Keyword Mapping Table, color-coded dual thumbnails, lint
 ## 1. Publish Cadence & Live Keyword Mapping (`search_web` Per Platform)
 
 - **Strict Publish Rhythm:** Publish exactly **`1` video/day at `19.00 WIB`** across YouTube Shorts, Instagram Reels, Facebook Reels, and TikTok. Never burst `2-4` uploads on the same day or publish off-hours.
-- Run at least **4 live Indonesian web searches** (1 per platform intent) before drafting metadata. Never copy-paste a single keyword list across all four platforms:
+- Run at least **4 live Indonesian web searches** (1 per platform intent; optionally supplemented by the `last30days` skill to surface trending phrasing and real audience objections for the Pinned Comment) before drafting metadata. Never copy-paste a single keyword list across all four platforms:
   1. **YouTube Shorts (Evergreen / Search Intent):** Search concrete Indonesian queries (e.g. `bagaimana piramida giza dibangun tanpa mesin`, `kenapa el nino 2026 indonesia bmkg`). Extract **3 concrete search queries** for description lines 1-2 + `12-14` specific lowercase backend tags.
   2. **TikTok (Colloquial / Problem-Led Search):** Search `site:tiktok.com <topik>` or `<topik> penjelasan singkat tiktok`. Extract **1 primary long-tail keyword** (mirror verbatim in `script.txt`, on-screen text, and first `80` chars of caption for **Triple Mention**) + **1 secondary query** for Pinned Comment + `3-5` active niche tags.
   3. **Instagram Reels (Explore / Save-Share Discovery):** Search `site:instagram.com <topik> reels` or popular Indonesian history/science tags. Extract **1 concrete visual/curiosity hook (`<=90` chars before `... more`)** + `3-5` topical tags (`#sejarahdunia` or `#sainspopuler`, `#faktamenarik`, topic-specific tag).
@@ -89,3 +89,23 @@ python .agents/skills/hubz-story-skill/scripts/make_thumbnails.py `
 - Tracker file: `Hubz/Ngonten/Content Tracker - Season 2 Sejarah & Sains.md` (inside the user's Obsidian vault).
 - Keep `> [!todo]+` ONLY on the active batch (`> [!todo]-` on completed or future batches).
 - Update `updated: YYYY-MM-DD`, check off Phase 0-5 boxes, set status to `Siap Upload`, and log **Phase 6 (`48h` & `7d`)** results per [`SOCIAL_BENCHMARKS.md`](SOCIAL_BENCHMARKS.md).
+
+---
+
+## 5. YouTube Long-Form 16:9 Publishing Standard (`projects/longform/`)
+
+Use this section instead of Short-Form Section 2 whenever finalizing `1920x1080` (`10-13` min) YouTube long-form episodes:
+
+- **Title & Clean `16:9` Thumbnail (`publishing/thumbnail-16x9.png`, `1280x720`):**
+  - Target `<=48-55` chars high-CTR curiosity/simulation title (e.g. `Hidupmu Jika Jalan Kaki 30 Menit Selama 1 Tahun`), avoiding clickbait filler.
+  - Pair with **2-3 bold thumbnail words** (`White` + `Gold #FFD700` with `#1A1A2E` stroke, `0` word overlap with the title) and zero tiny clutter badges so it reads clearly on mobile. Keep bottom-right clear of YouTube's duration badge.
+  - Validate with `python .agents/skills/hubz-story-skill/scripts/yt_title_lint.py --title "<YT Title>" --thumb "<2_3_WORDS>"`.
+- **Structured YouTube Description (`publishing/metadata.md`):**
+  1. **Hook paragraphs (2 short paragraphs):** Concrete everyday opening + core simulation premise citing primary institutions (zero spoiler of the final takeaway).
+  2. **Single Binary A/B CTA:** One clear choice question for the comment section.
+  3. **`DAFTAR ISI (CHAPTERS):`** `7-8` chapters starting strictly at `00:00`, timestamps synchronized directly from Whisper `beats.json` after audio alignment.
+  4. **`REFERENSI DATA:`** Bulleted list of every primary source/journal shown in `ProofClipCard`.
+  5. **Educational Disclaimer:** When covering health, nutrition, or medical science, include a short plain-language disclaimer stating the video is popular science education and not medical advice.
+  6. **Tags:** `3-5` all-lowercase topical hashtags at the bottom of the description (plus `12-15` lowercase backend tags in YouTube Studio).
+- **Pinned Comment (`> ` blockquote):** Write one crisp binary A/B discussion prompt as a Markdown blockquote (`> ...`) so it is copy-paste and parser ready.
+- **Obsidian Mirror:** Keep `Hubz/Ngonten/Script/Longform/<ep-slug>.md` updated with final status (`Siap Upload`), final duration, and verified chapter timestamps.

@@ -2,6 +2,7 @@
 brand.config.json
 .env
 .env.*
+!.env.example
 
 # Downloaded CC0 48 kHz audio sample library (~1 GB; fetch via scripts/audio_engine/fetch_instruments.py)
 scripts/audio_engine/instruments/

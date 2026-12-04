@@ -8,8 +8,9 @@ Technical reference for Phases 1-4 (after Gate 1 approval). All new v6 scripts r
 
 - **Python venv:** `<workspace>/claude-code-video-toolkit/.venv/Scripts/python.exe` (Windows) or `.venv/bin/python` (macOS/Linux), containing `numpy`, `scipy`, `soundfile`, `soxr`, `numba`, `whisper`, `PIL`, `torch`, `transformers`, `safetensors`.
 - **Video toolkit:** `<workspace>/claude-code-video-toolkit/tools/` (`addmusic.py`, `qc.py`, `contact_sheet.py`, `sync_check.py`).
+- **Environment Doctor & Setup (`scripts/doctor.py`):** Stdlib-only preflight checker and setup helper (`python .agents/skills/hubz-story-skill/scripts/doctor.py [--json | --init | --store-key <NAME> [--sync-last30days] | --install-instruments]`). Audits `python`, `node`, `ffmpeg`, `ffprobe`, `gflow`, `chrome`, `yt-dlp`, `uv`, Python packages, CC0 instruments, and masked `.env` API keys (never prints secret values).
 - **Skill scripts:** `<workspace>/.agents/skills/hubz-story-skill/scripts/`
-  - `_paths.py` · `gemini_tts_gen.py` · `asr_check.py` · `master_mux.py` · `gflow_batch_gen.py` · `muse_media_gen.py` · `depth_map_gen.py` · `slice_and_key_sprites.py` · `qc_pixel_scan.py` · `make_thumbnails.py` · `fb_caption_gen.py`
+  - `_paths.py` · `doctor.py` · `gemini_tts_gen.py` · `asr_check.py` · `master_mux.py` · `gflow_batch_gen.py` · `muse_media_gen.py` · `depth_map_gen.py` · `slice_and_key_sprites.py` · `qc_pixel_scan.py` · `make_thumbnails.py` · `fb_caption_gen.py`
   - `audio_engine/` (`sampler.py`, `pluck.py`, `sfx.py`, `fetch_instruments.py`, `instruments/` CC0 sample packs).
 - **Asset providers:**
   - Primary (`0` credits): `gflow-cli` (`Nano Banana 2.1`, hardcoded `--model nano2 -n 1` inside `gflow_batch_gen.py` with automatic credit-drop abort).
@@ -21,14 +22,14 @@ Technical reference for Phases 1-4 (after Gate 1 approval). All new v6 scripts r
 ## 2. Phase 1: VO, Whisper Alignment, ASR Gate & Real-Instrument Audio (`48 kHz`)
 
 1. Save clean Indonesian spoken script (*lisan baku-natural*, zero em-dashes) to `projects/season-<N>/<ep>/script.txt`.
-2. **Primary VO (`charon-cinema` default `1.02x`, natural pauses preserved):**
+2. **Primary VO (`gemini-3.8-flash-tts`, locked cast `#1` & `#5`):**
    ```powershell
    python .agents/skills/hubz-story-skill/scripts/gemini_tts_gen.py `
      --script projects/season-<N>/<ep>/script.txt --out projects/season-<N>/<ep>/audio/narration_raw.mp3 `
-     --pillar sejarah --preset charon-cinema --chunk-lines 6 --pause-after "2:1.2,10:1.8" `
+     --pillar sejarah --preset hubz-id-male --chunk-lines 0 `
      --director-note "<emotional & pacing arc>"
    ```
-   *(Pass `--pillar sejarah` or `--pillar sains` to match narrator tone; `--pause-after` takes 1-based integer line numbers `line:sec`.)*
+   *(Pass `--pillar sejarah`, `sains`, `islamic`, or `longform`. Presets: `hubz-id-male` (`id-id-assistant-1`, default), `hubz-id-female` (`id-id-storyteller-1`), and `hubz-id-duet` (`Host:` and `Wanita:` lines synthesized per-turn via single-speaker Interactions API so extended `id-id-*` voices never fall back to prebuilt voices). Tempo can be tuned via `speech_metadata.style` (`speaking slowly` / `speaking rapidly`), inline `<short pause>` / `<long pause>` tags, `--pause-after`, or `--atempo` (`0.88-1.15`). Never pass `previous_interaction_id` on `gemini-3.8-flash-tts` (audio input modality is disabled). For `<=260`-word Shorts, keep `--chunk-lines 0` without `--pause-after` so `align_vo.py` inserts exact pauses deterministically.)*
 3. **Whisper `large-v3-turbo` Alignment & Waveform-Aware Trim (`scripts/align_vo.py`):**
    ```powershell
    python .agents/skills/hubz-story-skill/scripts/align_vo.py `
@@ -44,6 +45,7 @@ Technical reference for Phases 1-4 (after Gate 1 approval). All new v6 scripts r
 5. **Real-Instrument 48 kHz Score & Micro-SFX (`scripts/audio_engine/`):**
    - Cached CC0 packs (`vsco2ce` + `vcsl` + `freepats`) load from `scripts/audio_engine/instruments/`. Always verify every instrument key against `instruments/index.json` verbatim before authoring the Music Cue Map (e.g., use `guitar_nylon` for sampled acoustic guitar, `frame_drum` variant `'large'`, `timpani`, `cellos`, `contrabass`, `violins`, `harp`).
    - Available `sfx.py` helpers (`SR = 48000`): `t_(d)`, `env(n_or_d, fade_in, fade_out)`, `env_exp(d, tau)`, `bp/lp/hp`, `noise(d)`, `brown(d)`, `norm(x)`, `click`, `clack`, `crash`, `whoosh(d, v)`, `creak`, `thump`, `step`, `ding(f)`, `pop`, `rumble`, `ignite`, `roar`, `heartbeat`, `add(buf, x, at, gain, pan)`.
+   - **Audio Warmth & Anti-Shrill Guard:** Avoid sustained high-octave notes (`> C4`, e.g. `flute D5` / high `violins A4`) and sharp high-frequency `sfx.ding(>450 Hz)` on serious or finale beats; keep documentary finales in warm low/mid registers (`cellos`, `violas`, `contrabass`, octave-3 `harp`/`guitar_nylon`) and apply a gentle `sfx.lp(..., 3600)` warmth roll-off on the music bed.
    - Write `music.wav` (`48 kHz` stereo `PCM_16` with `S.room(raw_mix, size=0.62, mix=0.22)`) and `sfx_events.json` (`10-14` synced foley hits).
 
 ---
@@ -96,7 +98,8 @@ Copy `assets/HubzV6Engine.tsx` from **this skill folder** into `projects/season-
   - Keep character sprites on **twos (`12 fps`)**, camera/parallax/shaders/particles on **ones (`30 fps`)**.
   - Walk/run cadence: `9-10 fps` solemn, `12 fps` standard walk (`strideRatio ~0.65`), `14-16 fps` urgent jog (`strideRatio ~1.05`). Feet slide backward -> raise `vx` or lower `cycleFps`; feet ski forward -> lower `vx`.
   - UI/card motion: use `spring()` or eased bezier with clamp (linear strictly for continuous pans); combine opacity + translateY + scale over `15-20` frames entrance and `8-10` frames exit.
-- **Calibration, Depth Gate & QA Gate 2:** Render `8-10` calibration stills (including start + end of 2.5D depth-mesh arcs AND every custom 3D cutaway/map shot) via `--browser-executable=<cached chrome-headless-shell.exe>` (avoids re-downloading 107 MB when `node_modules` is a Windows junction), inspect visually, fix any flaw (e.g., buried 3D river geometry or tight camera framing), then render full MP4.
+- **Strict `sprite_dims.json` Aspect Lookup (Anti-Squish Guard):** `slice_and_key_sprites.py` saves cycle aspect ratios under the cycle prefix key (e.g., `DIMS["host_v2"]`, NOT `DIMS["host_v2_0"]`). NEVER use silent fallback constants like `?? 0.62` that silently stretch heads; assert/require the exact `sprite_dims.json` key so Stickman heads always stay 100% circular.
+- **100% All-Shot `9:16` Calibration Gate & QA Gate 2:** Render native `9:16` calibration stills covering **EVERY distinct shot in the episode** (not just 6-8 samples, so you catch `16:9 -> 9:16` horizontal crop misses, squished sprites, bad 3D normals, and framing collisions BEFORE full render) via `--browser-executable=<cached chrome-headless-shell.exe>`, inspect EVERY still visually, fix all flaws, then render full MP4.
 
 ---
 
@@ -115,3 +118,18 @@ Copy `assets/HubzV6Engine.tsx` from **this skill folder** into `projects/season-
 4. **Reading-Time Sanity Check:** Every on-screen evidence card or infographic text block must remain fully readable for at least `max(1.5, non_space_chars / 15 + 1.5)` seconds.
 5. **QA Gate 3:** `python .agents/skills/hubz-story-skill/scripts/qc_pixel_scan.py --video <mp4>` (pass `--ignore-sec` only for verified intentional full-black transitions) -> `QC_CHECK_PASS`.
 6. **QA Gate 4:** `contact_sheet.py <mp4> -o <out.png> --at "<16_to_20_timestamps>" --cols 4` -> visual audit of every panel before Gate 2.
+
+---
+
+## 6. Long-Form 16:9 Production Standard (`projects/longform/`)
+
+Proven pipeline from `lf-01-berhenti-minum-manis` (10 to 13 min `1920x1080 @ 30 fps`):
+
+- **Visual architecture:** Hybrid Stickman Acting (sliced transparent sprites from `gflow-cli` over clean 2.5D parallax backdrops + story cutaways) combined with full-screen Remotion Motion Graphics, Journey HUD, and `ProofClipCard` primary-source clippings with animated yellow highlighter sweeps.
+- **Anti-boredom pacing rule (`max 8-10s per visual state`):** Never hold a single static dashboard or static scene image across 3+ lines (20-50s). Sync every Motion Graphics stage to `activeLine` so each 1-2 line beat triggers a distinct sub-view, spotlight zoom, fresh chart draw, or cutaway back to Stickman acting, and vary framing/pose/cutaway on every narrative line.
+- **Literal visual-to-narration sync & word triggers:** Every concrete action or prop named in narration (climbing stairs with sore calves, packing earbuds/water bottle, checking app receipts, crossing a pedestrian bridge) gets a dedicated literal illustration or custom motion graphic instead of reusing a generic street/office backdrop. Trigger key numbers, highlights, and pose shifts at the exact keyword timestamp from `word_pop.json` rather than only at line start.
+- **Scene-adaptive VO delivery (`speech_metadata.style` per scene):** Keep the locked voices (`#1 id-id-assistant-1` and `#5 id-id-storyteller-1`), but vary `speech_metadata.style` per chapter/scene mood (crisper/faster for hooks and data reveals, expressive conversational for `Wanita:` dialogues, slower/softer for night sleep and reflective endings) so vocal pacing matches the visual mood.
+- **Primary-source screenshots:** Capture real institutional webpages (`who.int`, `kemkes.go.id`, `harvard.edu`, journals) via `chrome.exe --headless=new --user-data-dir=<temp>` (avoid `chrome-headless-shell --virtual-time-budget` timeouts), crop cleanly, and highlight the exact verified quote or stat.
+- **Long-form VO & alignment:** Use `gemini-3.8-flash-tts` (`--preset hubz-id-male` or `--preset hubz-id-duet` when female dialogue turns appear). For 1,400+ word scripts, generate in chapter/paragraph chunks with per-chunk RMS loudness matching and chunk-local Whisper alignment so timestamps never drift and silence gaps never occur.
+- **Fast local Remotion render (CPU/Intel GPU):** Avoid CSS `filter: drop-shadow` on sprites and full-screen `<svg><pattern>` grids. Render with cached `chrome-headless-shell.exe`, `--concurrency=10 --image-format=jpeg --jpeg-quality=92 --muted --gl=angle`, then mux 48 kHz audio with `master_mux.py` (`-14.0 LUFS`).
+- **Obsidian mirror (Gate 1):** Save the complete blueprint and chaptered script to `Hubz/Ngonten/Script/Longform/<ep-slug>.md` in the local Obsidian vault alongside `projects/longform/<ep-slug>/script.txt`.
