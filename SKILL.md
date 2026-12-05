@@ -38,7 +38,7 @@ Produce broadcast-grade vertical (`1080x1920`, `30 fps`) animated storytelling S
 | **Narrative Engine** | 5-Act Curiosity + 2nd-person POV + **Detective Pivot (`TAPI` or curiosity question: literal `MAKANYA` optional)** + Binary A/B CTA |
 | **Burned-In Subtitles** | `<SmartKaraokeCaption maxWords={3} maxChars={24} />` (**up to 3 words**, `#FFD700` active highlight, `#1A1A2E` stroke, `gap: 22`) |
 | **Audio Broadcast Master** | `48 kHz` real instruments (`scripts/audio_engine/`) -> `scripts/master_mux.py` (**`-14.0 LUFS`**, true peak **`<= -1.0 dBFS`**, `alimiter latency=1`) |
-| **Titles & Clean Thumbnails** | YT=FB Line 1 (`<=45` chars ideal, `58` max, `100/100` `scripts/yt_title_lint.py`, `0` duration words) · `scripts/make_thumbnails.py --clean` (`2-3` words, `0` title overlap, `0` episode/source pills) |
+| **Titles & Clean Thumbnails** | **Shorts:** YT=FB Line 1 (`<=45`c ideal, `58` max, `100/100` `yt_title_lint.py`, `0` duration words) · `make_thumbnails.py --clean` (`2-3` words, `0` title overlap, `0` pills). **Long-Form 16:9:** Rotate 5 anti-fatigue title archetypes (`35-54`c, front-loaded subject) + **3-Bet YouTube Test & Compare** thumbnails (`0` or `2-4` words, `0` overlap, 3-Element Dark-Contrast, ban flat smiles, pass `160px` Palm Test) |
 | **2026 Platform Captions** | **Shorts `9:16`:** Distinct formula per platform (YT `150-300`c SEO · IG `80-200`c DM Share CTA · FB `<=200`c 3-line punch, `0` episode label/`0` tags/`0` URL · TikTok `<=110`c, `<=250` total, lowercase tags · Pinned Comment `> ` blockquote). **Long-Form `16:9`:** YouTube description with Whisper-synced `DAFTAR ISI (CHAPTERS)` (`00:00`), `REFERENSI DATA`, disclaimer, `3-5` lowercase tags, clean `16:9` thumb, `> ` Pinned Comment |
 
 ---

@@ -96,10 +96,11 @@ python .agents/skills/hubz-story-skill/scripts/make_thumbnails.py `
 
 Use this section instead of Short-Form Section 2 whenever finalizing `1920x1080` (`10-13` min) YouTube long-form episodes:
 
-- **Title & Clean `16:9` Thumbnail (`publishing/thumbnail-16x9.png`, `1280x720`):**
-  - Target `<=48-55` chars high-CTR curiosity/simulation title (e.g. `Hidupmu Jika Jalan Kaki 30 Menit Selama 1 Tahun`), avoiding clickbait filler.
-  - Pair with **2-3 bold thumbnail words** (`White` + `Gold #FFD700` with `#1A1A2E` stroke, `0` word overlap with the title) and zero tiny clutter badges so it reads clearly on mobile. Keep bottom-right clear of YouTube's duration badge.
-  - Validate with `python .agents/skills/hubz-story-skill/scripts/yt_title_lint.py --title "<YT Title>" --thumb "<2_3_WORDS>"`.
+- **Title & 5-Archetype Anti-Fatigue Rotation (`<=40-54` chars, front-loaded subject):**
+  - Never repeat the exact same opening stem (such as `"Hidupmu Jika ..."`) on every episode of a playlist (causes *title fatigue* and wastes the first 13 chars of mobile's `~40`-char window). Rotate across **5 proven CTR archetypes**: (1) Specific Organ/Timeline Simulation (`30%`, e.g., `Apa yang Terjadi pada Otakmu Jika Tidur Jam 10?`), (2) Direct Relatable Callout / Momen Tersindir (`20%`, e.g., `Yang Suka Gorengan Jam 4 Sore, Tonton Ini!`), (3) Contrarian / Myth-Buster (`20%`, e.g., `Kopi Tidak Pernah Memberimu Energi (Ini Faktanya)`), (4) Shocking Stat / Hidden Risk (`15%`), and (5) Real Rupiah / Wallet Stakes (`15%`).
+  - Brainstorm `5-10` title angles per episode, lint top contenders with `python .agents/skills/hubz-story-skill/scripts/yt_title_lint.py --title "<YT Title>" --thumb "<WORDS>"`, and pair with **`0` words** (pure visual contrast) or **`2-4` bold non-overlapping words** (`0` shared words with title; height `>= 18-22%` of frame; bottom-right `20% x 18%` kept clear of YouTube's duration badge).
+- **3-Bet High-CTR Thumbnails for YouTube Test & Compare (`publishing/thumbnail-16x9.png` + `bet_b.png` + `bet_c.png`, `1280x720`):**
+  - YouTube Test & Compare picks winners by **Watch Time Share** (CTR x retention), not raw clickbait clicks. Prepare **3 genuinely different visual bets** (not minor color tweaks) using the **3-Element Rule** (1 expressive Stickman + 1 hero object/threat + 1 stark contrasting dark/split background; avoid washed-out beige, pure `#FFFFFF`, pure `#000000`, and **ban flat smiling poses without visual conflict**). Choose across 4 Stickman archetypes: Split Before/After Contrast, Dark Fern Isolation + 1 Neon Threat, Kurzgesagt Scale Contrast, or Close-Up "Caught Red-Handed" Expression. Always run a `160px` mobile **Palm Test** visually before Gate 2.
 - **Structured YouTube Description (`publishing/metadata.md`):**
   1. **Hook paragraphs (2 short paragraphs):** Concrete everyday opening + core simulation premise citing primary institutions (zero spoiler of the final takeaway).
   2. **Single Binary A/B CTA:** One clear choice question for the comment section.
