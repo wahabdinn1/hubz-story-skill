@@ -1,0 +1,20 @@
+# Hubz Story Skill Python dependencies
+# Install into a standalone workspace venv:
+#   python -m venv .venv
+#   .venv/Scripts/pip install -r .agents/skills/hubz-story-skill/requirements.txt
+
+# Core audio synthesis, alignment, sprite slicing & QC
+numpy>=1.26
+scipy>=1.11
+soundfile>=0.12
+soxr>=0.5
+pillow>=10.0
+openai-whisper>=20231117
+
+# Optional: fast Karplus-Strong pluck synthesis (audio_engine/pluck.py)
+numba>=0.59
+
+# Optional: local Depth Anything V2 depth maps (scripts/depth_map_gen.py, Shorts 9:16)
+# torch>=2.2
+# transformers>=4.40
+# safetensors>=0.4

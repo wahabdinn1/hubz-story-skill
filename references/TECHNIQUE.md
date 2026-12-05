@@ -6,14 +6,14 @@ Technical reference for Phases 1-4 (after Gate 1 approval). All bundled scripts 
 
 ## 1. Environment & Tooling Discovery
 
-- **Python venv:** `<workspace>/claude-code-video-toolkit/.venv/Scripts/python.exe` (Windows) or `.venv/bin/python` (macOS/Linux), containing `numpy`, `scipy`, `soundfile`, `soxr`, `numba`, `whisper`, `PIL`, `torch`, `transformers`, `safetensors`.
-- **Video toolkit:** `<workspace>/claude-code-video-toolkit/tools/` (`addmusic.py`, `qc.py`, `contact_sheet.py`, `sync_check.py`).
+- **Python venv (self-contained):** Create `<workspace>/.venv` via `pip install -r .agents/skills/hubz-story-skill/requirements.txt` (preferred; `doctor.py` auto-detects `<workspace>/.venv`, then `hubz-story-skill/.venv`, and falls back to `<workspace>/claude-code-video-toolkit/.venv` if already present). Contains `numpy`, `scipy`, `soundfile`, `soxr`, `numba`, `whisper`, `PIL`, plus optional `torch`, `transformers`, `safetensors` for depth maps.
 - **Environment Doctor & Setup (`scripts/doctor.py`):** Stdlib-only preflight checker and setup helper (`python .agents/skills/hubz-story-skill/scripts/doctor.py [--json | --init | --store-key <NAME> [--sync-last30days] | --install-instruments]`). Audits `python`, `node`, `ffmpeg`, `ffprobe`, `gflow`, `chrome`, `yt-dlp`, `uv`, Python packages, CC0 instruments, and masked `.env` API keys (never prints secret values).
-- **Skill scripts:** `<workspace>/.agents/skills/hubz-story-skill/scripts/`
-  - `_paths.py` · `doctor.py` · `extract_longform_script.py` · `capture_proofs.py` · `gemini_tts_gen.py` · `asr_check.py` · `master_mux.py` · `gflow_batch_gen.py` · `muse_media_gen.py` · `depth_map_gen.py` · `slice_and_key_sprites.py` · `qc_pixel_scan.py` · `make_thumbnails.py` · `fb_caption_gen.py`
+- **Skill scripts (100% self-contained in `<workspace>/.agents/skills/hubz-story-skill/scripts/`):**
+  - `_paths.py` · `doctor.py` · `extract_longform_script.py` · `capture_proofs.py` · `gemini_tts_gen.py` · `align_vo.py` · `asr_check.py` · `addmusic.py` · `master_mux.py` · `gflow_batch_gen.py` · `cf_flux2_gen.py` · `muse_media_gen.py` · `depth_map_gen.py` · `slice_and_key_sprites.py` · `qc.py` · `qc_pixel_scan.py` · `sync_check.py` · `contact_sheet.py` · `make_thumbnails.py` · `fb_caption_gen.py` · `yt_title_lint.py` · `ig_caption_lint.py` · `tiktok_lint.py`
   - `audio_engine/` (`sampler.py`, `pluck.py`, `sfx.py`, `fetch_instruments.py`, `instruments/` CC0 sample packs).
 - **Asset providers:**
   - Primary (`0` credits): `gflow-cli` (`Nano Banana 2.1`, hardcoded `--model nano2 -n 1` inside `gflow_batch_gen.py` with automatic credit-drop abort).
+  - Optional free cloud backup (`10,000` Neurons/day): `scripts/cf_flux2_gen.py` using Cloudflare Workers AI `@cf/black-forest-labs/flux-2-klein-4b` (Apache-2.0, supports `t2i` and up to 4 `--ref` images via `CLOUDFLARE_ACCOUNT_ID` + `CLOUDFLARE_API_TOKEN`).
   - Optional secondary / `i2v` B-roll: local `muse2api` (`MUSE2API_URL` + `MUSE2API_KEY` in `.env`, default `http://127.0.0.1:18610`).
 - **Windows UTF-8 Rule:** Write JSON/Markdown/TXT with Python `encoding="utf-8"` (never PowerShell 5.1 `Set-Content -Encoding UTF8` which inserts a UTF-8 BOM).
 
@@ -106,7 +106,7 @@ Copy `assets/HubzV6Engine.tsx` from **this skill folder** into `projects/season-
 
 ## 5. Phase 4: Audio Mix, Broadcast Mastering (`master_mux.py`) & QA Gates 3-4 `[Shared Shorts & Long-Form]`
 
-1. Mix VO + `music.wav` + `sfx_events.json` via `addmusic.py --music-volume 0.24 --duck --duck-ratio 2.5 --duck-attack 40 --duck-release 650` (or custom 48 kHz stereo `mix.wav`).
+1. Mix VO + `music.wav` + `sfx_events.json` via `python .agents/skills/hubz-story-skill/scripts/addmusic.py -i <video> -m <music.wav> --music-volume 0.24 --duck --duck-ratio 2.5 --duck-attack 40 --duck-release 650 --events <sfx_events.json> -o <mixed.mp4>` (or custom 48 kHz stereo `mix.wav`).
 2. **Broadcast Mastering (`master_mux.py`, MIT pattern from `lemo-opuscar/core/render/mux.sh`):**
    ```powershell
    python .agents/skills/hubz-story-skill/scripts/master_mux.py `
@@ -117,8 +117,8 @@ Copy `assets/HubzV6Engine.tsx` from **this skill folder** into `projects/season-
    - Runs two-pass linear `loudnorm` (`-14.0 LUFS` / `TP -1.2`) + `192 kHz` 4× oversampled `alimiter` with **`latency=1`** (compensates 10 ms look-ahead so SFX stay frame-exact) + automatic up-to-3× AAC true-peak guard (`<= -1.0 dBFS`) + WAV header truncation check.
 3. **Burned-In Subtitle `.srt` Naming:** Because captions are burned into the video, name any exported subtitle file `subtitles_id.srt` (never identical to `<ep>-v6-final.mp4`) so desktop players do not render duplicate captions.
 4. **Reading-Time Sanity Check:** Every on-screen evidence card or infographic text block must remain fully readable for at least `max(1.5, non_space_chars / 15 + 1.5)` seconds.
-5. **QA Gate 3:** `python .agents/skills/hubz-story-skill/scripts/qc_pixel_scan.py --video <mp4>` (pass `--ignore-sec` only for verified intentional full-black transitions) -> `QC_CHECK_PASS`.
-6. **QA Gate 4:** `contact_sheet.py <mp4> -o <out.png> --at "<16_to_20_timestamps>" --cols 4` -> visual audit of every panel before Gate 2.
+5. **QA Gate 3 (Pixel Leak + Motion/Loudness QC):** Run `python .agents/skills/hubz-story-skill/scripts/qc_pixel_scan.py --video <mp4>` (pass `--ignore-sec` only for verified intentional full-black transitions) -> `QC_CHECK_PASS`. Optionally run `python .agents/skills/hubz-story-skill/scripts/qc.py --render <mp4>` to catch `>3s` frozen visual stalls, black gaps, empty frame-0, or vertical 2s opening drops, and `scripts/sync_check.py` for frame-exact SFX onset audits.
+6. **QA Gate 4:** `python .agents/skills/hubz-story-skill/scripts/contact_sheet.py <mp4> -o <out.png> --at "<16_to_20_timestamps>" --cols 4` -> visual audit of every panel before Gate 2.
 
 ---
 

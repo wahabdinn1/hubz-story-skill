@@ -30,6 +30,8 @@ ALLOWED_KEYS = {
     "GEMINI_API_KEY_2",
     "GEMINI_API_KEY_3",
     "SCRAPECREATORS_API_KEY",
+    "CLOUDFLARE_ACCOUNT_ID",
+    "CLOUDFLARE_API_TOKEN",
     "MUSE2API_URL",
     "MUSE2API_KEY",
     "HUBZ_WORKSPACE_ROOT",
@@ -43,6 +45,7 @@ PYTHON_MODULES = [
     ("soxr", "soxr", True),
     ("PIL", "pillow", True),
     ("whisper", "openai-whisper", True),
+    ("numba", "numba", False),
     ("torch", "torch", False),
     ("transformers", "transformers", False),
 ]
@@ -95,10 +98,12 @@ def _find_chrome() -> str | None:
 
 def _detect_venv_python(workspace: Path) -> Path | None:
     candidates = [
-        workspace / "claude-code-video-toolkit" / ".venv" / "Scripts" / "python.exe",
-        workspace / "claude-code-video-toolkit" / ".venv" / "bin" / "python",
         workspace / ".venv" / "Scripts" / "python.exe",
         workspace / ".venv" / "bin" / "python",
+        SKILL_DIR / ".venv" / "Scripts" / "python.exe",
+        SKILL_DIR / ".venv" / "bin" / "python",
+        workspace / "claude-code-video-toolkit" / ".venv" / "Scripts" / "python.exe",
+        workspace / "claude-code-video-toolkit" / ".venv" / "bin" / "python",
     ]
     for cand in candidates:
         if cand.is_file():
@@ -217,6 +222,7 @@ def collect_audit() -> dict:
     for key, req, note in [
         ("GEMINI_API_KEY", True, "Gemini 3.8 Flash TTS (required for VO)"),
         ("SCRAPECREATORS_API_KEY", False, "last30days & social research (TikTok/IG/YT comments)"),
+        ("CLOUDFLARE_API_TOKEN", False, "Optional Cloudflare Workers AI FLUX.2-klein-4B backup image gen (10k free neurons/day)"),
         ("MUSE2API_URL", False, "Optional local image/i2v adapter"),
     ]:
         present_ws = bool(load_env_value(key, env_path=ws_env))
