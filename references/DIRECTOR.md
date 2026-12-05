@@ -23,7 +23,7 @@ Locked Season 2 storytelling engine (**Opsi A+B: Detective Pivot + Second-Person
 
 - **Hard Ban on Textbook Listicles:** NEVER structure an episode as `"Pertama... Kedua... Ketiga... Keempat..."` (*"and then... and then..."*). Always chain beats with a **Detective Pivot** (`TAPI...` or an escalating curiosity question such as *"Oke, batu lewat kapal. Tapi kenapa sekarang cuma gurun?"* -> *"Sampai darat, gimana nariknya tanpa roda?"*; literal `"MAKANYA"` is optional as long as each beat causes the next question).
 - **Second-Person Immersion + Character Stakes:** Pull the viewer directly into the historical/scientific dilemma (`"Bayangkan kamu mandor Mesir Kuno..."`, `"Kalau kamu berada di..."`), keeping human stakes alive from frame `0`.
-- **Tone Elasticity:** Allow light expressive White-Glove Stickman reactions (puzzled scratch, red `X` stamp, playful contrast) on fun engineering/science episodes; keep tone strictly empathetic, restrained, and dignified on tragedies (*Pompeii, Titanic, Black Death, Hiroshima*).
+- **Tone Elasticity & Conversational Voice (Anti-Textbook Rule):** Keep formal journal/institution names on `SourceCard` while VO speaks like a sharp, warm human friend (`kamu`, short punchy clauses). On engaging science/engineering/habit topics, ban stiff essay fillers (`Poin pertama..keempat`, `Secara fisiologis`, `berkaitan dengan`, `sehingga`, `namun`, `merupakan`) and allow light White-Glove Stickman reactions or a quick relatable "momen tersindir" callout. Keep tone strictly empathetic, restrained, and dignified on tragedies (*Pompeii, Titanic, Black Death, Hiroshima*).
 
 1. **Act 1: 0-3s Golden Time Hook (`0-7s`, followed by `0.70s` hook breath):**
    - **Golden Time Rule:** Frame 0 (`t = 0`) and the first spoken clause (`<= 3.0s`) MUST drop straight into the core paradox, second-person POV dilemma, or concrete scale shock naming the exact subject (*"Bayangkan kamu mandor Mesir Kuno. Raja Khufu minta kamu kirim dua juta balok batu tanpa mesin..."*).
@@ -36,8 +36,8 @@ Locked Season 2 storytelling engine (**Opsi A+B: Detective Pivot + Second-Person
    - Carve a deliberate **`1.05s` Hush Silence** right at the decisive turning point or jaw-dropping reveal.
 4. **Act 4: Reframe / Deeper Consequence (`15-22s`):**
    - Reveal the unexpected human or physical consequence without textbook stiffness.
-5. **Act 5: Modern Relevance Bridge & Binary CTA (`12-20s`):**
-   - Connect back to the viewer today using `"kamu"`, closing on an effortless A/B binary question to drive comments and saves.
+5. **Act 5: Modern Relevance Bridge & High-Friction CTA (`12-20s`):**
+   - Connect back to the viewer today using `"kamu"`, closing on a **high-friction comment trigger** (a real two-sided debate with emotional stakes OR a personal confession/number check, never a flat neutral `"tim A atau tim B?"` with zero stakes), plus an optional hyperspecific DM-share cue (*"Kirim ke temanmu yang..."*).
    - Run a full **4-step Humanizer pass**: zero `bukan X melainkan Y`, zero forced triads, zero em-dashes (`U+2014`), **Bahasa Indonesia lisan baku-natural** (clear spoken Indonesian without robotic textbook stiffness or phonetic leaks).
 
 ### Adaptive Pacing & Visual-First Declutter Rules

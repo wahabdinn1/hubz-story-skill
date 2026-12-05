@@ -6,12 +6,8 @@ Load this profile whenever planning, scripting, producing, or publishing horizon
 
 ## 1. Script, Blueprint & Obsidian Mirror (Gate 1)
 
-- **Length & Pacing:** `1,400-1,900` spoken words across `7-8` narrative chapters (`10-13` min @ `135-145 WPM`), Bahasa Indonesia lisan baku-natural, `0` em/en dashes, `0` raw digits in `script.txt` (spell numbers out cleanly for TTS pronunciation), and a circular opening-to-closing narrative arc ending with a concrete Binary A/B CTA.
-- **Gate 1 Deliverable (`PRODUCTION_BLUEPRINT.md`):** Save `projects/longform/<ep-slug>/PRODUCTION_BLUEPRINT.md` with YAML frontmatter (`title`, `format: "longform-16x9"`, `duration_target`, `pillar`, `voice_preset`, `status`, `sources` with live URLs) plus:
-  1. Packaging & CTR strategy (main YouTube title `<=48-55` chars, clean `16:9` thumbnail concept with `2-3` non-overlapping words, and estimated chapter timestamps).
-  2. Visual, motion-graphics, `ProofClipCard`, and audio/cast blueprint.
-  3. Zero-credit `gflow-cli` asset plan (listing reused base poses + newly generated sprite sheets, clean parallax backdrops, story cutaways, and thumbnail hero art).
-- **Obsidian Mirror:** Mirror the complete blueprint and chaptered script to `Hubz/Ngonten/Script/Longform/<ep-slug>.md` alongside `projects/longform/<ep-slug>/script.txt`.
+- **Length, Conversational Voice & Engagement Rules:** `1,500-1,850` spoken words across `8` narrative chapters (`11-13` min @ `140-145 WPM`), written in a sharp, warm Indonesian "smart friend chatting" tone (`kamu`, short punchy sentences, `0` em/en dashes, `0` raw digits in spoken text so `gemini-3.8-flash-tts` reads every number cleanly). Ban stiff essay phrasing in VO (`Poin pertama..keempat`, `Secara fisiologis`, `berkaitan dengan`, `sehingga`, `namun`, `merupakan`, robotic `"siapa tahu jawabanmu ikut..."` closers); let on-screen `ProofClipCard` carry formal journal citations while VO stays human. Every script MUST include: (1) a relatable "momen tersindir" callout in the first 20%, (2) lively everyday `Wanita:` banter (`5` lines across `3` scenes), (3) one hyperspecific DM-share trigger (`"Kirim ke temanmu yang..."`), (4) a bespoke high-friction ending CTA (personal number/confession check or spicy two-sided debate, never a flat neutral choice), and (5) a column-0 `> ` blockquote Pinned Comment written as a candid personal creator confession.
+- **Canonical Obsidian `.md` Script Contract (`Hubz/Ngonten/Script/Longform/<ep-slug>.md`):** Every long-form script file uses 4 locked blocks: YAML frontmatter (`title`, `format: "longform-16x9"`, `duration_target`, `pillar`, `voice_preset`, `status`, `sources` with live URLs) -> `## 1. Packaging dan strategi CTR` (title, `2-3` word `0`-overlap thumbnail, `8` chapters starting `00:00`, `script.txt` path, and column-0 `> ` Pinned Comment) -> `## 2. Blueprint visual, audio, dan cast duet` -> `## 3. Naskah lengkap` (`### \`00:00\` ...` headings + sequential numbered `1. \`Host:\` ...` / `\`Wanita:\`` lines covering: opening slice-of-life -> data/mechanism -> Days 1-7 -> Weeks 2-Month 1 -> Months 3-6 -> Months 8-12 -> Honest Medical Limits -> circular closing + bespoke CTA). Mirror to `projects/longform/<ep-slug>/PRODUCTION_BLUEPRINT.md` and `script.txt` once Gate 1 is approved.
 - **STOP AT GATE 1:** Wait for explicit user approval of verified sources, blueprint, script, and asset plan before generating VO, screenshots, or artwork.
 
 ---
@@ -19,13 +15,19 @@ Load this profile whenever planning, scripting, producing, or publishing horizon
 ## 2. Primary-Source Verification & `ProofClipCard`
 
 - **Authoritative Sources Only:** Verify every statistic, survey, meta-analysis, and guideline live against primary institutions (`kemkes.go.id`, `who.int`, `nature.com`, `pubmed.ncbi.nlm.nih.gov`, `hsph.harvard.edu`, `idf.org`, peer-reviewed journals). Include an honest medical or scientific nuance section where claims have real-world limits.
-- **Real Webpage Screenshots (`chrome.exe --headless=new`):** Capture authentic institutional pages (`3-5` proof cards per episode) using Chrome with a fresh temporary profile (avoid `chrome-headless-shell --virtual-time-budget` timeouts):
+- **Real Webpage Screenshots (`scripts/capture_proofs.py`):** Capture authentic institutional pages (`3-5` proof cards per episode) directly from the YAML `sources:` list using Chrome `--headless=new` with a fresh temporary profile (avoids `chrome-headless-shell --virtual-time-budget` timeouts):
   ```powershell
-  chrome.exe --headless=new --disable-gpu --no-sandbox --hide-scrollbars `
-    --user-data-dir=<temp_profile> --window-size=1280,1400 `
-    --screenshot=<raw.png> <verified_url>
+  python .agents/skills/hubz-story-skill/scripts/capture_proofs.py `
+    --md <Hubz/Ngonten/Script/Longform/lf-XX.md> `
+    --out-dir projects/longform/<ep-slug>/remotion/public/proofs
   ```
-  Crop cleanly to the readable headline/statistic box (`1280x840`), verify visually via `read_file`, and display via `ProofClipCard` with animated yellow highlighter sweeps (`HighlightRect` percentages) aligned to the exact stat cited in VO.
+  Verify every cropped `1280x840` PNG visually via `read_file`, then display via `ProofClipCard` with animated yellow highlighter sweeps (`HighlightRect` percentages) aligned to the exact stat cited in VO.
+- **Script Extraction & Pre-TTS Lint (`scripts/extract_longform_script.py`):** Before calling `gemini_tts_gen.py`, extract and validate the spoken script deterministically (`0` digits, `0` stiff essay phrases, `0` em/en dashes, column-0 Pinned Comment):
+  ```powershell
+  python .agents/skills/hubz-story-skill/scripts/extract_longform_script.py `
+    --md <Hubz/Ngonten/Script/Longform/lf-XX.md> `
+    --out projects/longform/<ep-slug>/script.txt
+  ```
 
 ---
 

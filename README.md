@@ -94,6 +94,8 @@ hubz-story-skill/
 │   └── HubzInvestigationMoves.tsx  # Forensic evidence cards & map reveals
 └── scripts/
     ├── doctor.py                   # Stdlib-only environment audit, --init, --store-key & setup helper
+    ├── extract_longform_script.py  # Obsidian long-form .md -> TTS script.txt extractor & pre-TTS linter
+    ├── capture_proofs.py           # Portable Chrome --headless=new ProofClipCard webpage screenshotter
     ├── gemini_tts_gen.py           # Gemini 3.8 Flash TTS (--pillar islamic|sejarah|sains|longform)
     ├── align_vo.py                 # Whisper large-v3-turbo + stdlib WAV RMS aligner
     ├── asr_check.py                # ASR verification gate
