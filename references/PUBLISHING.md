@@ -110,7 +110,7 @@ Use this section instead of Short-Form Section 2 whenever finalizing `1920x1080`
 - **Structured YouTube Description (`publishing/metadata.md`):**
   1. **Hook paragraphs (2 short paragraphs):** Concrete everyday opening + core simulation premise citing primary institutions (zero spoiler of the final takeaway).
   2. **Single Binary A/B CTA:** One clear choice question for the comment section.
-  3. **`DAFTAR ISI (CHAPTERS):`** `7-8` chapters starting strictly at `00:00`, timestamps synchronized directly from Whisper `beats.json` after audio alignment.
+  3. **`DAFTAR ISI (CHAPTERS):`** `8` chapters starting strictly at `00:00`, timestamps synchronized directly from Whisper `beats.json` after audio alignment (and computed deterministically at `150 WPM` in pre-VO Obsidian drafts).
   4. **`REFERENSI DATA:`** Bulleted list of every primary source/journal shown in `ProofClipCard`.
   5. **Educational Disclaimer:** When covering health, nutrition, or medical science, include a short plain-language disclaimer stating the video is popular science education and not medical advice.
   6. **Tags:** `3-5` all-lowercase topical hashtags at the bottom of the description (plus `12-15` lowercase backend tags in YouTube Studio).
