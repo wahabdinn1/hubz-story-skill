@@ -1,4 +1,4 @@
-# Hubz Story v6: Visual & Sonic Style Bible (`STYLE.md`)
+# Hubz Story (`v1.4.0`): Visual & Sonic Style Bible (`STYLE.md`)
 
 Channel identity for **Hubz Story Season 2**. Keep core channel DNA identical to Season 1 so viewers recognize *Hubz Story* in `0.5` seconds, while cleanly distinguishing **Sejarah Dunia** and **Sains Populer** via controlled color-coding and visual modes.
 

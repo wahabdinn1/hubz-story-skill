@@ -1,4 +1,4 @@
-# Hubz Story v6: Season 2 Prompt Recipes (`Nano Banana 2.1` / `muse2api`, `0` Credits)
+# Hubz Story (`v1.4.0`): Season 2 Prompt Recipes (`Nano Banana 2.1` / `muse2api`, `0` Credits)
 
 Execute primary asset manifests via `scripts/gflow_batch_gen.py` (invokes `gflow.exe --model nano2 -n 1`, automatic `0`-credit guard) or optional `scripts/muse_media_gen.py`. Keep green chroma strictly `#00FF00` (zero green on clothes/props) and magenta chroma strictly `#FF00FF` (zero pink/magenta/purple on objects or glows).
 

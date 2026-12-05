@@ -1,6 +1,6 @@
-# Hubz Story v6: Portable Engineering & Production Toolchain (`TECHNIQUE.md`)
+# Hubz Story (`v1.4.0`): Portable Engineering & Production Toolchain (`TECHNIQUE.md`)
 
-Technical reference for Phases 1-4 (after Gate 1 approval). All new v6 scripts resolve paths dynamically from `__file__`, current working directory, or environment variables (`HUBZ_WORKSPACE_ROOT`, `GFLOW_EXE`, `MUSE2API_URL`, `MUSE2API_KEY`) with **zero hardcoded user paths**.
+Technical reference for Phases 1-4 (after Gate 1 approval). All bundled scripts resolve paths dynamically from `__file__`, current working directory, or environment variables (`HUBZ_WORKSPACE_ROOT`, `GFLOW_EXE`, `MUSE2API_URL`, `MUSE2API_KEY`) with **zero hardcoded user paths**.
 
 ---
 

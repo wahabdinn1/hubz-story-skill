@@ -1,4 +1,4 @@
-# Hubz Story v6: Director's Guide (`DIRECTOR.md`)
+# Hubz Story (`v1.4.0`): Director's Guide (`DIRECTOR.md`)
 
 Creative direction for **Hubz Story Season 2** (**10 World History** + **10 Popular Science**). Judge every creative decision in order: **1. Fact Integrity -> 2. 0-3s Hook & Sound -> 3. Rhythm -> 4. Visual Staging & Camera**.
 
