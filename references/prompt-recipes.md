@@ -71,7 +71,14 @@ Pose 4 (far right, Reflective / Calm): relaxed balanced stance, one white-gloved
 - **4-Frame VFX Loop (`t2i`, `--aspect 16:9`, `#FF00FF`, slice with `"quad_grid": true`):**
   4 evenly spaced sequential horizontal frames (fire, ocean splash, volcanic smoke, glowing energy shimmer) with consistent bottom anchor on flat `#FF00FF`, zero magenta inside the effect, zero grid lines.
 - **Wind-Swayable Environment Prop (`t2i`, `--aspect 1:1`, `#FF00FF`):**
-  Isolated palm, banner, flag, pine branch, or sea grass centered on flat `#FF00FF` with flat bottom or top anchor edge for `<WindSwayMesh3D>`.
+  ```text
+  Isolated 2D storybook hand-drawn animated film environmental prop (<tall golden wheat cluster / ancient desert date palm tree / hanging royal linen curtain / cloth banner>), clean dark charcoal ink outlines, warm watercolor-cel shading, centered cleanly on a completely solid flat pure #FF00FF bright neon magenta background. Clean grounded base edge (or clean top hanging rod edge for curtains) aligned flat so the upper foliage/fabric can sway naturally in wind for <WindSwayMesh3D>. STRICTLY ZERO magenta, pink, or purple anywhere on the prop, NO ground shadow, NO text.
+  ```
+- **Faceless Adab Back-View Silhouette (`--pillar islamic`, non-Prophet companions/crowds ONLY, `t2i`, `--aspect 1:1`, `#FF00FF`):**
+  *(Per `references/profiles/islamic.md`, NEVER depict any Prophet or Angel face or body. Use this recipe strictly for dignified non-Prophet companions or crowd figures when narratively needed.)*
+  ```text
+  Isolated 2D storybook hand-drawn animated film illustration, clean dark charcoal ink outlines, warm watercolor-cel shading, centered cleanly with generous margin on a completely solid flat pure #FF00FF bright neon magenta background. STRICTLY ZERO magenta, pink, or purple inside the subject or glow. NO ground shadow, NO text. Full-body strict 100-percent back-view silhouette of <non-Prophet companion or traveler role> seen ONLY from directly behind, wearing <dignified period cloak>, soft warm golden-yellow rim light along cloak edges. STRICTLY ZERO face visible, completely faceless back view only.
+  ```
 
 ---
 
