@@ -1,6 +1,8 @@
 # Hubz Story (`v1.4.0`): Director's Guide (`DIRECTOR.md`)
 
-Creative direction for **Hubz Story Season 2** (**10 World History** + **10 Popular Science**). Judge every creative decision in order: **1. Fact Integrity -> 2. 0-3s Hook & Sound -> 3. Rhythm -> 4. Visual Staging & Camera**.
+> **Scope Boundary:** **Section 1** (Primary Source Verification & Ethics) applies to **ALL 4 profiles** (`islamic`, `sejarah`, `sains`, `longform`). **Sections 2-4 are `[Shorts 9:16 Only]`**. For Long-Form `16:9` (`--pillar longform`), follow `references/profiles/longform.md` after Section 1.
+
+Creative direction for **Hubz Story** (**Shorts `9:16`**). Judge every creative decision in order: **1. Fact Integrity -> 2. 0-3s Hook & Sound -> 3. Rhythm -> 4. Visual Staging & Camera**.
 
 ---
 
@@ -17,7 +19,7 @@ Replace Season 1 Dalil verification with equally strict **Primary Source Verific
 
 ---
 
-## 2. Five-Act Curiosity & Emotional Immersion (`90-120s` · `190-255` Words · `130-136 WPM`)
+## 2. Five-Act Curiosity & Emotional Immersion `[Shorts 9:16 Only]` (`90-120s` · `190-255` Words · `130-136 WPM`)
 
 Locked Season 2 storytelling engine (**Opsi A+B: Detective Pivot + Second-Person POV**, with subtle expressive touches on light engineering/science topics):
 
@@ -41,14 +43,14 @@ Locked Season 2 storytelling engine (**Opsi A+B: Detective Pivot + Second-Person
    - Run a full **4-step Humanizer pass**: zero `bukan X melainkan Y`, zero forced triads, zero em-dashes (`U+2014`), **Bahasa Indonesia lisan baku-natural** (clear spoken Indonesian without robotic textbook stiffness or phonetic leaks).
 
 ### Adaptive Pacing & Visual-First Declutter Rules
-- **Voice Tempo Sweet-Spot (Single Source of Truth):** **`130-136 WPM`** (adaptive `atempo` from natural Charon read, **`0.32s`** routine inter-line breaths, **`0.48s`** question pauses, **`0.70s`** hook breath after line 2, and **`1.05s`** Hush Silence at the Act 3 turning point; lively without feeling rushed or sluggish).
+- **Voice Tempo Sweet-Spot (Single Source of Truth):** **`130-136 WPM`** (adaptive `atempo` from natural `gemini-3.8-flash-tts` read, **`0.32s`** routine inter-line breaths, **`0.48s`** question pauses, **`0.70s`** hook breath after line 2, and **`1.05s`** Hush Silence at the Act 3 turning point; lively without feeling rushed or sluggish).
 - **Cut Pacing & Anti-Monotony Mandate:** Act 1-2 MUST hit **`2.5-3.6s/cut`** (never stretch a single 6-8s spoken line onto one static slow-panning 2.5D picture: split long lines into 2 visual angles such as wide establishing -> macro insert or close-up reaction); Act 3-5 `3.5-5.0s/cut` with continuous sweeping 3D camera motion. Every episode MUST combine at least **4 visual modes/moves**: (1) varied framing scale (wide / medium / close-up / macro), (2) **at least 2 `HubzInvestigationMoves.tsx` Native Moves** (`FreezeCircleMagnify`, `RadarMapRevealCard`, `ThenVsRecordCard`, `ArchiveLightTableCard`) instead of plain pill badges alone, (3) **at least 2 mid-shot Stickman pose shifts (`poseChangedAtSec`)** on twists/questions (with strictly **0 smiling poses** on tragic topics), and (4) smooth-shaded 3D PBR hero stages.
 - **Visual-First Declutter (Zero Redundant Text Boxes):** Omit permanent top `CaseClockBar` headers and redundant text banners on storytelling shots so the 3D world carries the narrative. Limit on-screen UI strictly to verified archival photos/quotes, `1-2` concise numeric/comparison visuals (placed high at `top: 145-310px` so lower 3D action stays unobstructed), `1`-line source badges, and the final A/B comment card.
 - **Official 3D Hubz Mascot v2 Finale (`Act 5`):** Close every episode with `<Stickman3D pose="lantern" showLantern />` (official Hubz Story Branding v2 mascot: bald white head, flared cream linen tunic with wide sleeves, cel-ink outline, raising the glowing 3D golden hurricane lantern: matching `projects/brand-hubzstory/out/hubz-dp-v2-consistent.png`) standing inside the episode's golden-dusk 3D finale stage.
 
 ---
 
-## 3. Mandatory `TREATMENT.md` & Obsidian Script Mirror Before Gate 1 (7 Sections)
+## 3. Mandatory `TREATMENT.md` & Obsidian Script Mirror Before Gate 1 `[Shorts 9:16 Only]` (7 Sections)
 
 Write **`projects/season-<N>/<ep>/TREATMENT.md`** AND mirror the approved-ready draft script into the user's Obsidian vault (`Hubz/Ngonten/Script/Season 2/<ep>-v6.md`, status `"Script Siap"`, linked in `Content Tracker - Season 2 Sejarah & Sains.md`) before generating any audio, images, or video:
 
@@ -62,7 +64,7 @@ Write **`projects/season-<N>/<ep>/TREATMENT.md`** AND mirror the approved-ready 
 
 ---
 
-## 4. Acting, Staging & Camera Grammar
+## 4. Acting, Staging & Camera Grammar `[Shorts 9:16 Only]`
 
 - **Selective Stickman Presence (Never Paste Into Every Shot):** Reserve the White-Glove Stickman for POV story moments, reactions, and guided explanations. Remove the stickman completely during full-screen 3D cutaways, satellite/radar map reveals, and pure visual-evidence hero shots so the visual evidence dominates the frame.
 - **Framing Variety & Lighting Integration:** Alternate between close-up reactions on twists (`height ~2.05`, closer Z) and medium guide framing (`height ~1.68-1.78`). Always match `BillboardSprite3D` `tintColor` to the shot atmosphere (warm ochre `#FFF3DC` under sunlit scenes, cool blue `#C6D8F6` on night/radar scenes) and keep `contactShadow` enabled so feet sit firmly on ground planes.

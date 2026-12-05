@@ -19,7 +19,7 @@ Technical reference for Phases 1-4 (after Gate 1 approval). All bundled scripts 
 
 ---
 
-## 2. Phase 1: VO, Whisper Alignment, ASR Gate & Real-Instrument Audio (`48 kHz`)
+## 2. Phase 1: VO, Whisper Alignment, ASR Gate & Real-Instrument Audio (`48 kHz`) `[Shorts 9:16 Defaults; See Section 6 for Long-Form]`
 
 1. Save clean Indonesian spoken script (*lisan baku-natural*, zero em-dashes) to `projects/season-<N>/<ep>/script.txt`.
 2. **Primary VO (`gemini-3.8-flash-tts`, locked cast `#1` & `#5`):**
@@ -50,7 +50,7 @@ Technical reference for Phases 1-4 (after Gate 1 approval). All bundled scripts 
 
 ---
 
-## 3. Phase 2: Guarded Assets, AI Depth Maps & 2D-CC Slicing
+## 3. Phase 2: Guarded Assets, AI Depth Maps & 2D-CC Slicing `[Shared Assets; Depth Maps Shorts 9:16 Only]`
 
 1. **Verify `gflow` credit balance first (`gflow credits user`), then generate painted worlds & character sheets (`gflow_batch_gen.py`):**
    ```powershell
@@ -81,7 +81,7 @@ Technical reference for Phases 1-4 (after Gate 1 approval). All bundled scripts 
 
 ---
 
-## 4. Phase 3: Remotion `HubzV6Engine.tsx` & Calibration
+## 4. Phase 3: Remotion `HubzV6Engine.tsx` & Calibration `[Shorts 9:16 Only; See Section 6 for Long-Form]`
 
 Copy `assets/HubzV6Engine.tsx` from **this skill folder** into `projects/season-<N>/<ep>/remotion/src/`:
 
@@ -104,7 +104,7 @@ Copy `assets/HubzV6Engine.tsx` from **this skill folder** into `projects/season-
 
 ---
 
-## 5. Phase 4: Audio Mix, Broadcast Mastering (`master_mux.py`) & QA Gates 3-4
+## 5. Phase 4: Audio Mix, Broadcast Mastering (`master_mux.py`) & QA Gates 3-4 `[Shared Shorts & Long-Form]`
 
 1. Mix VO + `music.wav` + `sfx_events.json` via `addmusic.py --music-volume 0.24 --duck --duck-ratio 2.5 --duck-attack 40 --duck-release 650` (or custom 48 kHz stereo `mix.wav`).
 2. **Broadcast Mastering (`master_mux.py`, MIT pattern from `lemo-opuscar/core/render/mux.sh`):**
@@ -122,16 +122,16 @@ Copy `assets/HubzV6Engine.tsx` from **this skill folder** into `projects/season-
 
 ---
 
-## 6. Long-Form 16:9 Production Standard (`projects/longform/`)
+## 6. Long-Form 16:9 Production Standard (`projects/longform/`) `[Long-Form 16:9 Only]`
 
-Proven pipeline from `lf-01-berhenti-minum-manis` (10 to 13 min `1920x1080 @ 30 fps`):
+Proven pipeline (`14-18` min, `2,150-2,600` words @ `145-150 WPM`, `1920x1080 @ 30 fps`). Do NOT run Shorts defaults (`--chunk-lines 0`, `align_vo.py --target-wpm 133`, `depth_map_gen.py`, or `HubzV6Engine.tsx`) on Long-Form episodes:
 
-- **Visual architecture:** Hybrid Stickman Acting (sliced transparent sprites from `gflow-cli` over clean 2.5D parallax backdrops + story cutaways) combined with full-screen Remotion Motion Graphics, Journey HUD, and `ProofClipCard` primary-source clippings with animated yellow highlighter sweeps.
+- **Visual architecture:** Hybrid Stickman Acting (sliced transparent sprites from `gflow-cli` over clean 2.5D parallax backdrops + `12-18` literal story cutaways) combined with full-screen Remotion Motion Graphics, Journey HUD, and `ProofClipCard` primary-source clippings with animated yellow highlighter sweeps.
 - **Anti-boredom pacing rule (`max 8-10s per visual state`):** Never hold a single static dashboard or static scene image across 3+ lines (20-50s). Sync every Motion Graphics stage to `activeLine` so each 1-2 line beat triggers a distinct sub-view, spotlight zoom, fresh chart draw, or cutaway back to Stickman acting, and vary framing/pose/cutaway on every narrative line.
 - **Literal visual-to-narration sync & word triggers:** Every concrete action or prop named in narration (climbing stairs with sore calves, packing earbuds/water bottle, checking app receipts, crossing a pedestrian bridge) gets a dedicated literal illustration or custom motion graphic instead of reusing a generic street/office backdrop. Trigger key numbers, highlights, and pose shifts at the exact keyword timestamp from `word_pop.json` rather than only at line start.
 - **Scene-adaptive VO delivery (`speech_metadata.style` per scene):** Keep the locked voices (`#1 id-id-assistant-1` and `#5 id-id-storyteller-1`), but vary `speech_metadata.style` per chapter/scene mood (crisper/faster for hooks and data reveals, expressive conversational for `Wanita:` dialogues, slower/softer for night sleep and reflective endings) so vocal pacing matches the visual mood.
 - **Primary-source screenshots:** Run `python .agents/skills/hubz-story-skill/scripts/capture_proofs.py --md <obsidian-lf.md> --out-dir projects/longform/<ep-slug>/remotion/public/proofs` (captures real institutional webpages via `chrome.exe --headless=new --user-data-dir=<temp>`, crops `1280x840`, avoids `chrome-headless-shell --virtual-time-budget` timeouts), inspect visually, and highlight the exact verified quote or stat.
 - **Script extraction & pre-TTS lint:** Run `python .agents/skills/hubz-story-skill/scripts/extract_longform_script.py --md <obsidian-lf.md> --out projects/longform/<ep-slug>/script.txt` before spending TTS quota (verifies `0` digits in spoken lines, `0` stiff essay tells, `0` em/en dashes, sequential `Host:`/`Wanita:` lines, and column-0 Pinned Comment).
-- **Long-form VO & alignment:** Use `gemini-3.8-flash-tts` (`--preset hubz-id-male` or `--preset hubz-id-duet` when female dialogue turns appear). For 1,400+ word scripts, generate in chapter/paragraph chunks with per-chunk RMS loudness matching and chunk-local Whisper alignment so timestamps never drift and silence gaps never occur.
+- **Long-form VO & alignment (`145-150 WPM`):** Use `gemini-3.8-flash-tts` (`--preset hubz-id-male` or `--preset hubz-id-duet` when `Wanita:` dialogue turns appear). For `2,150-2,600` word scripts, generate in speaker-pure chapter chunks with per-chunk RMS loudness matching and chunk-local Whisper alignment so timestamps never drift and silence gaps never occur.
 - **Fast local Remotion render (CPU/Intel GPU):** Avoid CSS `filter: drop-shadow` on sprites and full-screen `<svg><pattern>` grids. Render with cached `chrome-headless-shell.exe`, `--concurrency=10 --image-format=jpeg --jpeg-quality=92 --muted --gl=angle`, then mux 48 kHz audio with `master_mux.py` (`-14.0 LUFS`).
 - **Obsidian mirror (Gate 1):** Save the complete blueprint and chaptered script to `Hubz/Ngonten/Script/Longform/<ep-slug>.md` in the local Obsidian vault alongside `projects/longform/<ep-slug>/script.txt`.

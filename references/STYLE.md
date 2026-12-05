@@ -1,6 +1,8 @@
 # Hubz Story (`v1.4.0`): Visual & Sonic Style Bible (`STYLE.md`)
 
-Channel identity for **Hubz Story Season 2**. Keep core channel DNA identical to Season 1 so viewers recognize *Hubz Story* in `0.5` seconds, while cleanly distinguishing **Sejarah Dunia** and **Sains Populer** via controlled color-coding and visual modes.
+> **Scope Boundary:** **Section 1** is shared channel DNA across Shorts `9:16` and Long-Form `16:9` (with Shorts-only engine rules explicitly tagged). **Sections 2-4 are `[Shorts 9:16 Only]`**. For Long-Form `16:9` (`--pillar longform`), follow `references/profiles/longform.md` and `references/TECHNIQUE.md` Section 6 after reading Section 1.
+
+Channel identity for **Hubz Story**. Keep core channel DNA identical across seasons so viewers recognize *Hubz Story* in `0.5` seconds, while cleanly distinguishing **Sejarah Dunia**, **Sains Populer**, **Islamic**, and **Long-Form** via controlled color-coding and visual modes.
 
 ---
 
@@ -11,30 +13,32 @@ Channel identity for **Hubz Story Season 2**. Keep core channel DNA identical to
    - **Thematic Wardrobe Adaptation:** Keep the exact same head, limbs, and white gloves, and swap only the outfit per episode:
      - *Sejarah Dunia:* ancient Egyptian linen tunic, Roman toga, 1912 coat/sailor cap, Ming-era traveler cloak, 1989 jacket, Venetian doctor cloak (stylized, non-gory).
      - *Sains Populer:* sleek stylized white-glove astronaut helmet/suit (open visor showing classic stickman face), lab coat & goggles, explorer field vest, or cozy modern hoodie.
-   - **Official 3D Mascot Finale (`Hubz Branding v2`):** Close every Season 2 episode with `<Stickman3D pose="lantern" showLantern />` (`assets/Hubz3DWorlds.tsx`) matching `projects/brand-hubzstory/out/hubz-dp-v2-consistent.png`: bald matte-ivory stickman head (`#E8E4DA`, `roughness 0.58`, no hat as default), subtle charcoal cel-ink outline, flared cream linen A-line tunic (`#DDD0B6`, `roughness 0.90`) with wide short sleeves, matte white gloves, and a gently glowing 3D brass golden lantern (`emissiveIntensity ~0.86`, `pointLight intensity 2.4`: warm and readable with zero harsh white glare on cheek or glass).
-2. **Unified Line & Paint Language:** Dark charcoal ink outlines + warm watercolor-cel shading + subtle film grain (`CinemaFinishOverlay`) + 3-pass `LemoPostFX3D` (`GTAOPass` + anti-bleed Spiral DoF + selective `UnrealBloomPass`).
+   - **Official 3D Mascot Finale (`Hubz Branding v2`, `[Shorts 9:16 Only]`):** Close every Shorts episode with `<Stickman3D pose="lantern" showLantern />` (`assets/Hubz3DWorlds.tsx`) matching `projects/brand-hubzstory/out/hubz-dp-v2-consistent.png`: bald matte-ivory stickman head (`#E8E4DA`, `roughness 0.58`, no hat as default), subtle charcoal cel-ink outline, flared cream linen A-line tunic (`#DDD0B6`, `roughness 0.90`) with wide short sleeves, matte white gloves, and a gently glowing 3D brass golden lantern (`emissiveIntensity ~0.86`, `pointLight intensity 2.4`: warm and readable with zero harsh white glare on cheek or glass). *(For Long-Form `16:9`, close with the humble peer `StickmanActor` outro per `references/profiles/longform.md`.)*
+2. **Unified Line & Paint Language:** Dark charcoal ink outlines + warm watercolor-cel shading + subtle film grain. **`[Shorts 9:16 Only]`:** `CinemaFinishOverlay` + 3-pass `LemoPostFX3D` (`GTAOPass` + anti-bleed Spiral DoF + selective `UnrealBloomPass`). **`[Long-Form 16:9]`:** Hybrid 2D/2.5D `StickmanActor` + Motion Graphics + `ProofClipCard` + `JourneyHUD` (no `HubzV6Engine.tsx` / `LemoPostFX3D`).
 3. **Typography, Captions, On-Screen Colors & Clean Frame:**
    - **On-Screen Brand Lock:** Keep ALL on-screen UI overlays, `SourceCard` badges, infographics, and progress rails locked to the permanent Hubz Story channel palette: **Gold `#FFD700` + Deep Navy `#1A1A2E`**. Terracotta (`#b5502a`) and Teal (`#0f766e`) are strictly **internal Obsidian tracker tags**, never on-screen color overrides.
-   - **Visual-First Clean Frame:** Omit permanent top clock bars, redundant top text banners, and `<BrandWatermarkOverlay />` inside vertical Shorts/Reels. Keep comparison/diagram cards elevated (`top: 145-310px`) so the 3D scene below stays unobstructed.
-   - **Smart 3-Word Phrase Subtitles:** Use `<SmartKaraokeCaption maxWords={3} maxChars={24} bottomPx={320} />` (`HubzV6Engine.tsx`) to group up to `3` consecutive words within a line with auto-fit sizing (`54/48/44px`, `gap: 22`) and live Gold `#FFD700` active-word highlight, automatically splitting on punctuation or pauses `>=0.35s`.
-4. **Narrator Voice:** `Gemini 2.5 Flash TTS` `Charon` tuned to the Single Source of Truth sweet-spot (**`130-136 WPM`**, adaptive `atempo`, `0.32s` routine inter-line breaths, `0.48s` question pauses, `0.70s` hook pause, and `1.05s` Hush Silence).
+   - **Visual-First Clean Frame (`[Shorts 9:16 Only]`):** Omit permanent top clock bars, redundant top text banners, and `<BrandWatermarkOverlay />` inside vertical Shorts/Reels. Keep comparison/diagram cards elevated (`top: 145-310px`) so the 3D scene below stays unobstructed.
+   - **Smart 3-Word Phrase Subtitles:** Use `<SmartKaraokeCaption maxWords={3} maxChars={24} bottomPx={320} />` (`HubzV6Engine.tsx` for Shorts `9:16`; bottom-safe 16:9 placement for Long-Form) to group up to `3` consecutive words within a line with auto-fit sizing (`54/48/44px`, `gap: 22`) and live Gold `#FFD700` active-word highlight, automatically splitting on punctuation or pauses `>=0.35s`.
+4. **Narrator Voice (`gemini-3.8-flash-tts`, Locked Cast):** Use `gemini-3.8-flash-tts` (`v1beta/interactions` + `speech_metadata.style`): `hubz-id-male` (`id-id-assistant-1`, default), `hubz-id-female` (`id-id-storyteller-1`), and `hubz-id-duet` (`Host:`/`Wanita:` per-turn single-speaker locked timbre).
+   - **Shorts `9:16`:** **`130-136 WPM`** via `--chunk-lines 0` + `align_vo.py` (`0.32s` routine breaths, `0.48s` question pauses, `0.70s` hook pause, `1.05s` Hush Silence).
+   - **Long-Form `16:9`:** **`145-150 WPM`** via chapter chunks + per-chunk RMS matching + chunk-local Whisper alignment (`speech_metadata.style` adapted per scene mood).
 
 ---
 
-## 2. Season 2 Color-Coded Pillar System
+## 2. Season 2 Color-Coded Pillar System `[Shorts 9:16 Only]`
 
 | Attribute | Pillar A: **Sejarah Dunia** (`sejarah`) | Pillar B: **Sains Populer** (`sains`) |
 |---|---|---|
 | **Primary Accent Hex** | Terracotta `#b5502a` (highlight `#f0936b`) | Deep Teal `#0f766e` (highlight `#5ec9bd`) |
 | **World Palette** | Warm ochre, terracotta, weathered sandstone, sepia dusk, crimson ember accents | Cosmic navy, deep teal, luminous cyan-gold, crisp studio parchment for diagrams |
-| **Thumbnail Pill** | `SEJARAH DUNIA` (Terracotta badge) | `SAINS POPULER` (Teal badge) |
+| **Thumbnail Mode** | `make_thumbnails.py --clean` (`0` episode/source pills; `2-3` bold words, `0` title overlap) | `make_thumbnails.py --clean` (`0` episode/source pills; `2-3` bold words, `0` title overlap) |
 | **SourceCard Label** | `SUMBER SEJARAH · <Source>` | `SUMBER SAINS · <Source>` |
 | **Recommended Visual Mix** | **Smart Hybrid (`~70%` 2.5D + `~30%` 3D Hero):** Rich 2.5D illustrated historical worlds (`gflow_batch_gen.py` + `depth_map_gen.py` parallax + `<PaperCutSprite3D />`) for emotion, architecture & tragedies + bespoke 3D PBR Hero Cutaways/Maps (`WorldAtmosphere3D` + `LemoPostFX3D`) for technical revelations | **Smart Hybrid (`~65%` 3D Hero + `~35%` 2.5D):** Bespoke 3D PBR planetary globes, orbits, cutaways & physics simulations (`WorldAtmosphere3D` + `LemoPostFX3D`) + rich 2.5D illustrated human hooks & `<PaperCutSprite3D />` explanations |
 | **Sonic Mood (`48 kHz`)** | Tense low `cellos`/`contrabass`, `timpani`, dark `nylon_guitar`/`guqin` pluck, swelling `violins` on revelations | Crisp `harp`/`marimba` or bright `pluck` pulse, warm `cellos` bed, solo `flute`/`chimes` on discoveries |
 
 ---
 
-## 3. Smart Hybrid 2.5D / 3D Visual Rules & Accuracy Guard
+## 3. Smart Hybrid 2.5D / 3D Visual Rules & Accuracy Guard `[Shorts 9:16 Only]`
 
 1. **Smart Hybrid Allocation (Right Medium Per Shot: Never Flat Slideshows, Never Plastic Low-Poly):**
    - **2.5D Cinematic Depth Parallax (`gflow_batch_gen.py` + `depth_map_gen.py` + multi-layer camera dolly + `<PaperCutSprite3D />`):** Use for emotionally rich human hooks, historical cities, atmospheric architecture, archival tragedy scenes, and storytelling beats where painterly lighting and organic detail outperform procedural primitives. **Vertical-Safe Centering Rule:** Prompt `16:9` hero focal subjects squarely inside the **center third** (the `9:16` vertical crop window) OR explicitly verify horizontal camera pan X in calibration stills so key props/doorways are never clipped off-screen. Every 2.5D shot MUST carry real depth parallax, foreground/atmospheric particles, or subtle camera dolly: never a static frozen image.
@@ -51,6 +55,6 @@ Channel identity for **Hubz Story Season 2**. Keep core channel DNA identical to
 
 ---
 
-## 4. Prompt Formulas
+## 4. Prompt Formulas `[Shorts 9:16 Only]`
 
 All Season 2 `0`-credit prompt recipes for historical worlds, scientific environments, thematic White-Glove Stickman outfits (`4f`/`8f`), crowds, and VFX sheets live in [`prompt-recipes.md`](prompt-recipes.md). Read `prompt-recipes.md` before authoring `art_raw/manifest.json`.
