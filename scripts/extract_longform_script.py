@@ -21,7 +21,14 @@ SPOKEN_LINE_RE = re.compile(r"^(\d+)\.\s+`(Host|Wanita):`\s+(.+)$")
 CHAPTER_RE = re.compile(r"^###\s+`(\d{2}:\d{2})`", re.MULTILINE)
 
 
-def parse_and_validate(md_path: Path, allow_stiff: bool = False) -> tuple[list[str], list[str], dict]:
+def parse_and_validate(
+    md_path: Path,
+    allow_stiff: bool = False,
+    min_words: int = 2000,
+    max_words: int = 2750,
+    min_wanita: int = 8,
+    solo: bool = False,
+) -> tuple[list[str], list[str], dict]:
     raw = md_path.read_bytes()
     errors: list[str] = []
 
@@ -82,8 +89,11 @@ def parse_and_validate(md_path: Path, allow_stiff: bool = False) -> tuple[list[s
     elif numbers != list(range(1, len(numbers) + 1)):
         errors.append(f"Spoken line numbering is not sequential 1..{len(numbers)}.")
 
-    if word_count < 1400 or word_count > 1950:
-        errors.append(f"Spoken word count {word_count} is outside target 1,400-1,950 words.")
+    if word_count < min_words or word_count > max_words:
+        errors.append(f"Spoken word count {word_count} is outside target {min_words:,}-{max_words:,} words.")
+
+    if not solo and wanita_count < min_wanita:
+        errors.append(f"Duet script has only {wanita_count} Wanita: line(s); target >= {min_wanita} across 4-5 scenes (use --solo to skip).")
 
     stats = {
         "lines": len(extracted),
@@ -101,6 +111,10 @@ def main() -> int:
     parser.add_argument("--out", help="Optional destination path for TTS-ready script.txt")
     parser.add_argument("--check-only", action="store_true", help="Run QA checks without writing script.txt")
     parser.add_argument("--allow-stiff", action="store_true", help="Skip stiff essay phrase warnings")
+    parser.add_argument("--min-words", type=int, default=2000, help="Minimum spoken words (default 2000 for 14-18 min)")
+    parser.add_argument("--max-words", type=int, default=2750, help="Maximum spoken words (default 2750 for 14-18 min)")
+    parser.add_argument("--min-wanita", type=int, default=8, help="Minimum Wanita: lines in duet scripts (default 8)")
+    parser.add_argument("--solo", action="store_true", help="Allow solo narrator scripts (skip Wanita: minimum check)")
     args = parser.parse_args()
 
     md_path = Path(args.md).expanduser().resolve()
@@ -108,7 +122,14 @@ def main() -> int:
         print(f"ERROR: File not found: {md_path}", file=sys.stderr)
         return 2
 
-    extracted, errors, stats = parse_and_validate(md_path, allow_stiff=args.allow_stiff)
+    extracted, errors, stats = parse_and_validate(
+        md_path,
+        allow_stiff=args.allow_stiff,
+        min_words=args.min_words,
+        max_words=args.max_words,
+        min_wanita=args.min_wanita,
+        solo=args.solo,
+    )
     if errors:
         print(f"LONGFORM_EXTRACT_FAIL: {md_path.name} ({len(errors)} issue(s))", file=sys.stderr)
         for err in errors:

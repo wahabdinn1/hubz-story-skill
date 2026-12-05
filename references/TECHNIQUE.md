@@ -57,6 +57,7 @@ Technical reference for Phases 1-4 (after Gate 1 approval). All new v6 scripts r
    python .agents/skills/hubz-story-skill/scripts/gflow_batch_gen.py --manifest projects/season-<N>/<ep>/art_raw/manifest.json
    ```
    - Automatically checks Flow credit balance before generation, right after the first newly created image, and at completion (`CREDIT_CHARGE_ABORT` exit `2` if any credit is deducted).
+   - **Autonomous Visual QC Regeneration Policy (Zero-Credit):** Immediately inspect every generated asset via `read_file`. If anatomy, Stickman consistency, facial expression (no flat smiles), brightness/palette fit, composition clutter, gibberish text, or `160x90 px` Palm Test fails Hubz quality standards, silently refine the prompt and regenerate via `gflow-cli` WITHOUT asking user confirmation (internal cap: max `4` iterations per asset) before presenting verified winners.
 2. **Generate local 3D Depth Maps (`Depth Anything V2`, `0` credits, ~4s/image after cache):**
    ```powershell
    python .agents/skills/hubz-story-skill/scripts/depth_map_gen.py `

@@ -1,13 +1,13 @@
 # hubz-story-skill
 
-A self-contained, agent-ready production skill for building vertical **9:16 3D PBR animated storytelling Shorts & Reels** (`1080x1920`, `30 fps`) AND horizontal **16:9 long-form YouTube documentaries** (`1920x1080`, `10-13` min, `-14.0 LUFS` broadcast audio) across **4 modular topic profiles** in a single unified codebase:
+A self-contained, agent-ready production skill for building vertical **9:16 3D PBR animated storytelling Shorts & Reels** (`1080x1920`, `30 fps`) AND horizontal **16:9 long-form YouTube documentaries** (`1920x1080`, `14-18` min, `-14.0 LUFS` broadcast audio) across **4 modular topic profiles** in a single unified codebase:
 
 | Profile (`--pillar`) | Focus | Verification & Guardrails |
 |---|---|---|
 | **`islamic`** | Kisah Nabi, Sirah & Islamic History (`9:16`) | Verified **Dalil (`QS.` / `HR.` shahih)**, strict **Adab `0` Prophet face/body depiction**, `<DalilCard />`, non-phonetic spelling check |
 | **`sejarah`** | World History, Archaeology & Historical Tragedies (`9:16`) | **Primary Source Verification + live URL**, `<SourceCard />`, thematic Stickman wardrobe, tragedies in dignified **archival/monochrome 3D PBR** |
 | **`sains`** | Popular Science, Physics, Geology & Space (`9:16`) | **Institutional Source Verification + live URL** (`NASA`, `ESA`, `NOAA`, `USGS`, `ICAO`, `BMKG`, `PVMBG`), **Scientific Accuracy Guard**, 3D cutaway/map/macro scenes |
-| **`longform`** | YouTube Long-Form Science & Habit Simulations (`16:9`, `10-13` min) | **Hybrid 16:9** (`StickmanActor` + Motion Graphics + `JourneyHUD` + `ProofClipCard` live Chrome screenshots), `7-8` chapters (`1,400-1,900` words), `hubz-id-male`/`hubz-id-duet` chunked VO, YouTube Chapters |
+| **`longform`** | YouTube Long-Form Habits, Finance, Science & History (`16:9`, `14-18` min) | **Hybrid 16:9** (`StickmanActor` + Motion Graphics + `JourneyHUD` + `ProofClipCard` live Chrome screenshots), `8` chapters (`2,100-2,600` words, `Host:`/`Wanita:` duet `145-155 WPM`), 4 Hubz Signature Thumbnail Archetypes, autonomous `0`-credit `gflow` visual QC |
 
 ---
 
