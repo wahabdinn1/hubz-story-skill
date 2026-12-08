@@ -80,6 +80,21 @@ def _extract_image_bytes(raw: bytes, content_type: str) -> bytes:
     return base64.b64decode(b64)
 
 
+def _maybe_reencode(img_bytes: bytes, out_path: Path) -> bytes:
+    """Convert Cloudflare JPEG output to true PNG when `--out` ends with .png."""
+    if out_path.suffix.lower() == ".png" and not img_bytes.startswith(b"\x89PNG"):
+        try:
+            import io
+            from PIL import Image
+
+            buf = io.BytesIO()
+            Image.open(io.BytesIO(img_bytes)).save(buf, format="PNG")
+            return buf.getvalue()
+        except ImportError:
+            pass
+    return img_bytes
+
+
 def parse_args(argv=None):
     parser = argparse.ArgumentParser(
         description="Generate/edit images with Cloudflare Workers AI FLUX.2 [klein] 4B (Apache-2.0)"
@@ -174,6 +189,7 @@ def main(argv=None) -> int:
 
     out_path = Path(args.out)
     out_path.parent.mkdir(parents=True, exist_ok=True)
+    img_bytes = _maybe_reencode(img_bytes, out_path)
     out_path.write_bytes(img_bytes)
     print(f"Saved {out_path} ({len(img_bytes):,} bytes, {width}x{height}, {args.model})")
     return 0
