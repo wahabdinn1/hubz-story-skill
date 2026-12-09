@@ -71,7 +71,7 @@ Review every published Season 2 episode at **48 hours** and **7 days** (via `loc
 ### Gate 2 Pre-Publish Checklist (`14-18` min `16:9`)
 1. **Title Rotation (`35-54` chars):** Lint via `scripts/yt_title_lint.py` (`>=98/100`), confirm front-loaded concrete subject and no consecutive repeated title stem or archetype.
 2. **3-Bet Hubz Signature Thumbnails (`1280x720`):** Prepare 3 visually distinct Bets for YouTube Test & Compare (`0` or `2-3` bold words `<=18` chars, `0` title word overlap, max `3` focal elements, `>=2` bright/vibrant Bets on daytime topics, `0` flat smiles, verified at `160x90 px` Palm Test).
-3. **Description & Comment Magnet:** Whisper-synced `8`-chapter `DAFTAR ISI` starting at `00:00`, full `REFERENSI DATA`, health/finance disclaimer when relevant, `3-5` lowercase tags, and `> ` Pinned Comment mirroring the video's core debate (never starting with raw references).
+3. **Description & Comment Magnet:** Whisper-synced `8`-chapter `DAFTAR ISI` starting at `00:00`, full `REFERENSI DATA`, `3-5` lowercase tags (no boilerplate disclaimer paragraph), and `> ` Pinned Comment mirroring the video's core debate (never starting with raw references).
 
 ### Phase 6 Review Metrics & Action Triggers (`48h` & `7d`)
 Log YouTube Studio findings in `projects/longform/<ep-slug>/publishing/post_publish_review.md`: `impressions`, `CTR (%)`, `Test & Compare Watch Time Share (%)`, `30s retention (%)`, `Average View Duration (AVD)`, `APV (%)`, and `comments`.

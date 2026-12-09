@@ -120,7 +120,6 @@ Use this section instead of Short-Form Section 2 whenever finalizing `1920x1080`
   2. **Single Binary A/B CTA:** One clear choice question for the comment section.
   3. **`DAFTAR ISI (CHAPTERS):`** `8` chapters starting strictly at `00:00`, timestamps synchronized directly from Whisper `beats.json` after audio alignment (and computed deterministically at `150 WPM` in pre-VO Obsidian drafts).
   4. **`REFERENSI DATA:`** Bulleted list of every primary source/journal shown in `ProofClipCard`.
-  5. **Educational Disclaimer:** When covering health, nutrition, or medical science, include a short plain-language disclaimer stating the video is popular science education and not medical advice.
-  6. **Tags:** `3-5` all-lowercase topical hashtags at the bottom of the description (plus `12-15` lowercase backend tags in YouTube Studio).
+  5. **Tags:** `3-5` all-lowercase topical hashtags at the bottom of the description (plus `12-15` lowercase backend tags in YouTube Studio). Do not add a boilerplate medical/educational disclaimer paragraph to descriptions.
 - **Pinned Comment (`> ` blockquote at column 0, mirrored to 90s Pre-Ending Debate):** Write one candid personal creator confession + the exact high-friction binary debate or personal number check asked 90 seconds before the end of the video, directly as a column-0 Markdown blockquote (`> ...`) so viewers feel invited to reply and parsers read it cleanly.
 - **Obsidian Mirror:** Keep `Hubz/Ngonten/Script/Longform/<ep-slug>.md` updated with final status (`Siap Upload`), final duration, and verified chapter timestamps.
