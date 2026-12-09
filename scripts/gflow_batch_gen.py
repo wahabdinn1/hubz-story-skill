@@ -129,20 +129,21 @@ def find_existing(out_dir: Path, name: str):
     return None
 
 
-def generate_one(asset: dict, out_dir: Path, proj_id: str, env) -> bool:
+def generate_one(asset: dict, out_dir: Path, proj_id: str, env, default_model: str = "nano3") -> bool:
     existing = find_existing(out_dir, asset["name"])
     if existing:
         im = Image.open(existing)
         print(f"[SKIP] {existing.name} already exists ({im.size[0]}x{im.size[1]})", flush=True)
         return True
 
+    model = asset.get("model") or default_model
     # Google Flow returns JPEG bytes; pass .jpg explicitly so file discovery stays consistent
     out_file = out_dir / f"{asset['name']}.jpg"
     for attempt in range(1, 4):
         if asset["mode"] == "t2i":
             cmd = [
                 GFLOW_EXE, "image", "t2i", asset["prompt"],
-                "--model", "nano2",
+                "--model", model,
                 "--aspect", asset["aspect"],
                 "-n", "1",
                 "--project", proj_id,
@@ -156,7 +157,7 @@ def generate_one(asset: dict, out_dir: Path, proj_id: str, env) -> bool:
             cmd = [
                 GFLOW_EXE, "image", "i2i", asset["prompt"],
                 "--ref", str(ref_path),
-                "--model", "nano2",
+                "--model", model,
                 "--aspect", asset["aspect"],
                 "-n", "1",
                 "--project", proj_id,
@@ -166,7 +167,7 @@ def generate_one(asset: dict, out_dir: Path, proj_id: str, env) -> bool:
         else:
             raise ValueError(f"Unsupported mode: {asset['mode']}")
 
-        print(f"[GEN {attempt}/3] {asset['name']} ({asset['mode']}, {asset['aspect']})...", flush=True)
+        print(f"[GEN {attempt}/3] {asset['name']} ({asset['mode']}, {model}, {asset['aspect']})...", flush=True)
         t0 = time.time()
         try:
             rc, out, err = run_cmd(cmd, env, timeout=240)
@@ -189,6 +190,7 @@ def generate_one(asset: dict, out_dir: Path, proj_id: str, env) -> bool:
 def main():
     ap = argparse.ArgumentParser(description="0-credit gflow-cli batch generator for B6+ v5 Cinema")
     ap.add_argument("--manifest", required=True, help="Path to JSON asset manifest")
+    ap.add_argument("--model", default="nano3", help="Flow image model alias (default: nano3; also nano2)")
     ap.add_argument("--jitter-min", type=float, default=2.0)
     ap.add_argument("--jitter-max", type=float, default=3.6)
     ap.add_argument("--allow-paid", action="store_true", help="Do not abort if Flow credit balance drops")
@@ -199,9 +201,10 @@ def main():
     out_dir.mkdir(parents=True, exist_ok=True)
     assets = manifest["assets"]
     title = manifest["project_title"]
+    default_model = manifest.get("model") or args.model
     env = build_env()
 
-    print(f"=== B6+ v5 GFLOW BATCH GENERATOR ({len(assets)} ASSETS, 0-CREDIT GUARD) ===", flush=True)
+    print(f"=== B6+ v5 GFLOW BATCH GENERATOR ({len(assets)} ASSETS, {default_model}, 0-CREDIT GUARD) ===", flush=True)
     credits_before = get_credits(env)
     proj_id = ensure_project(out_dir, title, env)
 
@@ -211,7 +214,7 @@ def main():
     for idx, asset in enumerate(assets, 1):
         existed_before = find_existing(out_dir, asset["name"]) is not None
         print(f"\n--- [{idx}/{len(assets)}] {asset['name']} ---", flush=True)
-        if generate_one(asset, out_dir, proj_id, env):
+        if generate_one(asset, out_dir, proj_id, env, default_model=default_model):
             ok_count += 1
             if not existed_before:
                 newly_generated += 1
