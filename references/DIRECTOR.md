@@ -21,7 +21,7 @@ Replace Season 1 Dalil verification with equally strict **Primary Source Verific
 
 ## 2. Five-Act Curiosity & Emotional Immersion `[Shorts 9:16 Only]` (`90-120s` · `190-255` Words · `130-136 WPM`)
 
-Locked Season 2 storytelling engine (**Opsi A+B: Detective Pivot + Second-Person POV**, with subtle expressive touches on light engineering/science topics):
+Locked Season 2 storytelling engine (**Opsi A+B: Detective Pivot + Second-Person POV**, with subtle expressive touches on light engineering/science topics). **Optional Everyday-Science Mode (Opsi C: *Trojan Horse Science*):** For everyday Indonesian science, health, or local-myth topics (e.g., Supermoon coastal flooding, REM dreams, local debate), you may frame the script as *Relatable Daily Conflict (0-3s) -> Verified Primary Science as Proof (mid-video cutaway) -> Warm Resolution + High-Friction Debate CTA* instead of an encyclopedia opener. Strictly keep Opsi A+B dignified archival documentary tone for tragedies, cosmic scale, and major historical events (*Titanic, Pompeii, Black Death, Hiroshima*).
 
 - **Hard Ban on Textbook Listicles:** NEVER structure an episode as `"Pertama... Kedua... Ketiga... Keempat..."` (*"and then... and then..."*). Always chain beats with a **Detective Pivot** (`TAPI...` or an escalating curiosity question such as *"Oke, batu lewat kapal. Tapi kenapa sekarang cuma gurun?"* -> *"Sampai darat, gimana nariknya tanpa roda?"*; literal `"MAKANYA"` is optional as long as each beat causes the next question).
 - **Second-Person Immersion + Character Stakes:** Pull the viewer directly into the historical/scientific dilemma (`"Bayangkan kamu mandor Mesir Kuno..."`, `"Kalau kamu berada di..."`), keeping human stakes alive from frame `0`.

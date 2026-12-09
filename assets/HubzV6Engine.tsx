@@ -1608,7 +1608,7 @@ export const SmartKaraokeCaption: React.FC<{
   accentWords,
   maxWords = 3,
   maxChars = 24,
-  bottomPx = 320,
+  bottomPx = 410,
 }) => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
