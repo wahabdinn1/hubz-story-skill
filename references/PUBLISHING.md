@@ -99,7 +99,15 @@ Use this section instead of Short-Form Section 2 whenever finalizing `1920x1080`
 - **Title & 5-Archetype Anti-Fatigue Rotation (`35-54` chars, front-loaded subject):**
   - Never repeat the exact same opening stem (such as `"Hidupmu Jika ..."`) on consecutive episodes (causes *title fatigue* and wastes mobile's `~40`-char front window). Rotate across **5 proven CTR archetypes**: (1) Paradox / Reverse-Psychology (`20%`, e.g., `Kenapa Orang Tropis Malah Kurang Vitamin D?`, `Cara Tercepat Rusak Lambung Jam 10 Malam?`), (2) Organ / 2-Path Simulation (`25%`, e.g., `Efek Tidur Jam 10 Malam ke Otakmu (Hari 1-365)`), (3) Relatable Callout / Momen Tersindir (`20%`, e.g., `Yang Stok 1 Kardus Mi Instan di Kos, Cek Ini!`), (4) Real Rupiah / Hidden Cost (`20%`, e.g., `Bocor Halus QRIS: Ke Mana Gaji Hilang Tanggal 15?`), and (5) Contrarian Myth-Buster / Mystery (`15%`, e.g., `Kopi Tidak Pernah Memberimu Energi (Faktanya)`).
   - Brainstorm `5-10` title angles per episode, lint top contenders with `python .agents/skills/hubz-story-skill/scripts/yt_title_lint.py --title "<YT Title>" --thumb "<WORDS>"`, and pair with **`0` words** (pure visual metaphor) or **`2-3` bold non-overlapping words** (`<=18` chars, `0` shared words with title; height `>= 18-22%` of frame; bottom-right `20% x 18%` clear of YouTube's duration badge).
-- **3-Bet Hubz Signature Thumbnails (`publishing/thumbnail-16x9.png` + `thumbnail-bet-b.png` + `thumbnail-bet-c.png`, `1280x720`):**
+- **3-Bet Hubz Signature Thumbnails (`publishing/thumbnail-16x9.png` + `thumbnail-bet-b.png` + `thumbnail-bet-c.png`, `1280x720`) & `kit.json` `thumbnailVariants`:**
+  - Declare the 3 Bets inside `publishing/kit.json` so `local-social-publisher` displays each Bet's hook label and auto-pairs `titleIndex` in Batch Compose:
+    ```json
+    "thumbnailVariants": [
+      { "id": "bet-a", "label": "Bet A", "file": "thumbnail-16x9.png", "hook": "<BET A WORDS>", "titleIndex": 0 },
+      { "id": "bet-b", "label": "Bet B", "file": "thumbnail-bet-b.png", "hook": "<BET B WORDS>", "titleIndex": 1 },
+      { "id": "bet-c", "label": "Bet C", "file": "thumbnail-bet-c.png", "hook": "<BET C WORDS>", "titleIndex": 2 }
+    ]
+    ```
   - YouTube Test & Compare picks winners by **Watch Time Share** (CTR x retention), not raw clickbait clicks. Do NOT lock daytime health/finance/science episodes into dark black backdrops and do NOT copy competitor tropes verbatim (no lightning-bolt + `"Kamu"` arrows, no crowded face collages).
   - Build **3 genuinely different visual bets** from our **4 Original Hubz Signature Archetypes** (White-Glove Stickman + `#FFD700` Hubz lantern gold accent + max 3 focal elements; **`>=2` bright/vibrant Bets on daytime topics**; default to **single-scene compositions** with clean left negative space for bold `2-4` short words and a strictly clear bottom-right `20% x 18%` safe zone so YouTube's duration badge never covers pills or subjects; ban flat smiling poses without visual tension):
     1. **Hubz X-Ray Organ / Inside-Body Reveal (Default Primary for Health/Habit):** Single-scene bright/clean editorial frame + expressive Stickman + luminous golden/crimson X-ray cutaway zooming into heart, brain, stomach, vessels, or wallet.
