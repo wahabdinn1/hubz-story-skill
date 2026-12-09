@@ -179,11 +179,71 @@ def lint_kit_json(kit_path: Path) -> bool:
     return len(errors) == 0
 
 
+def lint_gate1_short(ep_dir: Path) -> bool:
+    """Deterministic Gate 1 validator for Shorts 9:16 (script.txt + TREATMENT.md)."""
+    errors: list[str] = []
+    script_path = ep_dir / "script.txt"
+    treat_path = ep_dir / "TREATMENT.md"
+
+    if not script_path.is_file():
+        errors.append("missing_script.txt")
+    if not treat_path.is_file():
+        errors.append("missing_TREATMENT.md")
+    if errors:
+        print(f"GATE1_SHORT_LINT dir={ep_dir.name} errors={errors}")
+        return False
+
+    script_raw = script_path.read_text(encoding="utf-8")
+    treat_raw = treat_path.read_text(encoding="utf-8")
+    lines = [l.strip() for l in script_raw.splitlines() if l.strip()]
+    words = re.findall(r"[A-Za-zÀ-ÿ0-9'-]+", script_raw)
+
+    if not (190 <= len(words) <= 255):
+        errors.append(f"script_words={len(words)}_outside_190_255")
+    digit_lines = [i + 1 for i, l in enumerate(lines) if re.search(r"\d", l)]
+    if digit_lines:
+        errors.append(f"script_raw_digits_lines={digit_lines}")
+    if re.search(r"[\u2014\u2013]| -- ", script_raw):
+        errors.append("script_has_forbidden_dash")
+    if re.search(r"[\u2014\u2013]| -- ", treat_raw):
+        errors.append("treatment_has_forbidden_dash")
+
+    # Mandatory DIRECTOR.md Section 3 checks
+    if not re.search(r"candidate|kandidat|3\s+(struktur|sudut|opsi|angle)", treat_raw, re.I):
+        errors.append("treatment_missing_candidate_structures")
+    if not re.search(r"benchmark|learn\s*/\s*don'?t\s*take|adopsi\s*/\s*hindari", treat_raw, re.I):
+        errors.append("treatment_missing_benchmark_section")
+    if not re.search(r"one native move|native move|signature", treat_raw, re.I):
+        errors.append("treatment_missing_one_native_move")
+    if not re.search(r"https?://", treat_raw):
+        errors.append("treatment_missing_live_source_urls")
+    if re.search(r"136-142\s*WPM|140-145\s*WPM|145-150\s*WPM", treat_raw, re.I):
+        errors.append("treatment_wpm_not_shorts_130_136")
+
+    # Count shot table rows (data rows in markdown table mentioning Act or S1/L1/Shot)
+    shot_rows = [
+        l for l in treat_raw.splitlines()
+        if l.strip().startswith("|")
+        and not re.match(r"^\|\s*[-:]+", l.strip())
+        and not re.search(r"\|\s*(#|Lembaga|Act|Shot)\s*\|", l)
+        and re.search(r"\b(Act\s*[1-5]|S\d+|L\d+|Shot\s*\d+)\b", l, re.I)
+    ]
+    if len(shot_rows) < 18:
+        errors.append(f"treatment_shots={len(shot_rows)}<18")
+
+    print(
+        f"GATE1_SHORT_LINT dir={ep_dir.name} lines={len(lines)} words={len(words)} "
+        f"shots={len(shot_rows)} errors={errors}"
+    )
+    return len(errors) == 0
+
+
 def main():
     ap = argparse.ArgumentParser(description="Hubz Story v6.2 pixel anomaly scanner & metadata linter")
     ap.add_argument("--video", help="Path to rendered final MP4")
     ap.add_argument("--metadata", help="Path to publishing/metadata.md")
     ap.add_argument("--kit", help="Path to publishing/kit.json (checks youtubeTags<=480 & thumbnailVariants)")
+    ap.add_argument("--gate1-short", help="Path to Shorts episode dir (checks script.txt & TREATMENT.md before Gate 1)")
     ap.add_argument(
         "--ignore-sec",
         default="",
@@ -191,8 +251,8 @@ def main():
     )
     args = ap.parse_args()
 
-    if not args.video and not args.metadata and not args.kit:
-        ap.error("Provide --video, --metadata, and/or --kit")
+    if not args.video and not args.metadata and not args.kit and not args.gate1_short:
+        ap.error("Provide --video, --metadata, --kit, and/or --gate1-short")
 
     ignore_secs = {int(s.strip()) for s in args.ignore_sec.split(",") if s.strip()}
 
@@ -203,6 +263,8 @@ def main():
         ok = lint_metadata(Path(args.metadata)) and ok
     if args.kit:
         ok = lint_kit_json(Path(args.kit)) and ok
+    if args.gate1_short:
+        ok = lint_gate1_short(Path(args.gate1_short)) and ok
 
     if not ok:
         print("QC_CHECK_FAILED")
