@@ -93,14 +93,52 @@ def frame_break_hit(vel: float = 0.48) -> np.ndarray:
     return (sfx.lp(out, 3600.0, o=2) * vel).astype(np.float32)
 
 
+def wood_click(vel: float = 0.24, pitch: float = 1.0) -> np.ndarray:
+    """Crisp wooden pencil/ratchet-tooth click (startle, 4-step rescale, flip landing)."""
+    d = 0.075
+    t = np.arange(int(round(d * SR)), dtype=np.float32) / SR
+    rng = np.random.default_rng(int(pitch * 997) % 10000)
+    tones = (
+        0.58 * np.sin(2.0 * np.pi * (820.0 * pitch) * t) * np.exp(-t / 0.017)
+        + 0.36 * np.sin(2.0 * np.pi * (1650.0 * pitch) * t) * np.exp(-t / 0.010)
+        + 0.22 * np.sin(2.0 * np.pi * (2850.0 * pitch) * t) * np.exp(-t / 0.006)
+    )
+    tick = sfx.bp(rng.standard_normal(len(t)).astype(np.float32), 2000.0, 3600.0, o=2) * np.exp(-t / 0.0025) * 0.45
+    return ((tones + tick) * vel).astype(np.float32)
+
+
+def ruler_hiss(dur: float = 0.72, vel: float = 0.09) -> np.ndarray:
+    """Steady brightening graphite-along-ruler hiss while axes grow."""
+    n = max(32, int(round(dur * SR)))
+    t = np.arange(n, dtype=np.float32) / SR
+    rng = np.random.default_rng(313)
+    raw = rng.standard_normal(n).astype(np.float32)
+    hiss = sfx.bp(raw, 1300.0, 3400.0, o=2)
+    env = np.minimum(1.0, t / 0.04) * np.minimum(1.0, (dur - t) / 0.08) * (0.65 + 0.35 * (t / max(1e-4, dur)))
+    return (hiss * env * vel).astype(np.float32)
+
+
+def pencil_flip_whoosh(vel: float = 0.16) -> np.ndarray:
+    """Light airy spin as the red-blue pencil flips end-over-end in mid-air."""
+    d = 0.34
+    t = np.arange(int(round(d * SR)), dtype=np.float32) / SR
+    rng = np.random.default_rng(409)
+    air = sfx.bp(rng.standard_normal(len(t)).astype(np.float32), 700.0, 2600.0, o=2)
+    env = np.sin(np.pi * np.clip(t / d, 0.0, 1.0)) ** 1.6
+    return (air * env * vel).astype(np.float32)
+
+
 def render_dataviz_stem(
     events: list[dict],
     dur_sec: float,
     gain: float = 0.42,
+    axis_grow_sec: float | None = None,
+    morph_sec: float | None = None,
 ) -> np.ndarray:
     """Render a stereo 48 kHz sonification + pencil-foley stem for `HubzDataSketch` events.
 
     Each event dict: `{"t": float, "v": float (0..1.5), "break": bool (opt), "note": bool (opt)}`.
+    Optional `axis_grow_sec` adds a ruler hiss; `morph_sec` adds a stereo paper sweep + glissando replay.
     """
     n_total = int(round(dur_sec * SR))
     buf = np.zeros((n_total, 2), dtype=np.float32)
@@ -116,6 +154,9 @@ def render_dataviz_stem(
         buf[i0:i1, 0] += seg * g * np.cos(ang)
         buf[i0:i1, 1] += seg * g * np.sin(ang)
 
+    if axis_grow_sec is not None:
+        place(ruler_hiss(dur=0.75, vel=0.11), float(axis_grow_sec), gain, pan=-0.1)
+
     cnt = max(1, len(ordered))
     for i, ev in enumerate(ordered):
         t0 = float(ev["t"])
@@ -128,11 +169,38 @@ def render_dataviz_stem(
 
         note_wav = plonk(_hz(value_to_midi(v)), tau=tau, vel=0.78, fm_index=fm_idx, detune_cents=detune)
         place(note_wav, t0, gain, pan=pan)
-        place(pencil_tap(vel=0.18, pitch=0.92 + 0.25 * min(1.2, v)), t0, gain, pan=pan * 0.6)
+        place(pencil_tap(vel=0.20, pitch=0.92 + 0.25 * min(1.2, v)), t0, gain, pan=pan * 0.6)
 
         if ev.get("break"):
-            place(frame_break_hit(vel=0.52), t0, gain * 1.1, pan=0.0)
+            place(frame_break_hit(vel=0.54), t0, gain * 1.12, pan=0.05)
+            place(wood_click(vel=0.18, pitch=1.30), t0 + 0.04, gain, pan=0.12)      # startle recoil
+            place(pencil_flip_whoosh(vel=0.18), t0 + 0.32, gain, pan=0.12)          # 3D mid-air flip
+            place(wood_click(vel=0.26, pitch=0.90), t0 + 0.66, gain, pan=0.12)      # red-tip landing
+            for k in range(4):                                                       # 4-click ratchet rescale
+                place(wood_click(vel=0.22, pitch=1.28 + 0.14 * k), t0 + 0.42 + k * 0.17, gain, pan=-0.30)
         if ev.get("note"):
-            place(pencil_scratch(dur=0.38, vel=0.14), t0 + 0.16, gain, pan=pan * 0.5)
+            note_delay = 0.78 if ev.get("break") else 0.18
+            place(pencil_scratch(dur=0.68, vel=0.15), t0 + note_delay, gain, pan=pan * 0.5)
+
+    if morph_sec is not None and ordered:
+        # Left -> right paper sweep + glistening replay glissando across every data point
+        sw_d = 1.15
+        sw_n = int(round(sw_d * SR))
+        sw_t = np.arange(sw_n, dtype=np.float32) / SR
+        rng = np.random.default_rng(701)
+        sw = sfx.bp(rng.standard_normal(sw_n).astype(np.float32), 600.0, 2800.0, o=2) * np.sin(np.pi * sw_t / sw_d) ** 1.4
+        i0 = int(round(float(morph_sec) * SR))
+        if 0 <= i0 < n_total:
+            i1 = min(n_total, i0 + sw_n)
+            seg_sw = sw[: i1 - i0] * gain * 0.22
+            pan_ramp = np.linspace(0.0, np.pi / 2.0, len(seg_sw), dtype=np.float32)
+            buf[i0:i1, 0] += seg_sw * np.cos(pan_ramp)
+            buf[i0:i1, 1] += seg_sw * np.sin(pan_ramp)
+        for i, ev in enumerate(ordered):
+            frac = i / max(1, cnt - 1)
+            gt = float(morph_sec) + frac * 0.85
+            gv = float(ev.get("v", 0.5))
+            g_note = plonk(_hz(value_to_midi(gv) + 12.0), tau=0.16, vel=0.38, fm_index=0.55)
+            place(g_note, gt, gain * 0.72, pan=-0.50 + 1.00 * frac)
 
     return np.clip(buf, -0.95, 0.95)
