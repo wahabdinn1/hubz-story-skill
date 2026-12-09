@@ -307,7 +307,7 @@ export const HubzDataSketch: React.FC<HubzDataSketchProps> = ({
     // Plot bounding box (respects Shorts 9:16 safe zones automatically)
     const padTop = insetPx?.top ?? (isVertical ? 320 : 195);
     const padBottom = insetPx?.bottom ?? (isVertical ? 520 : 155);
-    const padLeft = insetPx?.left ?? (isVertical ? 118 : 165);
+    const padLeft = insetPx?.left ?? (isVertical ? 145 : 200);
     const padRight = insetPx?.right ?? (isVertical ? 96 : 140);
     const plotX0 = padLeft;
     const plotX1 = width - padRight;
@@ -338,10 +338,14 @@ export const HubzDataSketch: React.FC<HubzDataSketchProps> = ({
       }
     }
 
-    const toX = (idx: number) =>
-      data.length <= 1
+    const toX = (idx: number) => {
+      if (mode === "bars") {
+        return plotX0 + (plotW / Math.max(1, data.length)) * (idx + 0.5);
+      }
+      return data.length <= 1
         ? plotX0 + plotW * 0.5
         : plotX0 + (idx / (data.length - 1)) * plotW;
+    };
     const toY = (val: number) => {
       const frac = (val - stats.minV) / Math.max(1e-4, currentMaxY - stats.minV);
       return plotY1 - frac * plotH;
@@ -378,8 +382,13 @@ export const HubzDataSketch: React.FC<HubzDataSketchProps> = ({
       g.moveTo(plotX0, y);
       g.lineTo(plotX0 + plotW * axisProg, y);
       g.stroke();
-      const labelTxt = Number.isInteger(val) ? `${val}${unit}` : `${val.toFixed(1)}${unit}`;
-      g.fillText(labelTxt, plotX0 - 16, y + 6);
+      const labelTxt =
+        currentMaxY >= 20
+          ? `${Math.round(val)}${unit}`
+          : Number.isInteger(val)
+          ? `${val}${unit}`
+          : `${val.toFixed(1)}${unit}`;
+      g.fillText(labelTxt, plotX0 - 22, y + 6);
     }
 
     // Top frame rule (tears cleanly if Breaking the Frame occurred!)
@@ -571,8 +580,8 @@ export const HubzDataSketch: React.FC<HubzDataSketchProps> = ({
     data.forEach((d, idx) => {
       if (!d.note || sec < d.atSec + 0.15) return;
       const nProg = easeOutCubic((sec - (d.atSec + 0.15)) / 0.55);
-      const px = mode === "bars" ? plotX0 + (plotW / data.length) * (idx + 0.5) : toX(idx);
-      const py = toY(d.value);
+      const px = toX(idx);
+      const py = mode === "bars" ? toY(d.value) - 24 : toY(d.value);
       const tone = d.noteTone === "red" ? PALETTE.red : PALETTE.blue;
       const dx = d.noteDx ?? (idx > data.length * 0.6 ? -135 : 85);
       const dy = d.noteDy ?? -78;
