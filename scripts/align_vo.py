@@ -253,7 +253,9 @@ def main() -> int:
             pos += hop
         return min(hi, last_voiced + 0.085)
 
-    def find_true_start(s_onset: float, prev_end: float) -> float:
+    def find_true_start(s_onset: float, prev_end: float, is_first: bool = False) -> float:
+        if is_first:
+            return max(0.0, s_onset - 0.08)
         return max(max(0.0, prev_end + 0.02), s_onset - 0.055)
 
     total_lines = len(lines_meta)
@@ -275,7 +277,7 @@ def main() -> int:
         ln = b["line"]
         prev_end = seg_specs[-1]["e_trim"] if i > 0 else 0.0
         next_onset = true_onsets[i + 1] if i + 1 < total_lines else orig_dur
-        s_trim = find_true_start(true_onsets[i], prev_end)
+        s_trim = find_true_start(true_onsets[i], prev_end, is_first=(i == 0))
         e_trim = find_true_end(b["end"], next_onset)
         if e_trim <= s_trim + 0.15:
             e_trim = min(orig_dur, b["end"] + 0.09)
@@ -288,21 +290,23 @@ def main() -> int:
             "gap": gap_after(ln),
         })
 
-    total_gaps = sum(sp["gap"] for sp in seg_specs)
+    LEAD_IN_SEC = 0.14
+    total_gaps = LEAD_IN_SEC + sum(sp["gap"] for sp in seg_specs)
     target_dur = min(args.max_dur, len(raw_wp) / args.target_wpm * 60.0)
     target_speech = max(40.0, target_dur - total_gaps)
-    atempo = max(1.00, min(1.25, speech_total / target_speech))
+    atempo = max(0.97, min(1.25, speech_total / target_speech))
     print(f"[3/4] Waveform trim: speech={speech_total:.2f}s gaps={total_gaps:.2f}s -> adaptive atempo={atempo:.3f}", flush=True)
 
-    fc = []
-    concat_labels = []
+    fc = [f"anullsrc=r=48000:cl=mono,atrim=duration={LEAD_IN_SEC:.3f}[lead]"]
+    concat_labels = ["[lead]"]
     for idx, sp in enumerate(seg_specs):
         seg_len = (sp["e_trim"] - sp["s_trim"]) / atempo
+        fade_in_d = 0.004 if idx == 0 else 0.012
         fade_out_st = max(0.0, seg_len - 0.018)
         fc.append(
             f"[0:a]atrim=start={sp['s_trim']:.4f}:end={sp['e_trim']:.4f},"
             f"asetpts=PTS-STARTPTS,atempo={atempo:.3f},"
-            f"afade=t=in:st=0:d=0.012,afade=t=out:st={fade_out_st:.4f}:d=0.018[s{idx}]"
+            f"afade=t=in:st=0:d={fade_in_d:.3f},afade=t=out:st={fade_out_st:.4f}:d=0.018[s{idx}]"
         )
         concat_labels.append(f"[s{idx}]")
         if sp["gap"] > 0:
@@ -330,8 +334,8 @@ def main() -> int:
 
     new_wp = []
     new_lines = []
-    cursor = 0.0
-    prev_start = 0.0
+    cursor = LEAD_IN_SEC
+    prev_start = LEAD_IN_SEC
     for sp in seg_specs:
         ln = sp["line"]
         s_trim, e_trim = sp["s_trim"], sp["e_trim"]

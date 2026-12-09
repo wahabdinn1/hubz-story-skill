@@ -52,11 +52,14 @@ def classify_hook(line1: str, mode: str = "season2") -> tuple[str, list[str]]:
         hook_type = "dilemma_2nd_person"
     elif CURIOSITY_Q_RE.search(clean):
         hook_type = "curiosity_question"
+    elif mode == "season2" and (clean.endswith("?") or (clean.endswith("!") and re.search(r"\d", clean))):
+        hook_type = "conflict_curiosity_hook"
     else:
         hook_type = "unclassified"
         errors.append(
-            "Baris 1 harus memakai pola Dilema Orang Kedua ('Kalau kamu..., A atau B?') "
-            "atau Pertanyaan Rasa Penasaran ('Kenapa/Bagaimana/Apa yang...?')."
+            "Baris 1 harus memakai pola Dilema Orang Kedua ('Kalau kamu..., A atau B?'), "
+            "Pertanyaan Rasa Penasaran ('Kenapa/Bagaimana/Apa yang...?'), "
+            "atau judul konflik/angka yang diakhiri '?' / '!'."
         )
     return hook_type, errors
 
