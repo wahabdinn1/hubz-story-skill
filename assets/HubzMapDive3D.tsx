@@ -20,11 +20,10 @@ export interface MapRoutePoint {
   z: number;
 }
 
-export interface MapMarkerSpec {
+export interface MapPinSpec {
   x: number;
   z: number;
   color?: string;
-  slabs?: number;
 }
 
 export interface HubzMapDive3DProps {
@@ -48,8 +47,8 @@ export interface HubzMapDive3DProps {
   routePoints?: MapRoutePoint[];
   routeStartSec?: number;
   routeEndSec?: number;
-  /** Stacked glowing data slab pillars anchored strictly to surface elevation. */
-  markers?: MapMarkerSpec[];
+  /** Optional subtle glowing surface rings marking key coordinates (default `[]`). */
+  pins?: MapPinSpec[];
   /** Add built-in raking low sun + hemisphere fill (set false if using WorldAtmosphere3D). */
   includeLights?: boolean;
 }
@@ -332,7 +331,7 @@ export const HubzMapDive3D: React.FC<HubzMapDive3DProps> = ({
   routePoints,
   routeStartSec = 1.0,
   routeEndSec = 3.8,
-  markers = [],
+  pins = [],
   includeLights = true,
 }) => {
   const frame = useCurrentFrame();
@@ -455,28 +454,22 @@ export const HubzMapDive3D: React.FC<HubzMapDive3DProps> = ({
         </group>
       )}
 
-      {/* Stacked Glowing Data Slabs (exact map-explainer slab-by-slab architecture!) */}
-      {markers.map((m, idx) => {
-        const baseY = Math.max(seaLevel, sampleH(m.x, m.z)) + 0.04;
-        const totalSlabs = m.slabs ?? 7;
-        const grow = eo(clamp((sec - (routeStartSec + 0.35 * idx)) / 0.85));
-        const visSlabs = Math.round(totalSlabs * grow);
-        if (visSlabs <= 0) return null;
-        const col = m.color ?? "#FFA63D";
+      {/* Optional subtle surface coordinate rings (zero awkward floating boxes!) */}
+      {pins.map((pin, idx) => {
+        const baseY = Math.max(seaLevel, sampleH(pin.x, pin.z)) + 0.12;
+        const grow = eo(clamp((sec - (routeStartSec + 0.35 * idx)) / 0.55));
+        if (grow <= 0.02) return null;
+        const col = pin.color ?? "#FFA63D";
         return (
-          <group key={idx} position={[m.x, baseY, m.z]}>
-            {Array.from({ length: visSlabs }, (_, sIdx) => (
-              <mesh key={sIdx} position={[0, 0.14 + sIdx * 0.24, 0]} castShadow>
-                <boxGeometry args={[0.56, 0.16, 0.56]} />
-                <meshStandardMaterial
-                  color={col}
-                  emissive={col}
-                  emissiveIntensity={0.65 + (sIdx / totalSlabs) * 0.65}
-                  roughness={0.28}
-                  metalness={0.1}
-                />
-              </mesh>
-            ))}
+          <group key={idx} position={[pin.x, baseY, pin.z]} rotation={[-Math.PI / 2, 0, 0]} scale={[grow, grow, 1]}>
+            <mesh>
+              <ringGeometry args={[0.24, 0.34, 32]} />
+              <meshBasicMaterial color={col} toneMapped={false} side={THREE.DoubleSide} />
+            </mesh>
+            <mesh>
+              <circleGeometry args={[0.10, 24]} />
+              <meshBasicMaterial color="#FFF4D1" toneMapped={false} side={THREE.DoubleSide} />
+            </mesh>
           </group>
         );
       })}
