@@ -1032,7 +1032,18 @@ class LemoDofAOScenePass extends Pass {
     const savedMasks: Array<[THREE.Object3D, number]> = [];
     let hasTransparent = false;
     this.scene.traverseVisible((obj) => {
-      const anyObj = obj as THREE.Mesh & { isPoints?: boolean; isLine?: boolean; isSprite?: boolean };
+      const anyObj = obj as THREE.Mesh & {
+        isPoints?: boolean;
+        isLine?: boolean;
+        isSprite?: boolean;
+        isLight?: boolean;
+      };
+      if (anyObj.isLight) {
+        savedMasks.push([obj, obj.layers.mask]);
+        obj.layers.enable(LAYER_OPAQUE_PASS);
+        obj.layers.enable(LAYER_TRANSPARENT_PASS);
+        return;
+      }
       const isRenderable = Boolean(anyObj.isMesh || anyObj.isPoints || anyObj.isLine || anyObj.isSprite);
       if (!isRenderable) return;
       savedMasks.push([obj, obj.layers.mask]);

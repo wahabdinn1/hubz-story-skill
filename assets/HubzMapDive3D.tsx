@@ -47,6 +47,8 @@ export interface HubzMapDive3DProps {
   markers?: MapMarkerSpec[];
   /** Optional time (sec) to sweep open the front geological/bathymetric cross-section. */
   sliceAtSec?: number;
+  /** Add built-in raking sun + fill light (set false when using WorldAtmosphere3D to avoid double lighting). Default true. */
+  includeLights?: boolean;
 }
 
 const clamp = (v: number, lo = 0, hi = 1) => Math.max(lo, Math.min(hi, v));
@@ -97,6 +99,7 @@ export const HubzMapDive3D: React.FC<HubzMapDive3DProps> = ({
   routeEndSec = 4.2,
   markers = [],
   sliceAtSec,
+  includeLights = true,
 }) => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
@@ -114,12 +117,12 @@ export const HubzMapDive3D: React.FC<HubzMapDive3DProps> = ({
     const pos = geo.attributes.position as THREE.BufferAttribute;
     const colors = new Float32Array(pos.count * 3);
 
-    const deepSea = new THREE.Color("#0E2230");
-    const shallowSea = new THREE.Color("#1F5A5C");
-    const coastSand = new THREE.Color("#D9C096");
-    const lowHill = new THREE.Color("#73815B");
-    const highRock = new THREE.Color("#6B5D50");
-    const peak = new THREE.Color("#D8CBB8");
+    const deepSea = new THREE.Color("#0B1D2B");
+    const shallowSea = new THREE.Color("#1A555C");
+    const coastSand = new THREE.Color("#A68D67");
+    const lowHill = new THREE.Color("#365439");
+    const highRock = new THREE.Color("#5A4A3D");
+    const peak = new THREE.Color("#9B8669");
     const c = new THREE.Color();
 
     for (let i = 0; i < pos.count; i++) {
@@ -135,6 +138,9 @@ export const HubzMapDive3D: React.FC<HubzMapDive3DProps> = ({
         if (elev < 0.14) c.copy(coastSand).lerp(lowHill, elev / 0.14);
         else if (elev < 0.65) c.copy(lowHill).lerp(highRock, (elev - 0.14) / 0.51);
         else c.copy(highRock).lerp(peak, (elev - 0.65) / 0.35);
+        // Subtle topographic contour lines every 0.45 elevation units for crisp map legibility
+        const contour = Math.abs(((h - seaLevel) / 0.45) - Math.round((h - seaLevel) / 0.45));
+        if (contour < 0.045) c.multiplyScalar(0.74);
       }
       colors[i * 3] = c.r;
       colors[i * 3 + 1] = c.g;
@@ -228,8 +234,12 @@ export const HubzMapDive3D: React.FC<HubzMapDive3DProps> = ({
   return (
     <group>
       {/* Low raking warm sun (~20 deg elevation) so 3D terrain relief pops */}
-      <directionalLight position={[16, 6.2, -10]} intensity={2.6} color="#FFD7A6" castShadow />
-      <hemisphereLight args={["#9BC2DD", "#202A33", 0.55]} />
+      {includeLights && (
+        <>
+          <directionalLight position={[16, 6.2, -10]} intensity={2.4} color="#FFD7A6" castShadow />
+          <hemisphereLight args={["#9BC2DD", "#202A33", 0.52]} />
+        </>
+      )}
 
       {/* Sculpted Relief Terrain */}
       <mesh geometry={terrainGeo} receiveShadow castShadow>
@@ -249,19 +259,19 @@ export const HubzMapDive3D: React.FC<HubzMapDive3DProps> = ({
         </mesh>
       )}
 
-      {/* Glowing Amber Route + Dark Casing + Bright Traveling Head */}
+      {/* Glowing Amber Route + Offset Dark Casing + Bright Traveling Head */}
       {routeData && routeProg > 0.01 && (
         <group>
-          <mesh geometry={routeData.casing}>
+          <mesh geometry={routeData.casing} position={[0, -0.075, 0]}>
             <meshBasicMaterial color="#1B1612" />
           </mesh>
-          <mesh geometry={routeData.full}>
-            <meshBasicMaterial color="#FFA63D" toneMapped={false} />
+          <mesh geometry={routeData.full} position={[0, 0.02, 0]}>
+            <meshBasicMaterial color="#FFB84D" toneMapped={false} />
           </mesh>
           {headPos && (
-            <mesh position={[headPos.x, headPos.y, headPos.z]}>
-              <sphereGeometry args={[0.2, 16, 16]} />
-              <meshBasicMaterial color="#FFE1A8" toneMapped={false} />
+            <mesh position={[headPos.x, headPos.y + 0.04, headPos.z]}>
+              <sphereGeometry args={[0.24, 16, 16]} />
+              <meshBasicMaterial color="#FFF0C2" toneMapped={false} />
             </mesh>
           )}
         </group>
