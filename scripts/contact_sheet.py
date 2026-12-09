@@ -30,6 +30,32 @@ from pathlib import Path
 # closer to the end than this; a seek beyond the last frame writes no image.
 END_MARGIN = 0.5
 
+# Platform UI safe-zone insets as (top, right, bottom, left) fractions of frame size (adapted from givemotion).
+SAFE_ZONES: dict[str, tuple[float, float, float, float]] = {
+    "shorts": (220 / 1920, 60 / 1080, 380 / 1920, 60 / 1080),
+    "reels": (220 / 1920, 60 / 1080, 380 / 1920, 60 / 1080),
+    "tiktok": (220 / 1920, 120 / 1080, 380 / 1920, 60 / 1080),
+    "16x9": (0.05, 0.05, 0.05, 0.05),
+}
+
+
+def grid_filters(preset: str) -> str:
+    """FFmpeg drawbox overlays for rule-of-thirds + platform safe-zone borders."""
+    top, right, bottom, left = SAFE_ZONES[preset]
+    boxes = [
+        "drawbox=x=iw/3:y=0:w=1:h=ih:color=white@0.28:t=fill",
+        "drawbox=x=2*iw/3:y=0:w=1:h=ih:color=white@0.28:t=fill",
+        "drawbox=x=0:y=ih/3:w=iw:h=1:color=white@0.28:t=fill",
+        "drawbox=x=0:y=2*ih/3:w=iw:h=1:color=white@0.28:t=fill",
+        f"drawbox=x=iw*{left:.4f}:y=ih*{top:.4f}:w=iw*{1-left-right:.4f}:h=ih*{1-top-bottom:.4f}:color=cyan@0.85:t=2",
+    ]
+    if preset in ("shorts", "reels", "tiktok"):
+        boxes.append(f"drawbox=x=0:y=ih*{1-bottom:.4f}:w=iw:h=ih*{bottom:.4f}:color=red@0.14:t=fill")
+        boxes.append(f"drawbox=x=iw*{1-right:.4f}:y=ih*{top:.4f}:w=iw*{right:.4f}:h=ih*{1-top-bottom:.4f}:color=red@0.18:t=fill")
+    elif preset == "16x9":
+        boxes.append("drawbox=x=iw*0.80:y=ih*0.82:w=iw*0.20:h=ih*0.18:color=red@0.25:t=fill")
+    return ",".join(boxes)
+
 
 def ffprobe_duration(path: Path) -> float:
     out = subprocess.run(
@@ -103,10 +129,13 @@ def settled_times(cuts: list[float], duration: float, before: float, min_scene: 
     return times
 
 
-def grab(path: Path, t: float, out: Path, width: int) -> None:
+def grab(path: Path, t: float, out: Path, width: int, grid: str | None = None) -> None:
+    vf = f"scale={width}:-2"
+    if grid:
+        vf = f"{vf},{grid_filters(grid)}"
     subprocess.run(
         ["ffmpeg", "-v", "error", "-y", "-ss", f"{t:.3f}", "-i", str(path), "-frames:v", "1",
-         "-vf", f"scale={width}:-2", str(out)],
+         "-vf", vf, str(out)],
         check=True,
     )
 
@@ -148,6 +177,14 @@ def main() -> int:
     ap.add_argument("--cols", type=int, help="columns (default: 3, or 4 above 12 frames)")
     ap.add_argument("--width", type=int, default=640, help="width of each tile in px (default 640)")
     ap.add_argument("--keep-frames", action="store_true", help="also keep each frame beside the sheet")
+    ap.add_argument("--grid", choices=tuple(SAFE_ZONES.keys()),
+                    help="overlay rule-of-thirds and platform safe-zone guides (shorts, reels, tiktok, 16x9)")
+    ap.add_argument("--transitions", action="store_true",
+                    help="sample 3 tight frames (t-0.12s, t, t+0.12s) around scene cuts to catch ghost overlaps/flashes")
+    ap.add_argument("--beats", type=Path,
+                    help="optional beats.json for --transitions cut timestamps instead of auto scene detection")
+    ap.add_argument("--max-cuts", type=int, default=8,
+                    help="max cuts sampled in --transitions mode (default 8 -> 24 frames, 3 cols/cut)")
     ap.add_argument("--json", action="store_true", help="print the times and paths as JSON")
     args = ap.parse_args()
 
@@ -160,7 +197,31 @@ def main() -> int:
         return 1
 
     duration = ffprobe_duration(args.video)
-    if args.at:
+    if args.transitions:
+        cut_points: list[float] = []
+        if args.beats and args.beats.is_file():
+            bdata = json.loads(args.beats.read_text(encoding="utf-8"))
+            items = bdata if isinstance(bdata, list) else bdata.get("beats", [])
+            for b in items:
+                st = b.get("startSec", b.get("start"))
+                if isinstance(st, (int, float)) and 0.3 < st < duration - END_MARGIN:
+                    cut_points.append(float(st))
+        else:
+            raw_cuts = scene_cuts(args.video, args.threshold)
+            for c in raw_cuts:
+                if 0.3 < c < duration - END_MARGIN and (not cut_points or c - cut_points[-1] >= args.min_scene):
+                    cut_points.append(c)
+        if len(cut_points) > args.max_cuts:
+            step = len(cut_points) / args.max_cuts
+            cut_points = [cut_points[int(i * step)] for i in range(args.max_cuts)]
+        times = []
+        for c in cut_points:
+            for delta in (-0.12, 0.0, 0.12):
+                times.append(round(min(max(0.0, c + delta), duration - END_MARGIN), 3))
+        if not times:
+            times = [round(duration * (i + 0.5) / 6, 3) for i in range(6)]
+        how = f"{len(cut_points)} transition strips (3 frames/cut)"
+    elif args.at:
         times = [min(max(0.0, float(t)), round(duration - END_MARGIN, 3)) for t in ",".join(args.at).split(",") if t.strip()]
         how = "chosen times"
     elif args.count is not None:
@@ -180,12 +241,12 @@ def main() -> int:
             how = f"no clear cuts found, so {n} evenly spaced frames (pass --at for exact scenes)"
 
     out = args.output or args.video.with_suffix(".sheet.png")
-    cols = args.cols or (4 if len(times) > 12 else 3)
+    cols = args.cols or (3 if args.transitions else (4 if len(times) > 12 else 3))
     with tempfile.TemporaryDirectory() as tmp:
         frames = []
         for i, t in enumerate(times):
             f = Path(tmp) / f"{i:03d}.png"
-            grab(args.video, t, f, args.width)
+            grab(args.video, t, f, args.width, grid=args.grid)
             frames.append(f)
         tile(frames, min(cols, len(frames)), out)
         kept = []

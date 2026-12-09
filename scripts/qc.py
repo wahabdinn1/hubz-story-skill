@@ -566,13 +566,16 @@ def _edge_fraction(frame) -> float:
     return float((np.maximum(gx, gy) > 24).mean())
 
 
-def check_frames(render: Path, info: dict, report: Report, max_still: float):
+def check_frames(render: Path, info: dict, report: Report, max_still: float,
+                 ignore_bottom_pct: float = 0.0):
     """Still stretches, black gaps and an empty first frame, from a small greyscale copy."""
     import numpy as np
 
     w = FRAME_WIDTH
     h = max(STILL_TILE, round(w * info["height"] / info["width"] / 2) * 2)
     rows, cols = h // STILL_TILE, w // STILL_TILE
+    ignore_bottom_pct = max(0.0, min(50.0, float(ignore_bottom_pct)))
+    still_rows = max(1, round(rows * (1.0 - ignore_bottom_pct / 100.0))) if ignore_bottom_pct > 0 else rows
     frame_bytes = w * h
     try:
         proc = subprocess.Popen(
@@ -597,7 +600,7 @@ def check_frames(render: Path, info: dict, report: Report, max_still: float):
         if prev is not None:
             diff = np.abs(frame - prev)[: rows * STILL_TILE, : cols * STILL_TILE]
             tiles = diff.reshape(rows, STILL_TILE, cols, STILL_TILE).mean(axis=(1, 3))
-            busiest.append(float(tiles.max()))
+            busiest.append(float(tiles[:still_rows, :].max()))
             regions.append([float(b.max()) for band in np.array_split(tiles, rg_r, axis=0)
                             for b in np.array_split(band, rg_c, axis=1)])
         # blackdetect's defaults: 98% of pixels under ~10% luma
@@ -610,6 +613,8 @@ def check_frames(render: Path, info: dict, report: Report, max_still: float):
 
     duration = info["duration"] or len(dark) / STILL_FPS
     report.data["frames"] = {"sampled": len(dark), "fps": STILL_FPS}
+    if ignore_bottom_pct > 0:
+        report.data["frames"]["ignore_bottom_pct"] = ignore_bottom_pct
 
     # Runs of samples where nothing changed. Sample i pairs frames i and i+1.
     stills = []
@@ -1121,6 +1126,9 @@ Examples:
     parser.add_argument("--max-still", type=float, default=MAX_STILL_SECONDS,
                         help=f"Seconds with nothing changing before a render warns "
                              f"(default: {MAX_STILL_SECONDS:.0f})")
+    parser.add_argument("--ignore-bottom-pct", type=float, default=0.0,
+                        help="Mask bottom N%% of frame during still-stretch check so burned-in "
+                             "karaoke subtitles do not hide frozen backgrounds (e.g. 28 for 9:16, 22 for 16:9)")
     parser.add_argument("--layout", action="store_true",
                         help="Bundle the project and measure its text in the browser: off canvas, clipped, "
                              "too small for a phone, contrast below WCAG AA (needs Node and playwright/)")
@@ -1190,7 +1198,7 @@ Examples:
             if out:
                 render, info = out, probe_video(out)
         if info and not args.skip_frames:
-            check_frames(render, info, report, args.max_still)
+            check_frames(render, info, report, args.max_still, ignore_bottom_pct=args.ignore_bottom_pct)
             check_opening(render, info, report)
 
     if args.layout:
