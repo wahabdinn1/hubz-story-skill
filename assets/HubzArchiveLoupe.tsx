@@ -264,20 +264,21 @@ export const HubzArchiveLoupe: React.FC<HubzArchiveLoupeProps> = ({
             style={{
               position: "absolute",
               inset: 0,
-              backgroundColor: "rgba(18, 22, 28, 0.16)",
+              backgroundColor: "rgba(18, 22, 28, 0.24)",
               opacity: loupeVis,
             }}
           />
-          {/* Subtle corner registration crop marks */}
+          {/* Target highlight band on the document itself so viewer clearly sees what the loupe magnifies */}
           <div
             style={{
               position: "absolute",
-              left: targetDocX - 42,
+              left: targetDocX - 68,
               top: targetDocY - 22,
-              width: 84,
+              width: 136,
               height: 44,
-              border: `1.5px dashed ${accentColor}`,
-              opacity: 0.45 * loupeVis,
+              backgroundColor: "rgba(255, 90, 31, 0.14)",
+              border: `1.5px solid ${accentColor}`,
+              opacity: 0.72 * loupeVis,
             }}
           />
         </div>
@@ -339,21 +340,20 @@ export const HubzArchiveLoupe: React.FC<HubzArchiveLoupeProps> = ({
                   height: magH,
                   maxWidth: "none",
                   objectFit: "fill",
-                  filter: "contrast(1.12) brightness(1.03)",
+                  filter: "contrast(1.22) brightness(1.06)",
                 }}
               />
 
-              {/* Animated signal underline highlight sweeping under the magnified line */}
+              {/* Subtle translucent signal-color highlight band right behind the magnified text line */}
               <div
                 style={{
                   position: "absolute",
-                  left: loupeRadius - 96,
-                  top: loupeRadius + 16,
-                  width: 192 * sweepProg,
-                  height: 5,
-                  backgroundColor: accentColor,
-                  borderRadius: 2,
-                  boxShadow: `0 0 10px ${accentColor}`,
+                  left: loupeRadius - 122,
+                  top: loupeRadius - 22,
+                  width: 244 * sweepProg,
+                  height: 44,
+                  backgroundColor: "rgba(255, 90, 31, 0.18)",
+                  borderBottom: `4px solid ${accentColor}`,
                 }}
               />
 

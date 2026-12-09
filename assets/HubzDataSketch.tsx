@@ -506,10 +506,23 @@ export const HubzDataSketch: React.FC<HubzDataSketchProps> = ({
       }
       return data.length - 1;
     };
+const softClamp = (v: number, lo: number, hi: number, knee = 65) => {
+  if (v < lo + knee) return lo + knee * Math.tanh((v - lo) / knee);
+  if (v > hi - knee) return hi - knee * Math.tanh((hi - v) / knee);
+  return v;
+};
+
     const smoothIdx = (t: number) => {
+      // 16-tap Gaussian-weighted smoother across 0.72s for silky zero-jerk camera tracking
       let s = 0;
-      for (let k = 0; k < 8; k++) s += penIdxAt(t - (0.55 * k) / 7);
-      return s / 8;
+      let wSum = 0;
+      for (let k = 0; k < 16; k++) {
+        const u = k / 15;
+        const w = Math.exp(-Math.pow((u - 0.35) / 0.38, 2));
+        s += penIdxAt(t - 0.72 * u) * w;
+        wSum += w;
+      }
+      return s / wSum;
     };
 
     // 3. Living 2D Camera Choreography (STYLE.md §6!)
@@ -548,22 +561,23 @@ export const HubzDataSketch: React.FC<HubzDataSketchProps> = ({
       const dutchRoll = -escFrac * (isVertical ? 1.6 : 2.4) * (Math.PI / 180);
 
       const trackCam: Cam2D = {
-        x: clamp(curX + (isVertical ? 90 : 190) / trZoom, width * 0.28, width * 0.74),
-        y: clamp(curY - (isVertical ? 20 : 10), height * 0.30, height * 0.68),
+        x: softClamp(curX + (isVertical ? 85 : 190) / trZoom, width * 0.24, width * 0.76, 80),
+        y: softClamp(curY - (isVertical ? 20 : 10), height * 0.28, height * 0.70, 80),
         zoom: trZoom,
         roll: dutchRoll,
         sx: 0,
         sy: 0,
       };
 
-      const pullOutStart = morphAtSec ? morphAtSec - 1.05 : meta.lastDataSec + 0.75;
-      const pullOutEnd = morphAtSec ? morphAtSec - 0.10 : Math.min(endSec - 0.6, pullOutStart + 1.15);
-      const introEnd = data[0].atSec + (data[0].note ? (data[0].noteDurSec ?? 0.92) + 0.22 : 0.75);
+      const pullOutStart = morphAtSec ? morphAtSec - 1.25 : meta.lastDataSec + 0.75;
+      const pullOutEnd = morphAtSec ? morphAtSec - 0.12 : Math.min(endSec - 0.6, pullOutStart + 1.25);
+      const introEnd = data[0].atSec + (data[0].note ? (data[0].noteDurSec ?? 0.92) + 0.18 : 0.75);
+      const closeDriftEnd: Cam2D = { ...closeOpen, x: closeOpen.x + 22, y: closeOpen.y - 12, zoom: closeOpen.zoom * 0.95 };
 
       if (sec < introEnd) {
-        cam = mixCam(closeOpen, { ...closeOpen, x: closeOpen.x + 24, y: closeOpen.y - 14, zoom: closeOpen.zoom * 0.95 }, ss(seg(sec, startSec, introEnd)));
-      } else if (sec < introEnd + 0.95) {
-        cam = mixCam(closeOpen, trackCam, eio(seg(sec, introEnd, introEnd + 0.95)));
+        cam = mixCam(closeOpen, closeDriftEnd, ss(seg(sec, startSec, introEnd)));
+      } else if (sec < introEnd + 1.15) {
+        cam = mixCam(closeDriftEnd, trackCam, eio(seg(sec, introEnd, introEnd + 1.15)));
       } else if (sec < pullOutStart) {
         cam = trackCam;
       } else if (sec < pullOutEnd) {
