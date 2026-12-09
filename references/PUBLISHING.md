@@ -35,12 +35,12 @@ Gate 2 social metadata, Keyword Mapping Table, color-coded dual thumbnails, lint
      <judul 2>
      <judul 3>
      ```
-   - **Compact SEO Description (`150-300` chars) & Parser-Safe Backend Tags:** Put the YouTube description inside `### YouTube Shorts (Deskripsi ...)`, front-loading the primary search query inside the **first `100` chars** + `1` stance question + short source credit + `3-5` all-lowercase hashtags (`#shorts` included). Immediately follow with the exact bold label and single inline backtick line (NEVER an H4 `#### Backend Tags` fenced block):
+   - **Compact SEO Description (`150-300` chars) & Parser-Safe Backend Tags (`<= 480` chars):** Put the YouTube description inside `### YouTube Shorts (Deskripsi ...)`, front-loading the primary search query inside the **first `100` chars** + `1` stance question + `3-5` all-lowercase hashtags (`#shorts` included; omit `Sumber:` / reference lines and disclaimer blocks from captions since sources stay on-screen and in Obsidian). Immediately follow with the exact bold label and single inline backtick line (NEVER an H4 `#### Backend Tags` fenced block):
      ```markdown
-     **Tags backend YouTube Studio (`14/15`, semua lowercase):**
+     **Tags backend YouTube Studio (`10-13` tag, semua lowercase, total `<= 480` karakter):**
      `tag1, tag2, tag3, ...`
      ```
-     Zero chapter timelines (`00:00`), zero boilerplate series labels; `12-14` (`<=15`) all-lowercase tags; zero `#fyp`/`#viral`/`#reels`.
+     Zero chapter timelines (`00:00`), zero boilerplate series labels; `10-13` (`<=15`) concise all-lowercase tags ordered most-important first and strictly obeying `sum(len(t)) + 2 * (count - 1) <= 480` (matching YouTube's 500-char API cap); zero `#fyp`/`#viral`/`#reels`.
    - **Playlist & Related Video Funnel:** Assign to `Sejarah Dunia` or `Sains Populer`. When a related Hubz Long-Form `16:9` episode exists, attach it via YouTube Studio's **Related Video** link on the Short to funnel Shorts viewers directly into long-form watch sessions.
 2. **Instagram Reels (`ig-caption` Short-First Mode · Formula: Curiosity Gap + DM Share CTA):**
    - **Sweet-spot length: `80-200` chars body** (ideal `138-150` chars). Line 1 MUST be **`<=90` chars** so it lands uncut before `... more` with the main keyword inside the visible window.
