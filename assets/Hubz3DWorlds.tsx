@@ -754,6 +754,7 @@ const COC_SHADER = {
     tDepth: { value: null as THREE.Texture | null },
     tAO: { value: null as THREE.Texture | null },
     aoAmt: { value: 0.78 },
+    aoDebug: { value: 0.0 },
     focus: { value: 6.5 },
     aper: { value: 2.2 },
     maxCoc: { value: 8.0 },
@@ -771,7 +772,7 @@ const COC_SHADER = {
     #include <packing>
     varying vec2 vUv;
     uniform sampler2D tColor, tDepth, tAO;
-    uniform float aoAmt, focus, aper, maxCoc, near, far;
+    uniform float aoAmt, aoDebug, focus, aper, maxCoc, near, far;
 
     void main() {
       float d = texture2D(tDepth, vUv).x;
@@ -781,6 +782,11 @@ const COC_SHADER = {
       if (aoAmt > 0.001) {
         float ao = texture2D(tAO, vUv).r;
         col *= mix(1.0, pow(clamp(ao, 0.0, 1.0), 1.55), aoAmt);
+      }
+      if (aoDebug > 0.5) {
+        float ao = texture2D(tAO, vUv).r;
+        col = vec3(pow(clamp(ao, 0.0, 1.0), 1.55));
+        c = 0.0;
       }
       gl_FragColor = vec4(col, c);
     }
@@ -837,8 +843,7 @@ const GRADE_VIGNETTE_SHADER = {
     warm: { value: 0.2 },
     contrast: { value: 0.22 },
     sat: { value: 1.05 },
-    grain: { value: 0.022 },
-    frame: { value: 0.0 },
+    aspect: { value: 1.0 },
   },
   vertexShader: /* glsl */ `
     varying vec2 vUv;
@@ -850,18 +855,13 @@ const GRADE_VIGNETTE_SHADER = {
   fragmentShader: /* glsl */ `
     varying vec2 vUv;
     uniform sampler2D tDiffuse;
-    uniform float amt, fade, warm, contrast, sat, grain, frame;
-
-    float hash12(vec2 p) {
-      vec3 p3 = fract(vec3(p.xyx) * 0.1031);
-      p3 += dot(p3, p3.yzx + 33.33);
-      return fract((p3.x + p3.y) * p3.z);
-    }
+    uniform float amt, fade, warm, contrast, sat, aspect;
 
     void main() {
       vec4 c = texture2D(tDiffuse, vUv);
       vec2 d = vUv - 0.5;
-      d.x *= 1.15;
+      // Aspect-aware vignette ellipse: gentle horizontal stretch on 16:9, balanced vertical framing on 9:16
+      d.x *= aspect >= 1.0 ? mix(1.0, 1.25, clamp(aspect - 1.0, 0.0, 1.0)) : mix(1.0, 0.82, clamp(1.0 - aspect, 0.0, 1.0));
       float v = 1.0 - amt * smoothstep(0.28, 0.88, length(d));
       c.rgb *= v * fade;
 
@@ -875,15 +875,45 @@ const GRADE_VIGNETTE_SHADER = {
       c.rgb = mix(vec3(l), c.rgb, sat);
       c.rgb = c.rgb * (1.0 + contrast) / (1.0 + contrast * c.rgb / (c.rgb + 0.6));
 
-      if (grain > 0.0005) {
-        float g = (hash12(vUv * 1024.0 + vec2(frame * 1.37, frame * 2.13)) - 0.5) * 2.0 * grain;
-        c.rgb = max(vec3(0.0), c.rgb + g * (0.35 + 0.65 * l));
-      }
-
       gl_FragColor = vec4(c.rgb, 1.0);
     }
   `,
 };
+
+/** Post-tonemap sRGB film grain pass (avoids linear-space dark shadow grain blow-up). */
+const POST_GRAIN_SHADER = {
+  uniforms: {
+    tDiffuse: { value: null as THREE.Texture | null },
+    grain: { value: 0.0 },
+    frame: { value: 0.0 },
+  },
+  vertexShader: GRADE_VIGNETTE_SHADER.vertexShader,
+  fragmentShader: /* glsl */ `
+    varying vec2 vUv;
+    uniform sampler2D tDiffuse;
+    uniform float grain, frame;
+
+    float hash12(vec2 p) {
+      vec3 p3 = fract(vec3(p.xyx) * 0.1031);
+      p3 += dot(p3, p3.yzx + 33.33);
+      return fract((p3.x + p3.y) * p3.z);
+    }
+
+    void main() {
+      vec4 c = texture2D(tDiffuse, vUv);
+      if (grain > 0.0005) {
+        float l = dot(c.rgb, vec3(0.2126, 0.7152, 0.0722));
+        float midMask = smoothstep(0.03, 0.22, l) * (1.0 - 0.35 * smoothstep(0.75, 1.0, l));
+        float g = (hash12(vUv * 1024.0 + vec2(frame * 1.37, frame * 2.13)) - 0.5) * 2.0 * grain * midMask;
+        c.rgb = clamp(c.rgb + g, 0.0, 1.0);
+      }
+      gl_FragColor = vec4(c.rgb, 1.0);
+    }
+  `,
+};
+
+const LAYER_OPAQUE_PASS = 29;
+const LAYER_TRANSPARENT_PASS = 30;
 
 class LemoDofAOScenePass extends Pass {
   scene: THREE.Scene;
@@ -894,22 +924,29 @@ class LemoDofAOScenePass extends Pass {
   coc: FullScreenQuad;
   gat: FullScreenQuad;
   ao: GTAOPass | null = null;
+  ssaa = 1;
   focus = 6.5;
   aper = 2.0;
   maxCoc = 8.0;
   aoAmt = 0.78;
+  aoDebug = false;
+  private lastAoRadius: number;
+  private lastAoScale: number;
 
   constructor(
     scene: THREE.Scene,
     camera: THREE.PerspectiveCamera,
     w: number,
     h: number,
-    opts: { enableAO: boolean; aoRadius: number; aoScale: number; aoSamples: number; dofSamples: number }
+    opts: { enableAO: boolean; aoRadius: number; aoScale: number; aoSamples: number; dofSamples: number; ssaa: number }
   ) {
     super();
     this.scene = scene;
     this.camera = camera;
     this.needsSwap = true;
+    this.ssaa = opts.ssaa;
+    this.lastAoRadius = opts.aoRadius;
+    this.lastAoScale = opts.aoScale;
 
     const depthTexture = new THREE.DepthTexture(w, h, THREE.FloatType);
     this.rt = new THREE.WebGLRenderTarget(w, h, {
@@ -973,74 +1010,90 @@ class LemoDofAOScenePass extends Pass {
         lumaPhi: 10,
         depthPhi: 2,
         normalPhi: 3,
-        radius: 6,
+        radius: 6 * this.ssaa,
         rings: 2,
         samples: opts.aoSamples,
       });
     }
   }
 
+  syncAoParams(aoRadius: number, aoScale: number) {
+    if (!this.ao) return;
+    if (aoRadius !== this.lastAoRadius || aoScale !== this.lastAoScale) {
+      this.ao.updateGtaoMaterial({ radius: aoRadius, scale: aoScale });
+      this.lastAoRadius = aoRadius;
+      this.lastAoScale = aoScale;
+    }
+  }
+
   render(renderer: THREE.WebGLRenderer, writeBuffer: THREE.WebGLRenderTarget) {
-    // Partition visible meshes: opaque 3D architecture/terrain vs transparent sprites/mist/particles.
-    // Baking GTAO onto opaque 3D geometry BEFORE compositing transparent sprites guarantees:
-    //   1) ZERO rectangular AO boxes around PaperCutSprite3D / dust motes
-    //   2) ZERO background brick/stone AO bleeding onto white stickman heads
-    //   3) 100% accurate 3D Z-buffer occlusion & razor-sharp Spiral DoF on characters!
-    const opaqueMeshes: THREE.Object3D[] = [];
-    const transparentMeshes: THREE.Object3D[] = [];
-    this.scene.traverse((obj) => {
-      if (!obj.visible) return;
-      const mesh = obj as THREE.Mesh;
-      if (!mesh.isMesh) return;
-      const mats = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
-      if (mats.some((m) => m && (m as THREE.Material).transparent)) {
-        transparentMeshes.push(obj);
+    // Partition ALL visible renderables (Mesh, Points, Line, Sprite) via Three.js Layers
+    // so parent/child hierarchy visibility is NEVER corrupted and Points/Line/Sprite are NEVER drawn twice!
+    const savedMasks: Array<[THREE.Object3D, number]> = [];
+    let hasTransparent = false;
+    this.scene.traverseVisible((obj) => {
+      const anyObj = obj as THREE.Mesh & { isPoints?: boolean; isLine?: boolean; isSprite?: boolean };
+      const isRenderable = Boolean(anyObj.isMesh || anyObj.isPoints || anyObj.isLine || anyObj.isSprite);
+      if (!isRenderable) return;
+      savedMasks.push([obj, obj.layers.mask]);
+      const mats = Array.isArray(anyObj.material) ? anyObj.material : [anyObj.material];
+      const isTrans =
+        Boolean(anyObj.isPoints || anyObj.isLine || anyObj.isSprite) ||
+        mats.some((m) => Boolean(m && (m as THREE.Material).transparent));
+      if (isTrans) {
+        obj.layers.set(LAYER_TRANSPARENT_PASS);
+        hasTransparent = true;
       } else {
-        opaqueMeshes.push(obj);
+        obj.layers.set(LAYER_OPAQUE_PASS);
       }
     });
 
-    // Pass 1: Render opaque 3D world into rt (color + exact 3D depth buffer)
-    for (const obj of transparentMeshes) obj.visible = false;
-    renderer.setRenderTarget(this.rt);
-    renderer.clear();
-    renderer.render(this.scene, this.camera);
-
-    // Pass 2: Compute GTAO on opaque 3D world ONLY and multiply onto rt (preserving depth buffer)
-    if (this.ao && this.aoAmt > 0.001) {
-      this.ao.render(renderer, writeBuffer, this.rt, 0, false);
-      const au = (this.aoMul.material as THREE.ShaderMaterial).uniforms;
-      au.tAO.value = this.ao.gtaoMap;
-      au.aoAmt.value = this.aoAmt;
-      const prevAutoClear = renderer.autoClear;
-      renderer.autoClear = false;
+    const prevCamMask = this.camera.layers.mask;
+    try {
+      // Pass 1: Render opaque 3D architecture/terrain into rt (color + exact 3D depth buffer)
+      this.camera.layers.set(LAYER_OPAQUE_PASS);
       renderer.setRenderTarget(this.rt);
-      this.aoMul.render(renderer);
-      renderer.autoClear = prevAutoClear;
-    }
-
-    // Pass 3: Composite transparent sprites/mist/particles onto rt with exact 3D depth testing
-    if (transparentMeshes.length > 0) {
-      for (const obj of opaqueMeshes) obj.visible = false;
-      for (const obj of transparentMeshes) obj.visible = true;
-      const prevAutoClear = renderer.autoClear;
-      renderer.autoClear = false;
-      renderer.setRenderTarget(this.rt);
+      renderer.clear();
       renderer.render(this.scene, this.camera);
-      renderer.autoClear = prevAutoClear;
-      for (const obj of opaqueMeshes) obj.visible = true;
-    } else {
-      for (const obj of transparentMeshes) obj.visible = true;
+
+      // Pass 2: Compute GTAO on opaque 3D world ONLY and multiply onto rt (preserving depth buffer)
+      if (this.ao && (this.aoAmt > 0.001 || this.aoDebug)) {
+        this.ao.render(renderer, writeBuffer, this.rt, 0, false);
+        if (!this.aoDebug && this.aoAmt > 0.001) {
+          const au = (this.aoMul.material as THREE.ShaderMaterial).uniforms;
+          au.tAO.value = this.ao.gtaoMap;
+          au.aoAmt.value = this.aoAmt;
+          const prevAutoClear = renderer.autoClear;
+          renderer.autoClear = false;
+          renderer.setRenderTarget(this.rt);
+          this.aoMul.render(renderer);
+          renderer.autoClear = prevAutoClear;
+        }
+      }
+
+      // Pass 3: Composite transparent sprites/mist/Points/Lines onto rt with exact 3D depth testing
+      if (hasTransparent && !this.aoDebug) {
+        this.camera.layers.set(LAYER_TRANSPARENT_PASS);
+        const prevAutoClear = renderer.autoClear;
+        renderer.autoClear = false;
+        renderer.setRenderTarget(this.rt);
+        renderer.render(this.scene, this.camera);
+        renderer.autoClear = prevAutoClear;
+      }
+    } finally {
+      this.camera.layers.mask = prevCamMask;
+      for (const [obj, mask] of savedMasks) obj.layers.mask = mask;
     }
 
     const u = (this.coc.material as THREE.ShaderMaterial).uniforms;
     u.tColor.value = this.rt.texture;
     u.tDepth.value = this.rt.depthTexture;
-    u.tAO.value = null;
+    u.tAO.value = this.aoDebug && this.ao ? this.ao.gtaoMap : null;
     u.aoAmt.value = 0;
+    u.aoDebug.value = this.aoDebug && this.ao ? 1.0 : 0.0;
     u.focus.value = this.focus;
-    u.aper.value = this.aper;
-    u.maxCoc.value = this.maxCoc;
+    u.aper.value = this.aper * this.ssaa;
+    u.maxCoc.value = this.maxCoc * this.ssaa;
     u.near.value = this.camera.near;
     u.far.value = this.camera.far;
 
@@ -1049,7 +1102,7 @@ class LemoDofAOScenePass extends Pass {
 
     const g = (this.gat.material as THREE.ShaderMaterial).uniforms;
     g.tIn.value = this.rtC.texture;
-    g.maxCoc.value = this.maxCoc;
+    g.maxCoc.value = this.aoDebug ? 0.0 : this.maxCoc * this.ssaa;
 
     renderer.setRenderTarget(this.renderToScreen ? null : writeBuffer);
     this.gat.render(renderer);
@@ -1059,8 +1112,11 @@ class LemoDofAOScenePass extends Pass {
     this.rt.depthTexture?.dispose();
     this.rt.dispose();
     this.rtC.dispose();
+    (this.aoMul.material as THREE.Material).dispose();
     this.aoMul.dispose();
+    (this.coc.material as THREE.Material).dispose();
     this.coc.dispose();
+    (this.gat.material as THREE.Material).dispose();
     this.gat.dispose();
     this.ao?.dispose();
   }
@@ -1073,15 +1129,19 @@ export interface LemoPostFX3DProps {
   aoRadius?: number;
   aoScale?: number;
   aoSamples?: number;
+  aoDebug?: boolean;
   enableDof?: boolean;
   focus?: number;
   aperture?: number;
   maxCoc?: number;
   dofSamples?: number;
+  /** Internal supersampling factor (default 1 for fast CPU/ANGLE; use 1.5 or 2 for hero/still crispness). */
+  ssaa?: 1 | 1.5 | 2;
   bloomStrength?: number;
   bloomThreshold?: number;
   bloomRadius?: number;
   vignette?: number;
+  fade?: number;
   warm?: number;
   contrast?: number;
   sat?: number;
@@ -1095,15 +1155,18 @@ export const LemoPostFX3D: React.FC<LemoPostFX3DProps> = ({
   aoRadius = 0.55,
   aoScale = 2.2,
   aoSamples = 12,
+  aoDebug = false,
   enableDof = true,
   focus = 7.0,
   aperture = 16.0,
   maxCoc = 7.5,
   dofSamples = 32,
+  ssaa = 1,
   bloomStrength,
   bloomThreshold,
   bloomRadius = 0.45,
   vignette,
+  fade = 1.0,
   warm,
   contrast,
   sat,
@@ -1114,8 +1177,8 @@ export const LemoPostFX3D: React.FC<LemoPostFX3DProps> = ({
   const base = WORLD_MOOD_PRESETS[preset];
 
   const pipeline = useMemo(() => {
-    const w = Math.max(1, Math.round(size.width));
-    const h = Math.max(1, Math.round(size.height));
+    const w = Math.max(1, Math.round(size.width * ssaa));
+    const h = Math.max(1, Math.round(size.height * ssaa));
     const composer = new EffectComposer(
       gl,
       new THREE.WebGLRenderTarget(w, h, { type: THREE.HalfFloatType })
@@ -1129,6 +1192,7 @@ export const LemoPostFX3D: React.FC<LemoPostFX3DProps> = ({
       aoScale,
       aoSamples,
       dofSamples,
+      ssaa,
     });
     const bloom = new UnrealBloomPass(
       new THREE.Vector2(w, h),
@@ -1138,28 +1202,36 @@ export const LemoPostFX3D: React.FC<LemoPostFX3DProps> = ({
     );
     const vig = new ShaderPass(GRADE_VIGNETTE_SHADER);
     const out = new OutputPass();
+    const grainPass = new ShaderPass(POST_GRAIN_SHADER);
 
     composer.addPass(dof);
     composer.addPass(bloom);
     composer.addPass(vig);
     composer.addPass(out);
+    composer.addPass(grainPass);
 
-    return { composer, dof, bloom, vig };
+    return { composer, dof, bloom, vig, out, grainPass };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [gl, scene, camera, size.width, size.height, enableAO, aoSamples, dofSamples]);
+  }, [gl, scene, camera, size.width, size.height, enableAO, aoSamples, dofSamples, ssaa]);
 
   useEffect(() => {
     return () => {
       pipeline.dof.dispose();
+      pipeline.bloom.dispose();
+      pipeline.vig.dispose();
+      pipeline.out.dispose();
+      pipeline.grainPass.dispose();
       pipeline.composer.dispose();
     };
   }, [pipeline]);
 
-  // Deterministic per-frame optical updates
+  // Deterministic per-frame optical updates (including live aoRadius / aoScale sync!)
   pipeline.dof.focus = focus;
   pipeline.dof.aper = aperture;
   pipeline.dof.maxCoc = enableDof ? maxCoc : 0;
   pipeline.dof.aoAmt = enableAO ? (aoAmt ?? base.aoAmt) : 0;
+  pipeline.dof.aoDebug = aoDebug;
+  pipeline.dof.syncAoParams(aoRadius, aoScale);
 
   pipeline.bloom.strength = bloomStrength ?? base.bloomStrength;
   pipeline.bloom.threshold = bloomThreshold ?? base.bloomThreshold;
@@ -1167,11 +1239,15 @@ export const LemoPostFX3D: React.FC<LemoPostFX3DProps> = ({
 
   const vu = pipeline.vig.uniforms;
   vu.amt.value = vignette ?? base.vignette;
+  vu.fade.value = fade;
   vu.warm.value = warm ?? base.warm;
   vu.contrast.value = contrast ?? base.contrast;
   vu.sat.value = sat ?? base.sat;
-  vu.grain.value = grain ?? base.grain;
-  vu.frame.value = frame;
+  vu.aspect.value = size.width / Math.max(1, size.height);
+
+  const gu = pipeline.grainPass.uniforms;
+  gu.grain.value = grain ?? base.grain;
+  gu.frame.value = frame;
 
   useFrame(() => {
     pipeline.composer.render();
