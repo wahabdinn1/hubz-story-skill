@@ -76,9 +76,21 @@ Review every published Season 2 episode at **48 hours** and **7 days** (via `loc
 ### Phase 6 Review Metrics & Action Triggers (`48h` & `7d`)
 Log YouTube Studio findings in `projects/longform/<ep-slug>/publishing/post_publish_review.md`: `impressions`, `CTR (%)`, `Test & Compare Watch Time Share (%)`, `30s retention (%)`, `Average View Duration (AVD)`, `APV (%)`, and `comments`.
 
+When diagnosing retention drops from a YouTube Studio Audience Retention CSV export, run:
+```powershell
+python .agents/skills/hubz-story-skill/scripts/yt_retention_audit.py retention.csv --duration <seconds> --transcript out/subtitles_id.srt
+```
+This pinpoints `HOOK LEAK` (first 30s), `CLIFFS` (exact spoken lines from `.srt` where viewers left), and `SLIDE` (mid-video pacing bleed).
+
 | Observation (`48h` / `7d`) | Diagnosis | Mandatory Next-Episode Fix |
 |---|---|---|
 | `CTR < 4%` on `>=500` impressions | **PACKAGING / THUMBNAIL WEAK** | Swap to the Test & Compare winner or test a brighter Bet from another Hubz Signature archetype; tighten title contrast before changing script length. |
 | `30s retention < 60%` | **COLD-OPEN FRICTION** | Shorten the cold-open turn to `15-25s` and match frame 0 directly to the thumbnail promise so viewers get instant confirmation. |
 | Sharp mid-video drop (min `4-10`) | **PACING / VISUAL FATIGUE** | Audit static holds (`>8-10s`), add literal action cutaways, and bring the `Wanita:` skeptical objection + `ProofClipCard` earlier. |
-| `AVD >= 6 min` (`APV >= 40%`) with low comments | **LOW DEBATE FRICTION** | Sharpen the 2-Stage Comment Magnet and Pinned Comment into a clear personal choice or experience prompt. |
+| `AVD >= 6 min` (`APV >= 38%`) with `0` or low comments | **LATE / POLITE CTA GAP** | Add a sharp **Mid-Video Comment Trigger at min `2:30-4:30`** (while `45-55%` of viewers remain) plus replace polite survey CTAs with high-friction personal confession/debate prompts mirrored in Pinned Comment. |
+| `0%` Browse traffic + Suggested beside unrelated genres | **PACKAGING / AUDIENCE MISMATCH** | Verify thumbnail topical relevance at `160x90 px`, launch 3-Bet Test & Compare immediately, align first 2 description lines to top YouTube Search query, and stop mixing unrelated long-form niches on consecutive uploads. |
+
+### Empirical Long-Form Baseline Log (Hubz Story Channel, `2026-12-09`)
+- **`LF-01` (`icPxFjFbxSY`, Stop Minum Manis, `12:10`):** `808` views, `6.4k` impr, **`2.8%` CTR**, `69.9%` 0:30 retention, **`38.9%` APV (`4:44`)**, **`80.9%` Browse features**, `6` likes (`100%`), `0` organic comments. Takeaway: content & frame-0 warteg match work (`Browse 80.9%`), but dark split `HARI 1`/`HARI 365` thumbnail capped CTR at `2.8%` and final-10s CTA missed `~78%` of viewers.
+- **`LF-02` (`LJ_yOW3yeT0`, Jalan Kaki 30 Menit, `12:46`):** `29` views, `928` impr, **`1.7%` CTR** (initial `0.8%` on off-topic `OJOL PENSIUN?!`), **`19%` APV (`2:32`)**, `0%` Browse (`55.2%` Suggested beside horror videos, `20.7%` Search led `75%` by `"manfaat jalan kaki 30 menit setiap hari"`), `0` likes, `0` organic comments. Takeaway: off-topic launch thumbnail poisoned initial audience seeding, and 45s ojol cold-open before naming walking caused severe 0-30s Hook Leak.
+- **`Kompilasi 20 Kisah Nabi` (`yCB-1yiRLwQ`, `29:54`):** `190` views, `3.3k` impr, **`2.1%` CTR**, `67.0%` 0:30 retention, `8:03` AVD (`26%` APV), `3` likes (`100%`), `0` organic comments. Takeaway: strong narration hold (`8:03` AVD), but unreadable small feed text capped CTR at `2.1%` and mixed religious/health niches split channel signals.
