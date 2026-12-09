@@ -10,6 +10,7 @@ Usage:
 """
 
 import argparse
+import json
 import re
 import subprocess
 import sys
@@ -123,10 +124,66 @@ def lint_metadata(md_path: Path) -> bool:
     )
 
 
+def lint_kit_json(kit_path: Path) -> bool:
+    """Validate Hubz Publisher `publishing/kit.json` contract for long-form & shorts kits."""
+    raw = kit_path.read_text(encoding="utf-8")
+    data = json.loads(raw)
+    errors: list[str] = []
+
+    em_count = len(re.findall(r"[\u2014\u2013]", raw))
+    if em_count > 0:
+        errors.append(f"em_or_en_dash={em_count}")
+
+    pinned = str(data.get("pinnedComment") or "")
+    if pinned.lstrip().startswith(">"):
+        errors.append("pinnedComment_has_leading_blockquote_gt")
+
+    # YouTube Data API v3 total tag budget guard (matches local-social-publisher sanitizeYouTubeTags)
+    raw_tags = data.get("youtubeTags") or []
+    tags = [str(t).strip() for t in raw_tags if str(t).strip()]
+    tag_budget = sum(len(t) for t in tags) + 2 * max(0, len(tags) - 1)
+    if tag_budget > 480:
+        errors.append(f"youtubeTags_budget={tag_budget}>480")
+
+    # Multi-Bet thumbnailVariants check (required whenever Bet B/C files exist in publishing/)
+    pub_dir = kit_path.parent
+    has_multi_bet_files = any(
+        (pub_dir / name).is_file()
+        for name in ("thumbnail-bet-b.png", "bet_b.png", "thumbnail-bet-c.png", "bet_c.png")
+    )
+    tvs = data.get("thumbnailVariants")
+    if has_multi_bet_files and (not isinstance(tvs, list) or len(tvs) < 2):
+        errors.append("missing_thumbnailVariants_for_multi_bet_project")
+    elif isinstance(tvs, list) and len(tvs) > 0:
+        title_count = len(data.get("titleVariants") or [])
+        for idx, item in enumerate(tvs):
+            if not isinstance(item, dict):
+                errors.append(f"thumbnailVariants[{idx}]_not_object")
+                continue
+            fname = str(item.get("file") or item.get("filename") or "").strip()
+            for req_key in ("id", "label", "hook"):
+                if not str(item.get(req_key) or "").strip():
+                    errors.append(f"thumbnailVariants[{idx}]_missing_{req_key}")
+            if not fname:
+                errors.append(f"thumbnailVariants[{idx}]_missing_file")
+            elif not (pub_dir / fname).is_file():
+                errors.append(f"thumbnailVariants[{idx}]_file_not_found:{fname}")
+            tidx = item.get("titleIndex")
+            if not isinstance(tidx, int) or tidx < 0 or (title_count > 0 and tidx >= title_count):
+                errors.append(f"thumbnailVariants[{idx}]_invalid_titleIndex:{tidx}")
+
+    print(
+        f"KIT_LINT file={kit_path.name} tags={len(tags)} tag_budget={tag_budget}/480 "
+        f"thumbnail_variants={len(tvs) if isinstance(tvs, list) else 0} errors={errors}"
+    )
+    return len(errors) == 0
+
+
 def main():
     ap = argparse.ArgumentParser(description="Hubz Story v6.2 pixel anomaly scanner & metadata linter")
     ap.add_argument("--video", help="Path to rendered final MP4")
     ap.add_argument("--metadata", help="Path to publishing/metadata.md")
+    ap.add_argument("--kit", help="Path to publishing/kit.json (checks youtubeTags<=480 & thumbnailVariants)")
     ap.add_argument(
         "--ignore-sec",
         default="",
@@ -134,8 +191,8 @@ def main():
     )
     args = ap.parse_args()
 
-    if not args.video and not args.metadata:
-        ap.error("Provide --video and/or --metadata")
+    if not args.video and not args.metadata and not args.kit:
+        ap.error("Provide --video, --metadata, and/or --kit")
 
     ignore_secs = {int(s.strip()) for s in args.ignore_sec.split(",") if s.strip()}
 
@@ -144,6 +201,8 @@ def main():
         ok = scan_video(Path(args.video), ignore_secs=ignore_secs) and ok
     if args.metadata:
         ok = lint_metadata(Path(args.metadata)) and ok
+    if args.kit:
+        ok = lint_kit_json(Path(args.kit)) and ok
 
     if not ok:
         print("QC_CHECK_FAILED")
