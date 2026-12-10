@@ -33,7 +33,7 @@ export type HubzCharPreset =
   | "hoodie";
 
 export type HubzCharHat = "none" | "safari" | "hardhat" | "cap";
-export type HubzCharExpr = "calm" | "smug" | "laugh" | "shock" | "angry" | "nod" | "awe" | "proud";
+export type HubzCharExpr = "calm" | "sad" | "smug" | "laugh" | "shock" | "angry" | "nod" | "awe" | "proud";
 export type HubzCharAction =
   | "idle"
   | "shake-head"
@@ -48,7 +48,10 @@ export type HubzCharAction =
   | "walk"
   | "wave"
   | "shrug"
-  | "facepalm";
+  | "facepalm"
+  | "pat-shoulder"
+  | "touch-stone"
+  | "pull-stone";
 
 export type HubzCharGag = "none" | "exclaim" | "question" | "sweat" | "sparkle";
 
@@ -57,6 +60,7 @@ export interface HubzCharacter3DProps {
   /** Optional custom overrides on top of `preset`. */
   hat?: HubzCharHat;
   mustache?: boolean;
+  holdCakeBox?: boolean;
   hairColor?: string;
   torsoPrimary?: string;
   torsoAccent?: string;
@@ -249,6 +253,9 @@ function makeFaceTexture(
     if (expr === "angry") {
       g.moveTo(ex - side * 17, eyeY - 22);
       g.lineTo(ex + side * 15, eyeY - 32);
+    } else if (expr === "sad") {
+      g.moveTo(ex - side * 15, eyeY - 30);
+      g.lineTo(ex + side * 16, eyeY - 21);
     } else if (expr === "shock" || expr === "awe") {
       g.moveTo(ex - 15, eyeY - 34);
       g.quadraticCurveTo(ex, eyeY - 42, ex + 15, eyeY - 34);
@@ -331,6 +338,10 @@ function makeFaceTexture(
   } else if (expr === "angry") {
     g.beginPath();
     g.arc(cx, my + 11, 14, 1.15 * Math.PI, 1.85 * Math.PI);
+    g.stroke();
+  } else if (expr === "sad") {
+    g.beginPath();
+    g.arc(cx, my + 13, 13, 1.22 * Math.PI, 1.78 * Math.PI);
     g.stroke();
   } else {
     g.beginPath();
@@ -570,6 +581,7 @@ export const HubzCharacter3D: React.FC<HubzCharacter3DProps> = ({
   preset = "creator",
   hat,
   mustache,
+  holdCakeBox = false,
   hairColor,
   torsoPrimary,
   torsoAccent,
@@ -659,11 +671,16 @@ export const HubzCharacter3D: React.FC<HubzCharacter3DProps> = ({
   const squashY = 1 + (isWalking ? Math.cos(walkPh * 2) * 0.025 : breath * 0.7) - knockSquash * 0.045;
   const squashXZ = 1 / Math.sqrt(squashY);
 
-  const hipSway = (isWalking ? 0.058 * Math.sin(walkPh) : idleSway) + sweepWeight * 0.065 + (tiltDeg * Math.PI) / 180;
+  const isPulling = action === "pull-stone";
+  const pullEffort = isPulling ? 0.5 + 0.5 * Math.sin(dt * 8.5) : 0;
+  const pullShake = isPulling ? Math.sin(sec * 36.0) * 0.018 * (0.4 + 0.6 * pullEffort) : 0;
+
+  const hipSway = (isWalking ? 0.058 * Math.sin(walkPh) : idleSway) + sweepWeight * 0.065 + pullShake + (tiltDeg * Math.PI) / 180;
   const hipPitch =
     (action === "knock-stone" ? 0.10 - knockRaise * 0.05 : 0) +
     (action === "sweep" ? 0.14 + Math.abs(sweepCycle) * 0.04 : 0) +
-    (expr === "shock" ? -0.09 * easeOutCubic(dt / 0.25) : 0) +
+    (isPulling ? -0.14 - pullEffort * 0.12 : 0) +
+    (expr === "shock" && !isPulling ? -0.09 * easeOutCubic(dt / 0.25) : 0) +
     effEnergy * 0.038;
   const torsoYaw =
     (isWalking ? -0.09 * Math.sin(walkPh) : 0) +
@@ -750,6 +767,33 @@ export const HubzCharacter3D: React.FC<HubzCharacter3DProps> = ({
     const fp = easeOutCubic(dt / 0.28);
     rCtrl = lerp3(rCtrl, [0.40, 0.12, 0.24], fp);
     rEnd = lerp3(rEnd, [0.06, 0.44, 0.34], fp);
+  } else if (action === "pat-shoulder") {
+    // Reaches LEFT arm warmly across to pat companion's shoulder (2 gentle taps!), RIGHT arm gestures toward stone seam
+    const reach = easeOutCubic(dt / 0.35);
+    const tap = dt > 0.35 ? Math.pow(Math.abs(Math.sin((dt - 0.35) * 4.8)), 1.4) * 0.085 : 0;
+    lCtrl = lerp3(lCtrl, [-0.46, 0.22 + tap * 0.5, 0.14], reach);
+    lEnd = lerp3(lEnd, [-0.62, 0.13 + tap, 0.16], reach);
+    const pt = easeOutCubic(clamp((dt - 0.75) / 0.45));
+    rCtrl = lerp3(rCtrl, [0.42, 0.10, -0.06], pt);
+    rEnd = lerp3(rEnd, [0.46, 0.22, -0.26], pt);
+  } else if (action === "pull-stone") {
+    // Both arms reach forward to grip left & right dovetail stone blocks and pull outward with full-body strain!
+    const grip = easeOutCubic(dt / 0.28);
+    const tug = Math.sin(dt * 8.5) * 0.055;
+    const tremble = Math.sin(sec * 36.0) * 0.014;
+    lCtrl = lerp3(lCtrl, [-0.46 - tug * 0.5, -0.06 + tremble, 0.26], grip);
+    lEnd = lerp3(lEnd, [-0.27 - tug, -0.22 + tremble, 0.56], grip);
+    rCtrl = lerp3(rCtrl, [0.46 + tug * 0.5, -0.06 - tremble, 0.26], grip);
+    rEnd = lerp3(rEnd, [0.27 + tug, -0.22 - tremble, 0.56], grip);
+  } else if (action === "touch-stone") {
+    // First tucks yellow tape measure into right pocket (dt 0..1.4s), then reaches left hand gently onto Borobudur stone pillar!
+    const tuck = easeOutCubic(clamp((dt - 0.25) / 1.05));
+    rCtrl = lerp3([0.40, 0.04, 0.20], [0.34, -0.14, 0.10], tuck);
+    rEnd = lerp3([0.20, 0.02, 0.36], [0.24, -0.28, 0.10], tuck);
+    const reachStone = easeOutCubic(clamp((dt - 0.65) / 0.75));
+    const rub = dt > 1.4 ? Math.sin((dt - 1.4) * 2.4) * 0.035 : 0;
+    lCtrl = lerp3(lCtrl, [-0.46, 0.12 + rub * 0.4, 0.14], reachStone);
+    lEnd = lerp3(lEnd, [-0.58, 0.16 + rub, 0.22], reachStone);
   } else if (isWalking) {
     const swL = Math.sin(walkPh);
     const swR = -swL;
@@ -821,6 +865,24 @@ export const HubzCharacter3D: React.FC<HubzCharacter3DProps> = ({
           <CurvedStickLimb start={lSh} ctrl={lCtrl} end={lEnd} radius={0.031} endCapRadius={0.052} />
           <CurvedStickLimb start={rSh} ctrl={rCtrl} end={rEnd} radius={0.031} endCapRadius={0.052} />
 
+          {action === "touch-stone" && dt < 1.35 && (
+            /* Contractor yellow-and-black tape measure smoothly tucked into Aji's pocket! */
+            <group position={[rEnd[0], rEnd[1], rEnd[2] + 0.04]} scale={[1 - easeOutCubic(clamp((dt - 0.85) / 0.45)), 1 - easeOutCubic(clamp((dt - 0.85) / 0.45)), 1]}>
+              <mesh castShadow>
+                <boxGeometry args={[0.14, 0.14, 0.08]} />
+                <meshStandardMaterial color="#FACC15" roughness={0.35} />
+              </mesh>
+              <mesh position={[0, 0, 0.042]}>
+                <boxGeometry args={[0.09, 0.09, 0.015]} />
+                <meshStandardMaterial color="#18181B" roughness={0.6} />
+              </mesh>
+              <mesh position={[-0.08, -0.04, 0]}>
+                <boxGeometry args={[0.06, 0.02, 0.04]} />
+                <meshStandardMaterial color="#E5E7EB" metalness={0.7} roughness={0.25} />
+              </mesh>
+            </group>
+          )}
+
           {action === "sweep" && (
             <group position={[rEnd[0] - 0.05, rEnd[1], rEnd[2]]} rotation={[0.28, 0, sweepCycle * 0.25 - 0.14]}>
               <mesh position={[0, -0.05, 0]} castShadow>
@@ -830,6 +892,28 @@ export const HubzCharacter3D: React.FC<HubzCharacter3DProps> = ({
               <mesh position={[0, -0.78, 0]} castShadow>
                 <coneGeometry args={[0.16, 0.34, 10]} />
                 <meshStandardMaterial color="#C49E5A" roughness={0.92} />
+              </mesh>
+            </group>
+          )}
+
+          {holdCakeBox && (
+            /* White NASA JPL Celebration Cake Box with Gold Ribbon held cleanly in Sari's hands */
+            <group position={[0, -0.06, 0.46]} rotation={[0.06, 0, 0]}>
+              <mesh castShadow>
+                <boxGeometry args={[0.42, 0.24, 0.36]} />
+                <meshStandardMaterial color="#FAF6EC" roughness={0.62} />
+              </mesh>
+              <mesh position={[0, 0.005, 0]}>
+                <boxGeometry args={[0.43, 0.25, 0.055]} />
+                <meshStandardMaterial color="#E6B23C" roughness={0.4} metalness={0.25} />
+              </mesh>
+              <mesh position={[0, 0.005, 0]}>
+                <boxGeometry args={[0.055, 0.25, 0.37]} />
+                <meshStandardMaterial color="#E6B23C" roughness={0.4} metalness={0.25} />
+              </mesh>
+              <mesh position={[0, 0.145, 0]}>
+                <sphereGeometry args={[0.045, 12, 10]} />
+                <meshStandardMaterial color="#FFD426" roughness={0.35} />
               </mesh>
             </group>
           )}
