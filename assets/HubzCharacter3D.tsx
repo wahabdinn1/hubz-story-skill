@@ -768,11 +768,11 @@ export const HubzCharacter3D: React.FC<HubzCharacter3DProps> = ({
     rCtrl = lerp3(rCtrl, [0.40, 0.12, 0.24], fp);
     rEnd = lerp3(rEnd, [0.06, 0.44, 0.34], fp);
   } else if (action === "pat-shoulder") {
-    // Reaches LEFT arm warmly across to pat companion's shoulder (2 gentle taps!), RIGHT arm gestures toward stone seam
+    // Reaches LEFT arm cleanly UP & OVER onto companion's upper shoulder (zero torso clipping!), RIGHT arm gestures gently toward stone seam
     const reach = easeOutCubic(dt / 0.35);
-    const tap = dt > 0.35 ? Math.pow(Math.abs(Math.sin((dt - 0.35) * 4.8)), 1.4) * 0.085 : 0;
-    lCtrl = lerp3(lCtrl, [-0.46, 0.22 + tap * 0.5, 0.14], reach);
-    lEnd = lerp3(lEnd, [-0.62, 0.13 + tap, 0.16], reach);
+    const tap = dt > 0.35 ? Math.pow(Math.abs(Math.sin((dt - 0.35) * 4.8)), 1.4) * 0.065 : 0;
+    lCtrl = lerp3(lCtrl, [-0.52, 0.30 + tap * 0.5, 0.14], reach);
+    lEnd = lerp3(lEnd, [-0.74, 0.24 + tap, 0.12], reach);
     const pt = easeOutCubic(clamp((dt - 0.75) / 0.45));
     rCtrl = lerp3(rCtrl, [0.42, 0.10, -0.06], pt);
     rEnd = lerp3(rEnd, [0.46, 0.22, -0.26], pt);
