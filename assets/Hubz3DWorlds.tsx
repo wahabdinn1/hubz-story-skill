@@ -1082,14 +1082,21 @@ class LemoDofAOScenePass extends Pass {
         }
       }
 
-      // Pass 3: Composite transparent sprites/mist/Points/Lines onto rt with exact 3D depth testing
+      // Pass 3: Composite transparent sprites/mist/Points/Lines onto rt with exact 3D depth testing.
+      // Temporarily null scene.background so WebGLRenderer does NOT wipe Pass 1 opaque color with background!
       if (hasTransparent && !this.aoDebug) {
         this.camera.layers.set(LAYER_TRANSPARENT_PASS);
         const prevAutoClear = renderer.autoClear;
+        const prevBackground = this.scene.background;
         renderer.autoClear = false;
+        this.scene.background = null;
         renderer.setRenderTarget(this.rt);
-        renderer.render(this.scene, this.camera);
-        renderer.autoClear = prevAutoClear;
+        try {
+          renderer.render(this.scene, this.camera);
+        } finally {
+          this.scene.background = prevBackground;
+          renderer.autoClear = prevAutoClear;
+        }
       }
     } finally {
       this.camera.layers.mask = prevCamMask;

@@ -1,0 +1,911 @@
+/**
+ * Hubz Story (`v1.5.0`) — Fluid Pure-Black Bezier 3D Stickman Character System (`HubzCharacter3D.tsx`)
+ *
+ * Reusable Full-3D character rig proven in `S2-09 Gunung Padang V7`:
+ * - Pure sleek black stickman limbs rendered as continuous 3D Quadratic Bezier tubes
+ *   (`shoulder -> elbow -> wrist`, `hip -> knee -> ankle`) — never stiff straight rods,
+ *   never blocky colored jacket sleeves or clunky shoes
+ * - Choreographed action envelopes driven by `dt = sec - shotStart` (anticipation -> strike
+ *   -> follow-through -> settle) instead of robotic nonstop sine loops
+ * - Hip-pivot upper-body rig (`around_hip` sway + torso yaw twist + subtle squash & stretch)
+ * - Phase-shifted secondary head motion (`+1.0 rad` overlapping action) + `reaction_nod` punctuation
+ * - Warm-cream `#FAF4E7` head with inverted-hull toon outline (`SphereGeometry` `rotY = -Math.PI/2`)
+ *   and dead-center costumed bean torso (`CapsuleGeometry` `rotY = Math.PI`)
+ * - 30fps audio-driven + Indonesian vowel-shaped lip-sync (`scripts/extract_lipsync.py` -> `lip_sync.json`)
+ *   gated strictly by direct-dialogue `talkRanges` so mouths never flap during narrator lines
+ */
+
+import React, { useEffect, useMemo } from "react";
+import * as THREE from "three";
+
+export type HubzCharPreset =
+  | "ranger"
+  | "creator"
+  | "surveyor"
+  | "batik"
+  | "coral"
+  | "teal"
+  | "lab"
+  | "hoodie";
+
+export type HubzCharHat = "none" | "safari" | "hardhat" | "cap";
+export type HubzCharExpr = "calm" | "smug" | "laugh" | "shock" | "angry" | "nod" | "awe" | "proud";
+export type HubzCharAction =
+  | "idle"
+  | "shake-head"
+  | "knock-stone"
+  | "sweep"
+  | "fly-drone"
+  | "film-camera"
+  | "clap"
+  | "hold-phone"
+  | "point-map"
+  | "sit-calm"
+  | "walk"
+  | "wave"
+  | "shrug"
+  | "facepalm";
+
+export type HubzCharGag = "none" | "exclaim" | "question" | "sweat" | "sparkle";
+
+export interface HubzCharacter3DProps {
+  preset?: HubzCharPreset;
+  /** Optional custom overrides on top of `preset`. */
+  hat?: HubzCharHat;
+  mustache?: boolean;
+  hairColor?: string;
+  torsoPrimary?: string;
+  torsoAccent?: string;
+  position?: [number, number, number];
+  rotationY?: number;
+  scale?: number;
+  sec: number;
+  /** Start timestamp (seconds) of the current shot so actions play anticipation -> strike -> settle cleanly. */
+  shotStart?: number;
+  expr?: HubzCharExpr;
+  action?: HubzCharAction;
+  /** True ONLY during this character's direct-dialogue `talkRanges` (false during narrator lines). */
+  talking?: boolean;
+  /** Frame-exact audio-driven mouth openness from `lip_sync.json` (0=closed, 1=slight, 2=medium, 3=wide). */
+  lipOpen?: number;
+  /** Indonesian vowel shape from `lip_sync.json` (0=closed, 1=wide A/E, 2=round O/U, 3=narrow I). */
+  lipShape?: number;
+  /** Smoothed syllable speech energy (0..1) syncing head micro-nod & talking hand arcs to voice peaks. */
+  voiceEnergy?: number;
+  nodAt?: number[];
+  tiltDeg?: number;
+  gag?: HubzCharGag;
+  seed?: number;
+}
+
+const OUTLINE_COLOR = "#14141A";
+const LIMB_COLOR = "#14141A";
+const CREAM_SKIN = "#FAF4E7";
+
+const clamp = (v: number, lo = 0, hi = 1) => Math.max(lo, Math.min(hi, v));
+const smoothstep = (t: number) => {
+  const x = clamp(t);
+  return x * x * (3 - 2 * x);
+};
+const easeOutCubic = (t: number) => 1 - Math.pow(1 - clamp(t), 3);
+const easeInOutCubic = (t: number) => {
+  const x = clamp(t);
+  return x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
+};
+const lerp = (a: number, b: number, t: number) => a + (b - a) * clamp(t);
+const lerp3 = (a: [number, number, number], b: [number, number, number], t: number): [number, number, number] => [
+  lerp(a[0], b[0], t),
+  lerp(a[1], b[1], t),
+  lerp(a[2], b[2], t),
+];
+
+/** Crisp `reaction_nod` accent (0.10s attack, 0.24s smooth settle). */
+function reactionNodRad(sec: number, triggers: number[] | undefined, angleDeg = 12): number {
+  if (!triggers || !triggers.length) return 0;
+  let total = 0;
+  for (const t0 of triggers) {
+    const dt = sec - t0;
+    if (dt < 0 || dt > 0.36) continue;
+    const u = dt <= 0.10 ? smoothstep(dt / 0.10) : 1 - smoothstep((dt - 0.10) / 0.24);
+    total += ((angleDeg * Math.PI) / 180) * u;
+  }
+  return total;
+}
+
+/** Smooth continuous 3D black stickman limb rendered along a Quadratic Bezier curve (`start -> ctrl -> end`). */
+export const CurvedStickLimb: React.FC<{
+  start: [number, number, number];
+  ctrl: [number, number, number];
+  end: [number, number, number];
+  radius?: number;
+  endCapRadius?: number;
+}> = ({ start, ctrl, end, radius = 0.032, endCapRadius = 0.052 }) => {
+  const geo = useMemo(() => {
+    const curve = new THREE.QuadraticBezierCurve3(
+      new THREE.Vector3(start[0], start[1], start[2]),
+      new THREE.Vector3(ctrl[0], ctrl[1], ctrl[2]),
+      new THREE.Vector3(end[0], end[1], end[2])
+    );
+    return new THREE.TubeGeometry(curve, 12, radius, 10, false);
+  }, [start[0], start[1], start[2], ctrl[0], ctrl[1], ctrl[2], end[0], end[1], end[2], radius]);
+
+  useEffect(() => () => geo.dispose(), [geo]);
+
+  return (
+    <group>
+      <mesh geometry={geo} castShadow>
+        <meshStandardMaterial color={LIMB_COLOR} roughness={0.72} />
+      </mesh>
+      <mesh position={start}>
+        <sphereGeometry args={[radius * 1.05, 10, 8]} />
+        <meshStandardMaterial color={LIMB_COLOR} roughness={0.72} />
+      </mesh>
+      <mesh position={end} castShadow>
+        <sphereGeometry args={[endCapRadius, 12, 10]} />
+        <meshStandardMaterial color={LIMB_COLOR} roughness={0.68} />
+      </mesh>
+    </group>
+  );
+};
+
+/** Procedural 512x256 warm-cream facial expression texture mapped cleanly to +Z front of the head sphere. */
+function makeFaceTexture(
+  expr: HubzCharExpr,
+  hairColor: string,
+  mustache: boolean,
+  blinkAmt: number,
+  lipOpen: number,
+  lipShape: number
+): THREE.CanvasTexture {
+  const w = 512;
+  const h = 256;
+  const canvas = document.createElement("canvas");
+  canvas.width = w;
+  canvas.height = h;
+  const g = canvas.getContext("2d")!;
+
+  g.fillStyle = CREAM_SKIN;
+  g.fillRect(0, 0, w, h);
+
+  g.fillStyle = hairColor;
+  g.fillRect(0, 0, w, 68);
+  g.beginPath();
+  g.moveTo(145, 66);
+  g.quadraticCurveTo(208, 94, 256, 72);
+  g.quadraticCurveTo(304, 94, 367, 66);
+  g.lineTo(367, 46);
+  g.lineTo(145, 46);
+  g.closePath();
+  g.fill();
+
+  const cx = 256;
+  const eyeY = 126;
+  const eyeSep = 31;
+
+  if (expr === "angry" || expr === "laugh" || expr === "smug" || expr === "proud") {
+    g.fillStyle = expr === "angry" ? "rgba(232, 78, 64, 0.42)" : "rgba(244, 146, 132, 0.30)";
+    g.beginPath();
+    g.ellipse(cx - 49, eyeY + 26, 19, 10, 0, 0, Math.PI * 2);
+    g.ellipse(cx + 49, eyeY + 26, 19, 10, 0, 0, Math.PI * 2);
+    g.fill();
+  }
+
+  g.strokeStyle = OUTLINE_COLOR;
+  g.fillStyle = OUTLINE_COLOR;
+  g.lineCap = "round";
+
+  for (const side of [-1, 1]) {
+    const ex = cx + side * eyeSep;
+    if (blinkAmt > 0.65 || expr === "laugh") {
+      g.lineWidth = 7.2;
+      g.beginPath();
+      if (expr === "laugh") {
+        g.arc(ex, eyeY + 6, 14, Math.PI * 1.12, Math.PI * 1.88);
+      } else {
+        g.moveTo(ex - 13, eyeY);
+        g.lineTo(ex + 13, eyeY);
+      }
+      g.stroke();
+    } else if (expr === "shock" || expr === "awe") {
+      g.fillStyle = "#FFFFFF";
+      g.lineWidth = 6.0;
+      g.beginPath();
+      g.ellipse(ex, eyeY, 16, 20 * (1 - blinkAmt * 0.7), 0, 0, Math.PI * 2);
+      g.fill();
+      g.stroke();
+      g.fillStyle = OUTLINE_COLOR;
+      g.beginPath();
+      g.arc(ex, eyeY, 5.4, 0, Math.PI * 2);
+      g.fill();
+    } else if (expr === "smug") {
+      g.lineWidth = 6.0;
+      g.beginPath();
+      g.moveTo(ex - 15, eyeY - 4);
+      g.lineTo(ex + 15, eyeY - 4);
+      g.stroke();
+      g.beginPath();
+      g.arc(ex + side * 2, eyeY + 2, 8.0, 0, Math.PI);
+      g.fill();
+    } else {
+      g.beginPath();
+      g.ellipse(ex, eyeY + 1, 9.5, Math.max(2.5, 12.0 * (1 - blinkAmt * 0.8)), 0, 0, Math.PI * 2);
+      g.fill();
+      if (blinkAmt < 0.3) {
+        g.fillStyle = "#FFFFFF";
+        g.beginPath();
+        g.arc(ex - 3, eyeY - 3.5, 3.0, 0, Math.PI * 2);
+        g.fill();
+        g.fillStyle = OUTLINE_COLOR;
+      }
+    }
+
+    g.strokeStyle = OUTLINE_COLOR;
+    g.lineWidth = 8.2;
+    g.beginPath();
+    if (expr === "angry") {
+      g.moveTo(ex - side * 17, eyeY - 22);
+      g.lineTo(ex + side * 15, eyeY - 32);
+    } else if (expr === "shock" || expr === "awe") {
+      g.moveTo(ex - 15, eyeY - 34);
+      g.quadraticCurveTo(ex, eyeY - 42, ex + 15, eyeY - 34);
+    } else if (expr === "smug") {
+      g.moveTo(ex - 16, eyeY - 20 + (side === 1 ? -7 : 2));
+      g.lineTo(ex + 16, eyeY - 22 + (side === 1 ? -2 : 0));
+    } else if (expr === "proud") {
+      g.moveTo(ex - 15, eyeY - 25);
+      g.quadraticCurveTo(ex, eyeY - 30, ex + 15, eyeY - 25);
+    } else {
+      g.moveTo(ex - 16, eyeY - 23);
+      g.lineTo(ex + 16, eyeY - 23);
+    }
+    g.stroke();
+  }
+
+  if (mustache) {
+    g.fillStyle = "#2E2B30";
+    g.beginPath();
+    g.ellipse(cx - 11, eyeY + 35, 14, 5.2, -0.14, 0, Math.PI * 2);
+    g.ellipse(cx + 11, eyeY + 35, 14, 5.2, 0.14, 0, Math.PI * 2);
+    g.fill();
+  }
+
+  const my = eyeY + (mustache ? 50 : 44);
+  g.strokeStyle = OUTLINE_COLOR;
+  g.fillStyle = OUTLINE_COLOR;
+  g.lineWidth = 6.0;
+  if (lipOpen > 0 && expr !== "shock") {
+    const amp = lipOpen / 3.0;
+    if (lipShape === 2) {
+      const rx = 7.5 + amp * 4.5;
+      const ry = 7.0 + amp * 9.5;
+      g.beginPath();
+      g.ellipse(cx, my + 2, rx, ry, 0, 0, Math.PI * 2);
+      g.fill();
+      g.fillStyle = "#D85F5F";
+      g.beginPath();
+      g.ellipse(cx, my + 5, rx * 0.55, ry * 0.45, 0, 0, Math.PI * 2);
+      g.fill();
+    } else if (lipShape === 3) {
+      const rx = 14.5 + amp * 5.0;
+      const ry = 4.2 + amp * 4.8;
+      g.beginPath();
+      g.ellipse(cx, my, rx, ry, 0, 0, Math.PI * 2);
+      g.fill();
+      g.fillStyle = "#FFFFFF";
+      g.fillRect(cx - rx * 0.62, my - ry * 0.72, rx * 1.24, Math.max(3, ry * 0.55));
+    } else {
+      const rx = 12.0 + amp * 5.5;
+      const ry = 5.0 + amp * 11.5;
+      g.beginPath();
+      g.ellipse(cx, my + 1, rx, ry, 0, 0, Math.PI * 2);
+      g.fill();
+      if (lipOpen >= 2) {
+        g.fillStyle = "#FFFFFF";
+        g.fillRect(cx - rx * 0.55, my - ry + 1.5, rx * 1.1, 4.2);
+      }
+      g.fillStyle = "#DA6262";
+      g.beginPath();
+      g.ellipse(cx, my + ry * 0.45, rx * 0.55, ry * 0.42, 0, 0, Math.PI * 2);
+      g.fill();
+    }
+  } else if (expr === "shock") {
+    g.fillStyle = OUTLINE_COLOR;
+    g.beginPath();
+    g.ellipse(cx, my + 2, 14, 17, 0, 0, Math.PI * 2);
+    g.fill();
+    g.fillStyle = "#FFFFFF";
+    g.fillRect(cx - 8.5, my - 10.5, 17, 5.5);
+  } else if (expr === "laugh" || expr === "proud") {
+    g.beginPath();
+    g.arc(cx, my - 4, 17, 0.14 * Math.PI, 0.86 * Math.PI);
+    g.stroke();
+  } else if (expr === "smug") {
+    g.beginPath();
+    g.moveTo(cx - 12, my + 2);
+    g.quadraticCurveTo(cx + 4, my + 5, cx + 17, my - 7);
+    g.stroke();
+  } else if (expr === "angry") {
+    g.beginPath();
+    g.arc(cx, my + 11, 14, 1.15 * Math.PI, 1.85 * Math.PI);
+    g.stroke();
+  } else {
+    g.beginPath();
+    g.moveTo(cx - 11, my);
+    g.lineTo(cx + 11, my);
+    g.stroke();
+  }
+
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.needsUpdate = true;
+  return tex;
+}
+
+/** Dead-center inked costume texture (`CapsuleGeometry` `rotY = Math.PI` puts x=256 cleanly at +Z front!). */
+function makeTorsoTexture(
+  preset: HubzCharPreset,
+  primaryOverride?: string,
+  accentOverride?: string
+): THREE.CanvasTexture {
+  const s = 512;
+  const c = document.createElement("canvas");
+  c.width = c.height = s;
+  const g = c.getContext("2d")!;
+
+  const ink = (lw = 7) => {
+    g.strokeStyle = OUTLINE_COLOR;
+    g.lineWidth = lw;
+    g.lineCap = "round";
+    g.lineJoin = "round";
+  };
+
+  if (preset === "ranger") {
+    g.fillStyle = primaryOverride ?? "#627653";
+    g.fillRect(0, 0, s, s);
+    g.fillStyle = accentOverride ?? "#C4AB80";
+    g.fillRect(108, 46, 296, 320);
+    ink(7);
+    g.strokeRect(108, 46, 296, 320);
+    g.fillStyle = "#4D5F41";
+    g.beginPath();
+    g.moveTo(212, 46);
+    g.lineTo(256, 128);
+    g.lineTo(300, 46);
+    g.closePath();
+    g.fill();
+    ink(6);
+    g.stroke();
+    g.beginPath();
+    g.moveTo(256, 128);
+    g.lineTo(256, 366);
+    g.stroke();
+    for (const px of [146, 286]) {
+      g.fillStyle = "#AC9267";
+      g.fillRect(px, 232, 80, 74);
+      ink(6);
+      g.strokeRect(px, 232, 80, 74);
+      g.fillStyle = "#B99E72";
+      g.fillRect(px - 4, 226, 88, 24);
+      g.strokeRect(px - 4, 226, 88, 24);
+    }
+    g.fillStyle = "#3B2D22";
+    g.fillRect(0, 354, s, 34);
+    ink(6);
+    g.strokeRect(0, 354, s, 34);
+    g.fillStyle = "#E8BA46";
+    g.fillRect(228, 350, 56, 42);
+    g.strokeRect(228, 350, 56, 42);
+    g.fillStyle = "#252934";
+    g.fillRect(0, 388, s, 124);
+  } else if (preset === "creator" || preset === "hoodie") {
+    const base = primaryOverride ?? (preset === "creator" ? "#2F69C4" : "#3A4E6E");
+    const acc = accentOverride ?? "#FFD426";
+    g.fillStyle = base;
+    g.fillRect(0, 0, s, 376);
+    g.fillStyle = "rgba(0,0,0,0.16)";
+    g.fillRect(s * 0.63, 0, s * 0.37, 376);
+    g.strokeStyle = "#F8F7F2";
+    g.lineWidth = 10;
+    g.beginPath();
+    g.moveTo(228, 96);
+    g.quadraticCurveTo(222, 162, 226, 214);
+    g.moveTo(284, 96);
+    g.quadraticCurveTo(290, 162, 286, 214);
+    g.stroke();
+    g.fillStyle = acc;
+    g.fillRect(221, 210, 10, 16);
+    g.fillRect(281, 210, 10, 16);
+    g.fillStyle = "rgba(0,0,0,0.18)";
+    g.beginPath();
+    g.moveTo(166, 256);
+    g.lineTo(346, 256);
+    g.lineTo(366, 344);
+    g.lineTo(146, 344);
+    g.closePath();
+    g.fill();
+    ink(6);
+    g.stroke();
+    g.fillStyle = "#1D2230";
+    g.fillRect(0, 380, s, 132);
+  } else if (preset === "surveyor") {
+    g.fillStyle = primaryOverride ?? "#F07022";
+    g.fillRect(0, 0, s, 376);
+    for (const ry of [176, 266]) {
+      g.fillStyle = "#EEF3F8";
+      g.fillRect(0, ry, s, 36);
+      ink(5);
+      g.strokeRect(0, ry, s, 36);
+    }
+    g.fillStyle = "#EEF3F8";
+    g.fillRect(172, 62, 28, 114);
+    g.fillRect(312, 62, 28, 114);
+    ink(5);
+    g.strokeRect(172, 62, 28, 114);
+    g.strokeRect(312, 62, 28, 114);
+    g.fillStyle = "#1F2633";
+    g.fillRect(0, 376, s, 136);
+  } else if (preset === "lab") {
+    g.fillStyle = primaryOverride ?? "#F2F4F8";
+    g.fillRect(0, 0, s, 376);
+    g.fillStyle = accentOverride ?? "#1F6E7A";
+    g.beginPath();
+    g.moveTo(214, 48);
+    g.lineTo(256, 150);
+    g.lineTo(298, 48);
+    g.closePath();
+    g.fill();
+    ink(6);
+    g.stroke();
+    g.beginPath();
+    g.moveTo(256, 150);
+    g.lineTo(256, 376);
+    g.stroke();
+    g.fillStyle = "#222A38";
+    g.fillRect(0, 376, s, 136);
+  } else if (preset === "batik") {
+    g.fillStyle = primaryOverride ?? "#8E4A26";
+    g.fillRect(0, 0, s, 376);
+    g.strokeStyle = accentOverride ?? "#ECC683";
+    g.lineWidth = 4.2;
+    for (let y = 24; y < 376; y += 52) {
+      for (let x = 24; x < s; x += 52) {
+        g.beginPath();
+        g.ellipse(x, y - 14, 7.5, 14, 0, 0, Math.PI * 2);
+        g.ellipse(x, y + 14, 7.5, 14, 0, 0, Math.PI * 2);
+        g.ellipse(x - 14, y, 14, 7.5, 0, 0, Math.PI * 2);
+        g.ellipse(x + 14, y, 14, 7.5, 0, 0, Math.PI * 2);
+        g.stroke();
+      }
+    }
+    ink(6);
+    g.beginPath();
+    g.moveTo(256, 62);
+    g.lineTo(256, 376);
+    g.stroke();
+    g.fillStyle = "#1E222D";
+    g.fillRect(0, 376, s, 136);
+  } else {
+    const base = primaryOverride ?? (preset === "coral" ? "#DC5A62" : "#2D8E86");
+    g.fillStyle = base;
+    g.fillRect(0, 0, s, 376);
+    g.fillStyle = "rgba(255,255,255,0.22)";
+    for (let x = 0; x < s; x += 34) g.fillRect(x, 0, 8, 376);
+    g.fillStyle = CREAM_SKIN;
+    g.beginPath();
+    g.ellipse(256, 54, 52, 22, 0, 0, Math.PI * 2);
+    g.fill();
+    ink(6);
+    g.stroke();
+    g.fillStyle = "#1F2430";
+    g.fillRect(0, 376, s, 136);
+  }
+
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.needsUpdate = true;
+  return tex;
+}
+
+function makeGagTexture(gag: Exclude<HubzCharGag, "none">): THREE.CanvasTexture {
+  const s = 128;
+  const c = document.createElement("canvas");
+  c.width = c.height = s;
+  const g = c.getContext("2d")!;
+  g.clearRect(0, 0, s, s);
+  g.lineJoin = "round";
+  g.lineCap = "round";
+
+  if (gag === "exclaim" || gag === "question") {
+    const ch = gag === "exclaim" ? "!" : "?";
+    g.font = "900 92px 'Montserrat', 'Arial Black', sans-serif";
+    g.textAlign = "center";
+    g.textBaseline = "middle";
+    g.lineWidth = 14;
+    g.strokeStyle = OUTLINE_COLOR;
+    g.strokeText(ch, 64, 66);
+    g.fillStyle = gag === "exclaim" ? "#FF4238" : "#FFD426";
+    g.fillText(ch, 64, 66);
+  } else if (gag === "sweat") {
+    g.fillStyle = "#62D4FF";
+    g.strokeStyle = OUTLINE_COLOR;
+    g.lineWidth = 8;
+    g.beginPath();
+    g.moveTo(64, 18);
+    g.quadraticCurveTo(100, 66, 92, 92);
+    g.arc(64, 90, 28, 0, Math.PI);
+    g.quadraticCurveTo(28, 66, 64, 18);
+    g.closePath();
+    g.fill();
+    g.stroke();
+    g.fillStyle = "#FFFFFF";
+    g.beginPath();
+    g.ellipse(54, 78, 6, 12, -0.3, 0, Math.PI * 2);
+    g.fill();
+  } else {
+    g.fillStyle = "#FFD426";
+    g.strokeStyle = OUTLINE_COLOR;
+    g.lineWidth = 7;
+    g.beginPath();
+    g.moveTo(64, 12);
+    g.quadraticCurveTo(68, 58, 114, 64);
+    g.quadraticCurveTo(68, 70, 64, 116);
+    g.quadraticCurveTo(60, 70, 14, 64);
+    g.quadraticCurveTo(60, 58, 64, 12);
+    g.closePath();
+    g.fill();
+    g.stroke();
+  }
+
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.needsUpdate = true;
+  return tex;
+}
+
+export const HubzCharacter3D: React.FC<HubzCharacter3DProps> = ({
+  preset = "creator",
+  hat,
+  mustache,
+  hairColor,
+  torsoPrimary,
+  torsoAccent,
+  position = [0, 0, 0],
+  rotationY = 0,
+  scale = 1,
+  sec,
+  shotStart = 0,
+  expr = "calm",
+  action = "idle",
+  talking = false,
+  lipOpen = 0,
+  lipShape = 0,
+  voiceEnergy = 0,
+  nodAt,
+  tiltDeg = 0,
+  gag = "none",
+  seed = 1,
+}) => {
+  const dt = Math.max(0, sec - shotStart);
+  const effHat: HubzCharHat = hat ?? (preset === "ranger" ? "safari" : preset === "surveyor" ? "hardhat" : "none");
+  const effMustache = mustache ?? preset === "ranger";
+  const effHair = hairColor ?? (preset === "ranger" ? "#3A3940" : "#1D1B22");
+
+  const blinkPhase = (sec + seed * 1.13) % 3.4;
+  const rawBlink = blinkPhase > 3.18 ? Math.sin(((blinkPhase - 3.18) / 0.22) * Math.PI) : 0;
+  const blinkBucket = Math.round(clamp(rawBlink) * 2) / 2;
+
+  const isActivelySpeaking = talking && (lipOpen > 0 || voiceEnergy > 0.08);
+  const effLipOpen = talking ? Math.max(0, Math.min(3, Math.round(lipOpen))) : 0;
+  const effLipShape = talking ? Math.max(0, Math.min(3, Math.round(lipShape))) : 0;
+  const effEnergy = talking ? clamp(voiceEnergy) : 0;
+
+  const faceTex = useMemo(
+    () => makeFaceTexture(expr, effHair, effMustache, blinkBucket, effLipOpen, effLipShape),
+    [expr, effHair, effMustache, blinkBucket, effLipOpen, effLipShape]
+  );
+  useEffect(() => () => faceTex.dispose(), [faceTex]);
+
+  const torsoTex = useMemo(
+    () => makeTorsoTexture(preset, torsoPrimary, torsoAccent),
+    [preset, torsoPrimary, torsoAccent]
+  );
+  useEffect(() => () => torsoTex.dispose(), [torsoTex]);
+
+  const gagTex = useMemo(() => (gag !== "none" ? makeGagTexture(gag) : null), [gag]);
+  useEffect(() => () => gagTex?.dispose(), [gagTex]);
+
+  const walkPh = sec * 1.45 * Math.PI * 2 + seed;
+  const isWalking = action === "walk";
+  const breath = Math.sin(sec * 2.1 + seed) * 0.011;
+  const idleSway = Math.sin(sec * 1.45 + seed) * 0.024 + Math.sin(sec * 0.72 + seed * 2) * 0.014;
+
+  let knockRaise = 0;
+  let knockSquash = 0;
+  if (action === "knock-stone") {
+    if (dt < 0.35) {
+      knockRaise = easeInOutCubic(dt / 0.35);
+    } else if (dt < 0.50) {
+      const u = (dt - 0.35) / 0.15;
+      knockRaise = 1 - u * u;
+      knockSquash = u > 0.75 ? Math.sin(((u - 0.75) / 0.25) * Math.PI) : 0;
+    } else if (dt < 0.72) {
+      knockRaise = 0.72 * easeOutCubic((dt - 0.50) / 0.22);
+    } else if (dt < 0.86) {
+      const u = (dt - 0.72) / 0.14;
+      knockRaise = 0.72 * (1 - u * u);
+      knockSquash = u > 0.75 ? Math.sin(((u - 0.75) / 0.25) * Math.PI) : 0;
+    } else {
+      knockRaise = 0.15 * Math.sin((dt - 0.86) * 2.8) * Math.exp(-(dt - 0.86) * 0.7);
+    }
+  }
+
+  let shakeYaw = 0;
+  if (action === "shake-head") {
+    const cycle = (dt + 0.35) % 2.4;
+    const env = cycle < 1.35 ? Math.sin((cycle / 1.35) * Math.PI) : 0;
+    shakeYaw = Math.sin(cycle * 9.2) * 0.34 * env * env;
+  }
+
+  const sweepCycle = action === "sweep" ? Math.sin(sec * 3.4 + seed) : 0;
+  const sweepWeight = action === "sweep" ? Math.sin(sec * 3.4 + seed - 0.4) : 0;
+
+  const walkBob = isWalking ? Math.abs(Math.sin(walkPh)) * 0.048 : 0.008 * Math.sin(sec * 2.1 + seed);
+  const sitDrop = action === "sit-calm" ? -0.32 : 0;
+  const squashY = 1 + (isWalking ? Math.cos(walkPh * 2) * 0.025 : breath * 0.7) - knockSquash * 0.045;
+  const squashXZ = 1 / Math.sqrt(squashY);
+
+  const hipSway = (isWalking ? 0.058 * Math.sin(walkPh) : idleSway) + sweepWeight * 0.065 + (tiltDeg * Math.PI) / 180;
+  const hipPitch =
+    (action === "knock-stone" ? 0.10 - knockRaise * 0.05 : 0) +
+    (action === "sweep" ? 0.14 + Math.abs(sweepCycle) * 0.04 : 0) +
+    (expr === "shock" ? -0.09 * easeOutCubic(dt / 0.25) : 0) +
+    effEnergy * 0.038;
+  const torsoYaw =
+    (isWalking ? -0.09 * Math.sin(walkPh) : 0) +
+    sweepCycle * 0.16 +
+    (isActivelySpeaking ? Math.sin(sec * 2.3 + seed) * (0.04 + effEnergy * 0.05) : Math.sin(sec * 0.9 + seed) * 0.03);
+
+  const headBob = 0.009 * Math.sin(sec * 2.1 + seed + 1.0) + effEnergy * 0.012;
+  const headRoll = 0.045 * Math.sin(sec * 1.25 + seed + 1.0) - shakeYaw * 0.16;
+  const headYaw =
+    action === "shake-head"
+      ? shakeYaw
+      : action === "fly-drone"
+        ? Math.sin(sec * 1.8) * 0.16
+        : Math.sin(sec * 1.35 + seed + 0.8) * 0.065;
+  const headPitch =
+    (action === "hold-phone"
+      ? 0.26
+      : action === "fly-drone"
+        ? -0.22
+        : expr === "nod"
+          ? Math.sin(sec * 4.2) * 0.18 * smoothstep(1 - Math.max(0, dt - 1.5))
+          : effEnergy * 0.075 + Math.sin(sec * 1.7 + seed) * 0.022) + reactionNodRad(sec, nodAt, 12);
+
+  const lSh: [number, number, number] = [-0.28, 0.13, 0.0];
+  const rSh: [number, number, number] = [0.28, 0.13, 0.0];
+  const driftL = Math.sin(sec * 1.8 + seed) * 0.025;
+  const driftR = Math.cos(sec * 1.7 + seed) * 0.025;
+  let lCtrl: [number, number, number] = [-0.38, -0.08 + driftL, 0.07];
+  let lEnd: [number, number, number] = [-0.32, -0.30 + driftL, 0.12];
+  let rCtrl: [number, number, number] = [0.38, -0.08 + driftR, 0.07];
+  let rEnd: [number, number, number] = [0.32, -0.30 + driftR, 0.12];
+
+  if (action === "knock-stone") {
+    const settleU = smoothstep((dt - 0.95) / 0.55);
+    const knockCtrl: [number, number, number] = [0.42, 0.06 + knockRaise * 0.14, 0.22];
+    const knockEnd: [number, number, number] = [0.40, -0.08 + knockRaise * 0.26, 0.42];
+    const talkCtrl: [number, number, number] = [0.44, -0.02 + Math.sin(sec * 3.8) * 0.04, 0.16];
+    const talkEnd: [number, number, number] = [0.38, 0.04 + Math.sin(sec * 3.8 - 0.6) * 0.06, 0.34];
+    rCtrl = lerp3(knockCtrl, talkCtrl, settleU);
+    rEnd = lerp3(knockEnd, talkEnd, settleU);
+    lCtrl = [-0.39, -0.08, 0.06];
+    lEnd = [-0.33, -0.29, 0.10];
+  } else if (action === "sweep") {
+    const sw = sweepCycle * 0.18;
+    lCtrl = [-0.34 + sw * 0.5, -0.06, 0.20];
+    lEnd = [-0.04 + sw, -0.16, 0.34];
+    rCtrl = [0.32 + sw * 0.5, -0.08, 0.18];
+    rEnd = [0.06 + sw, -0.24, 0.32];
+  } else if (action === "fly-drone" || action === "hold-phone") {
+    const bob = Math.sin(sec * 2.4 + seed) * 0.018;
+    lCtrl = [-0.38, -0.10 + bob, 0.16];
+    lEnd = [-0.10, -0.04 + bob, 0.36];
+    rCtrl = [0.38, -0.10 + bob, 0.16];
+    rEnd = [0.10, -0.04 + bob, 0.36];
+  } else if (action === "film-camera") {
+    const camBob = Math.sin(sec * 2.6) * 0.025;
+    rCtrl = [0.42, 0.04 + camBob, 0.20];
+    rEnd = [0.24, 0.14 + camBob, 0.44];
+    const gWave = Math.sin(sec * 4.2 + seed);
+    const gTrail = Math.sin(sec * 4.2 + seed - 0.65);
+    lCtrl = [-0.46, 0.02 + gWave * 0.05, 0.14];
+    lEnd = [-0.42 + gTrail * 0.06, 0.16 + gTrail * 0.08, 0.32];
+  } else if (action === "clap") {
+    const cl = Math.pow(Math.abs(Math.sin(sec * 7.8 + seed)), 1.6);
+    lCtrl = [-0.36, -0.06, 0.22];
+    lEnd = [-0.04 - cl * 0.15, -0.02, 0.36];
+    rCtrl = [0.36, -0.06, 0.22];
+    rEnd = [0.04 + cl * 0.15, -0.02, 0.36];
+  } else if (action === "point-map") {
+    const reach = easeOutCubic(dt / 0.38);
+    rCtrl = lerp3([0.38, -0.08, 0.08], [0.44, 0.08, 0.22], reach);
+    rEnd = lerp3([0.32, -0.28, 0.12], [0.36, 0.16 + Math.sin(sec * 3.0) * 0.025, 0.48], reach);
+  } else if (action === "wave") {
+    const wv = Math.sin(sec * 9.0 + seed);
+    rCtrl = [0.46, 0.18, 0.12];
+    rEnd = [0.42 + wv * 0.12, 0.42 + Math.abs(wv) * 0.03, 0.18];
+  } else if (action === "shrug") {
+    const sh = easeOutCubic(dt / 0.32);
+    lCtrl = lerp3(lCtrl, [-0.46, -0.04, 0.12], sh);
+    lEnd = lerp3(lEnd, [-0.48, 0.14, 0.24], sh);
+    rCtrl = lerp3(rCtrl, [0.46, -0.04, 0.12], sh);
+    rEnd = lerp3(rEnd, [0.48, 0.14, 0.24], sh);
+  } else if (action === "facepalm") {
+    const fp = easeOutCubic(dt / 0.28);
+    rCtrl = lerp3(rCtrl, [0.40, 0.12, 0.24], fp);
+    rEnd = lerp3(rEnd, [0.06, 0.44, 0.34], fp);
+  } else if (isWalking) {
+    const swL = Math.sin(walkPh);
+    const swR = -swL;
+    lCtrl = [-0.36, -0.08, swL * 0.14 + 0.04];
+    lEnd = [-0.32, -0.28 + Math.max(0, swL) * 0.06, swL * 0.28 + 0.08];
+    rCtrl = [0.36, -0.08, swR * 0.14 + 0.04];
+    rEnd = [0.32, -0.28 + Math.max(0, swR) * 0.06, swR * 0.28 + 0.08];
+  } else if (isActivelySpeaking) {
+    const w1 = Math.sin(sec * 3.6 + seed);
+    const w2 = Math.sin(sec * 3.6 + seed - 0.65);
+    const lift = 0.04 + effEnergy * 0.09;
+    rCtrl = [0.43, -0.02 + w1 * 0.04 + lift * 0.5, 0.16];
+    rEnd = [0.34 + w2 * 0.05, 0.02 + w2 * 0.06 + lift, 0.34];
+    lCtrl = [-0.40, -0.07 - w1 * 0.03, 0.12];
+    lEnd = [-0.32 - w2 * 0.04, -0.14 - w2 * 0.04 + lift * 0.4, 0.24];
+  }
+
+  const lHip: [number, number, number] = [-0.13, 0.62, 0];
+  const rHip: [number, number, number] = [0.13, 0.62, 0];
+  const stepL = isWalking ? Math.sin(walkPh) : 0;
+  const stepR = isWalking ? -stepL : 0;
+  const liftL = isWalking ? Math.max(0, Math.cos(walkPh)) * 0.11 : 0;
+  const liftR = isWalking ? Math.max(0, -Math.cos(walkPh)) * 0.11 : 0;
+
+  const lAnkle: [number, number, number] =
+    action === "sit-calm" ? [-0.14, 0.12, 0.42] : [-0.13, 0.04 + liftL, stepL * 0.26];
+  const rAnkle: [number, number, number] =
+    action === "sit-calm" ? [0.14, 0.12, 0.42] : [0.13, 0.04 + liftR, stepR * 0.26];
+  const lKnee: [number, number, number] =
+    action === "sit-calm"
+      ? [-0.14, 0.56, 0.40]
+      : [-0.13, 0.33 + liftL * 0.7, stepL * 0.14 + (isWalking ? Math.max(0, Math.cos(walkPh)) * 0.16 : 0.03)];
+  const rKnee: [number, number, number] =
+    action === "sit-calm"
+      ? [0.14, 0.56, 0.40]
+      : [0.13, 0.33 + liftR * 0.7, stepR * 0.14 + (isWalking ? Math.max(0, -Math.cos(walkPh)) * 0.16 : 0.03)];
+
+  return (
+    <group position={[position[0], position[1] + sitDrop + walkBob, position[2]]} rotation={[0, rotationY, 0]} scale={[scale, scale, scale]}>
+      {action !== "sit-calm" && (
+        <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.02 - walkBob, 0]}>
+          <circleGeometry args={[0.38, 24]} />
+          <meshBasicMaterial color="#0A0C12" transparent opacity={0.34} depthWrite={false} />
+        </mesh>
+      )}
+
+      <CurvedStickLimb start={lHip} ctrl={lKnee} end={lAnkle} radius={0.034} endCapRadius={0.036} />
+      <CurvedStickLimb start={rHip} ctrl={rKnee} end={rAnkle} radius={0.034} endCapRadius={0.036} />
+      <mesh position={[lAnkle[0], lAnkle[1] - 0.015, lAnkle[2] + 0.045]} castShadow>
+        <capsuleGeometry args={[0.032, 0.08, 6, 10]} />
+        <meshStandardMaterial color={LIMB_COLOR} roughness={0.7} />
+      </mesh>
+      <mesh position={[rAnkle[0], rAnkle[1] - 0.015, rAnkle[2] + 0.045]} castShadow>
+        <capsuleGeometry args={[0.032, 0.08, 6, 10]} />
+        <meshStandardMaterial color={LIMB_COLOR} roughness={0.7} />
+      </mesh>
+
+      <group position={[0, 0.62, 0]} rotation={[hipPitch, torsoYaw, hipSway]} scale={[squashXZ, squashY, squashXZ]}>
+        <group position={[0, 0.41 + breath, 0]}>
+          <mesh rotation={[0, Math.PI, 0]} castShadow>
+            <capsuleGeometry args={[0.275, 0.34, 16, 32]} />
+            <meshStandardMaterial map={torsoTex} roughness={0.62} metalness={0.02} />
+          </mesh>
+          <mesh rotation={[0, Math.PI, 0]} scale={[1.078, 1.048, 1.078]}>
+            <capsuleGeometry args={[0.275, 0.34, 12, 24]} />
+            <meshBasicMaterial color={OUTLINE_COLOR} side={THREE.BackSide} />
+          </mesh>
+
+          <CurvedStickLimb start={lSh} ctrl={lCtrl} end={lEnd} radius={0.031} endCapRadius={0.052} />
+          <CurvedStickLimb start={rSh} ctrl={rCtrl} end={rEnd} radius={0.031} endCapRadius={0.052} />
+
+          {action === "sweep" && (
+            <group position={[rEnd[0] - 0.05, rEnd[1], rEnd[2]]} rotation={[0.28, 0, sweepCycle * 0.25 - 0.14]}>
+              <mesh position={[0, -0.05, 0]} castShadow>
+                <cylinderGeometry args={[0.022, 0.024, 1.38, 8]} />
+                <meshStandardMaterial color="#8B6842" roughness={0.85} />
+              </mesh>
+              <mesh position={[0, -0.78, 0]} castShadow>
+                <coneGeometry args={[0.16, 0.34, 10]} />
+                <meshStandardMaterial color="#C49E5A" roughness={0.92} />
+              </mesh>
+            </group>
+          )}
+
+          {(action === "film-camera" || action === "hold-phone") && (
+            <group
+              position={action === "hold-phone" ? [0, rEnd[1] + 0.02, rEnd[2] + 0.05] : [rEnd[0], rEnd[1] + 0.04, rEnd[2] + 0.05]}
+              rotation={action === "hold-phone" ? [-0.35, 0, 0] : [0, 0, 0]}
+            >
+              <mesh castShadow>
+                <boxGeometry args={[0.15, 0.26, 0.028]} />
+                <meshStandardMaterial color="#181B24" roughness={0.3} metalness={0.5} />
+              </mesh>
+              <mesh position={[0, 0, 0.016]}>
+                <planeGeometry args={[0.125, 0.22]} />
+                <meshBasicMaterial color="#6CE0FF" toneMapped={false} />
+              </mesh>
+            </group>
+          )}
+
+          <group position={[0, 0.56 + headBob, 0]} rotation={[headPitch, headYaw, headRoll]}>
+            <mesh rotation={[0, -Math.PI / 2, 0]} castShadow>
+              <sphereGeometry args={[0.36, 36, 28]} />
+              <meshStandardMaterial map={faceTex} roughness={0.52} metalness={0.0} />
+            </mesh>
+            <mesh scale={[1.072, 1.072, 1.072]}>
+              <sphereGeometry args={[0.36, 28, 22]} />
+              <meshBasicMaterial color={OUTLINE_COLOR} side={THREE.BackSide} />
+            </mesh>
+
+            {gagTex && (
+              <mesh position={[0.42, 0.26 + Math.sin(sec * 7.5) * 0.04, 0.08]}>
+                <planeGeometry args={[0.28, 0.28]} />
+                <meshBasicMaterial map={gagTex} transparent depthWrite={false} />
+              </mesh>
+            )}
+
+            {effHat === "safari" && (
+              <group position={[0, 0.25, 0]} rotation={[-0.08, 0, 0.04]}>
+                <mesh castShadow>
+                  <cylinderGeometry args={[0.27, 0.31, 0.17, 24]} />
+                  <meshStandardMaterial color="#A6875D" roughness={0.82} />
+                </mesh>
+                <mesh scale={[1.07, 1.08, 1.07]}>
+                  <cylinderGeometry args={[0.27, 0.31, 0.17, 20]} />
+                  <meshBasicMaterial color={OUTLINE_COLOR} side={THREE.BackSide} />
+                </mesh>
+                <mesh position={[0, -0.065, 0]} castShadow>
+                  <cylinderGeometry args={[0.53, 0.55, 0.036, 28]} />
+                  <meshStandardMaterial color="#91734C" roughness={0.85} />
+                </mesh>
+                <mesh position={[0, -0.065, 0]} scale={[1.045, 1.45, 1.045]}>
+                  <cylinderGeometry args={[0.53, 0.55, 0.036, 24]} />
+                  <meshBasicMaterial color={OUTLINE_COLOR} side={THREE.BackSide} />
+                </mesh>
+                <mesh position={[0, -0.02, 0]}>
+                  <cylinderGeometry args={[0.315, 0.315, 0.045, 24]} />
+                  <meshStandardMaterial color="#3A2D1E" roughness={0.9} />
+                </mesh>
+              </group>
+            )}
+
+            {(effHat === "hardhat" || effHat === "cap") && (
+              <group position={[0, 0.16, 0]}>
+                <mesh castShadow>
+                  <sphereGeometry args={[0.385, 24, 16, 0, Math.PI * 2, 0, Math.PI * 0.54]} />
+                  <meshStandardMaterial color={effHat === "hardhat" ? "#F2C22E" : "#28395C"} roughness={0.35} metalness={0.06} />
+                </mesh>
+                <mesh scale={[1.055, 1.06, 1.055]}>
+                  <sphereGeometry args={[0.385, 20, 14, 0, Math.PI * 2, 0, Math.PI * 0.54]} />
+                  <meshBasicMaterial color={OUTLINE_COLOR} side={THREE.BackSide} />
+                </mesh>
+                <mesh position={[0, 0.01, 0.15]} rotation={[0.12, 0, 0]} castShadow>
+                  <cylinderGeometry args={[0.385, 0.395, 0.038, 24]} />
+                  <meshStandardMaterial color={effHat === "hardhat" ? "#E0AE1B" : "#1F2E4D"} roughness={0.38} />
+                </mesh>
+              </group>
+            )}
+          </group>
+        </group>
+      </group>
+    </group>
+  );
+};
