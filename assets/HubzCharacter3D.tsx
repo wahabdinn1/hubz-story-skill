@@ -19,6 +19,10 @@ import React, { useEffect, useMemo } from "react";
 import * as THREE from "three";
 
 export type HubzCharPreset =
+  | "aji"
+  | "pak-joko"
+  | "cindy"
+  | "sari"
   | "ranger"
   | "creator"
   | "surveyor"
@@ -359,7 +363,7 @@ function makeTorsoTexture(
     g.lineJoin = "round";
   };
 
-  if (preset === "ranger") {
+  if (preset === "pak-joko" || preset === "ranger") {
     g.fillStyle = primaryOverride ?? "#627653";
     g.fillRect(0, 0, s, s);
     g.fillStyle = accentOverride ?? "#C4AB80";
@@ -397,8 +401,8 @@ function makeTorsoTexture(
     g.strokeRect(228, 350, 56, 42);
     g.fillStyle = "#252934";
     g.fillRect(0, 388, s, 124);
-  } else if (preset === "creator" || preset === "hoodie") {
-    const base = primaryOverride ?? (preset === "creator" ? "#2F69C4" : "#3A4E6E");
+  } else if (preset === "aji" || preset === "creator" || preset === "hoodie") {
+    const base = primaryOverride ?? (preset === "aji" || preset === "creator" ? "#2F69C4" : "#3A4E6E");
     const acc = accentOverride ?? "#FFD426";
     g.fillStyle = base;
     g.fillRect(0, 0, s, 376);
@@ -444,7 +448,7 @@ function makeTorsoTexture(
     g.strokeRect(312, 62, 28, 114);
     g.fillStyle = "#1F2633";
     g.fillRect(0, 376, s, 136);
-  } else if (preset === "lab") {
+  } else if (preset === "cindy" || preset === "lab") {
     g.fillStyle = primaryOverride ?? "#F2F4F8";
     g.fillRect(0, 0, s, 376);
     g.fillStyle = accentOverride ?? "#1F6E7A";
@@ -485,7 +489,7 @@ function makeTorsoTexture(
     g.fillStyle = "#1E222D";
     g.fillRect(0, 376, s, 136);
   } else {
-    const base = primaryOverride ?? (preset === "coral" ? "#DC5A62" : "#2D8E86");
+    const base = primaryOverride ?? (preset === "sari" || preset === "coral" ? "#DC5A62" : "#2D8E86");
     g.fillStyle = base;
     g.fillRect(0, 0, s, 376);
     g.fillStyle = "rgba(255,255,255,0.22)";
@@ -586,9 +590,10 @@ export const HubzCharacter3D: React.FC<HubzCharacter3DProps> = ({
   seed = 1,
 }) => {
   const dt = Math.max(0, sec - shotStart);
-  const effHat: HubzCharHat = hat ?? (preset === "ranger" ? "safari" : preset === "surveyor" ? "hardhat" : "none");
-  const effMustache = mustache ?? preset === "ranger";
-  const effHair = hairColor ?? (preset === "ranger" ? "#3A3940" : "#1D1B22");
+  const effHat: HubzCharHat =
+    hat ?? (preset === "pak-joko" || preset === "ranger" ? "safari" : preset === "surveyor" ? "hardhat" : "none");
+  const effMustache = mustache ?? (preset === "pak-joko" || preset === "ranger");
+  const effHair = hairColor ?? (preset === "pak-joko" || preset === "ranger" ? "#3A3940" : "#1D1B22");
 
   const blinkPhase = (sec + seed * 1.13) % 3.4;
   const rawBlink = blinkPhase > 3.18 ? Math.sin(((blinkPhase - 3.18) / 0.22) * Math.PI) : 0;
