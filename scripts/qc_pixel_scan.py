@@ -283,12 +283,68 @@ def lint_gate1_short(ep_dir: Path) -> bool:
     return len(errors) == 0
 
 
+def audit_3d_src(src_dir: Path) -> bool:
+    """Static 3D asset-craft & anti-primitive hygiene audit for episode Remotion TSX scenes."""
+    shared_skip = {
+        "Hubz3DWorlds.tsx",
+        "HubzCharacter3D.tsx",
+        "HubzV6Engine.tsx",
+        "HubzCaptionID.tsx",
+        "HubzInvestigationMoves.tsx",
+        "HubzDataSketch.tsx",
+        "HubzArchiveLoupe.tsx",
+        "HubzEvidenceDesk.tsx",
+        "HubzCrowdSim.tsx",
+        "HubzMapDive3D.tsx",
+        "Root.tsx",
+    }
+    tsx_files = sorted(
+        p for p in src_dir.glob("*.tsx")
+        if p.name not in shared_skip
+    )
+    if not tsx_files:
+        print(f"AUDIT_3D dir={src_dir} files=0 errors=['no_episode_tsx_found']")
+        return False
+
+    combined = "\n".join(p.read_text(encoding="utf-8", errors="ignore") for p in tsx_files)
+    prim_re = re.compile(r"\b(?:BoxGeometry|CylinderGeometry|ConeGeometry|SphereGeometry|boxGeometry|cylinderGeometry|coneGeometry|sphereGeometry)\b")
+    sculpt_re = re.compile(r"\b(?:ExtrudeGeometry|LatheGeometry|TubeGeometry|ShapeGeometry|extrudeGeometry|latheGeometry|tubeGeometry|shapeGeometry|BufferGeometry)\b")
+    pbr_re = re.compile(r"\b(?:useProceduralPBRTextures|CanvasTexture|normalMap|roughnessMap|bumpMap)\b")
+    ico_re = re.compile(r"\b(?:IcosahedronGeometry|icosahedronGeometry)\b")
+
+    prims = len(prim_re.findall(combined))
+    sculpts = len(sculpt_re.findall(combined))
+    pbrs = len(pbr_re.findall(combined))
+    icos = len(ico_re.findall(combined))
+    has_normals = "computeVertexNormals" in combined
+    has_char = "HubzCharacter3D" in combined
+
+    errors: list[str] = []
+    warnings: list[str] = []
+    if prims >= 12 and sculpts == 0:
+        errors.append(f"primitive_box_syndrome(primitives={prims},sculpted=0: add ExtrudeGeometry/LatheGeometry/TubeGeometry)")
+    if prims >= 8 and pbrs == 0:
+        errors.append(f"untextured_plastic_3d(primitives={prims},pbr_hooks=0: use useProceduralPBRTextures or CanvasTexture)")
+    if icos > 0 and not has_normals:
+        errors.append(f"flat_faceted_icosahedron(count={icos}: use indexed SphereGeometry + computeVertexNormals)")
+    if has_char and re.search(r"table|meja|desk", combined, re.I):
+        warnings.append("verify_tabletop_clearance_y<=0.88_and_dz>=0.55_on_calibration_stills")
+
+    print(
+        f"AUDIT_3D dir={src_dir.name} files={[p.name for p in tsx_files]} "
+        f"primitives={prims} sculpted={sculpts} pbr_hooks={pbrs} "
+        f"warnings={warnings} errors={errors}"
+    )
+    return len(errors) == 0
+
+
 def main():
     ap = argparse.ArgumentParser(description="Hubz Story v6.2 pixel anomaly scanner & metadata linter")
     ap.add_argument("--video", help="Path to rendered final MP4")
     ap.add_argument("--metadata", help="Path to publishing/metadata.md")
     ap.add_argument("--kit", help="Path to publishing/kit.json (checks youtubeTags<=480 & thumbnailVariants)")
     ap.add_argument("--gate1-short", help="Path to Shorts episode dir (checks script.txt & TREATMENT.md before Gate 1)")
+    ap.add_argument("--audit-3d", help="Path to episode remotion/src dir (checks 3D asset craft & PBR hygiene before calibration)")
     ap.add_argument(
         "--ignore-sec",
         default="",
@@ -296,8 +352,8 @@ def main():
     )
     args = ap.parse_args()
 
-    if not args.video and not args.metadata and not args.kit and not args.gate1_short:
-        ap.error("Provide --video, --metadata, --kit, and/or --gate1-short")
+    if not args.video and not args.metadata and not args.kit and not args.gate1_short and not args.audit_3d:
+        ap.error("Provide --video, --metadata, --kit, --gate1-short, and/or --audit-3d")
 
     ignore_secs = {int(s.strip()) for s in args.ignore_sec.split(",") if s.strip()}
 
@@ -310,6 +366,8 @@ def main():
         ok = lint_kit_json(Path(args.kit)) and ok
     if args.gate1_short:
         ok = lint_gate1_short(Path(args.gate1_short)) and ok
+    if args.audit_3d:
+        ok = audit_3d_src(Path(args.audit_3d)) and ok
 
     if not ok:
         print("QC_CHECK_FAILED")
