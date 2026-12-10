@@ -99,7 +99,13 @@ def main() -> int:
     ap.add_argument("--max-words-per-sec", type=float, default=2.65)
     args = ap.parse_args()
 
-    script_words = args.script.read_text(encoding="utf-8").split()
+    speaker_prefix_re = re.compile(r"^(?:Wanita|Cindy|Sari|Host|Aji|Pak\s+Joko)\s*:\s*", re.I)
+    clean_script_text = "\n".join(
+        speaker_prefix_re.sub("", ln.strip())
+        for ln in args.script.read_text(encoding="utf-8").splitlines()
+        if ln.strip()
+    )
+    script_words = clean_script_text.split()
     aligned = json.loads(args.word_pop.read_text(encoding="utf-8"))
 
     errors: list[str] = []

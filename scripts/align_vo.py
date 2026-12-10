@@ -143,7 +143,13 @@ def main() -> int:
                 continue
             raw_words.append({"word": tok, "start": ws, "end": we})
 
-    script_lines = [ln.strip() for ln in script_path.read_text(encoding="utf-8").splitlines() if ln.strip()]
+    speaker_prefix_re = re.compile(r"^(?:Wanita|Cindy|Sari|Host|Aji|Pak\s+Joko)\s*:\s*", re.I)
+    script_lines = [
+        speaker_prefix_re.sub("", ln.strip())
+        for ln in script_path.read_text(encoding="utf-8").splitlines()
+        if ln.strip()
+    ]
+    script_lines = [ln for ln in script_lines if ln]
     script_entries: list[dict] = []
     for li, ln in enumerate(script_lines, start=1):
         for tok in ln.split():

@@ -148,9 +148,9 @@ def call_gemini_tts(
                 ln = raw_ln.strip()
                 if not ln:
                     continue
-                m = re.match(r"^(Wanita|Host)\s*:\s*(.+)$", ln, flags=re.IGNORECASE)
+                m = re.match(r"^(Wanita|Cindy|Sari|Host|Aji|Pak\s+Joko)\s*:\s*(.+)$", ln, flags=re.IGNORECASE)
                 if m:
-                    spk_voice = female_voice if m.group(1).lower() == "wanita" else voice_name
+                    spk_voice = female_voice if m.group(1).lower() in ("wanita", "cindy", "sari") else voice_name
                     txt = m.group(2).strip()
                 else:
                     spk_voice, txt = voice_name, ln
