@@ -47,6 +47,8 @@ def parse_args(argv=None):
     parser.add_argument("--duck-ratio", type=float, default=8.0, help="Compression ratio 1-20 (default: 8)")
     parser.add_argument("--duck-attack", type=float, default=20.0, help="Attack in ms (default: 20)")
     parser.add_argument("--duck-release", type=float, default=400.0, help="Release in ms (default: 400)")
+    parser.add_argument("--voice-pocket", action="store_true", help="Carve a gentle -3.5 dB 300Hz-4kHz EQ pocket in music for clear narration")
+    parser.add_argument("--low-end-guard", action="store_true", help="Apply Opuscar phone-speaker low-end balance (36Hz HPF + gentle 95Hz trim) on music")
     return parser.parse_args(argv)
 
 
@@ -122,6 +124,8 @@ def build_mix_command(
     ratio=8.0,
     attack=20.0,
     release=400.0,
+    voice_pocket=False,
+    low_end_guard=False,
 ):
     duration = finite(video_duration or get_media_duration(str(video_path)), "video duration", 0.001, 86400)
     for label, value, low, high in [
@@ -150,6 +154,10 @@ def build_mix_command(
         voice_index = 2
         command += ["-i", str(speech)]
     music_filter = f"volume={music_volume},atrim=duration={duration},asetpts=PTS-STARTPTS"
+    if low_end_guard:
+        music_filter += ",highpass=f=36,bass=g=-2.5:f=95:w=0.9"
+    if voice_pocket:
+        music_filter += ",equalizer=f=1400:width_type=o:width=2.2:g=-3.5"
     if fade_in:
         music_filter += f",afade=t=in:d={fade_in}"
     if fade_out:
@@ -274,6 +282,8 @@ def main(argv=None):
             ratio=args.duck_ratio,
             attack=args.duck_attack,
             release=args.duck_release,
+            voice_pocket=args.voice_pocket,
+            low_end_guard=args.low_end_guard,
         )
     except (ValueError, OSError, subprocess.SubprocessError) as error:
         print(f"Error: {error}", file=sys.stderr)
@@ -319,6 +329,8 @@ def main(argv=None):
         ratio=args.duck_ratio,
         attack=args.duck_attack,
         release=args.duck_release,
+        voice_pocket=args.voice_pocket,
+        low_end_guard=args.low_end_guard,
     ):
         print("Error: Failed to mix audio", file=sys.stderr)
         sys.exit(1)

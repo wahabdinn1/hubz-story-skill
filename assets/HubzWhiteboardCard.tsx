@@ -66,8 +66,29 @@ export interface HubzWhiteboardCardProps {
   sourceNote?: string;
   /** Bottom clearance reserving room for micro-subtitles so text never collides. */
   bottomSafePx?: number;
+  /** Subtle diagonal glossy enamel window sheen moving at 0.35x pace (default true). */
+  showSheen?: boolean;
+  /** Subtle erased marker ghost marks at 5-7% opacity for authentic physical whiteboard feel (default true). */
+  showGhosts?: boolean;
+  /** Frosted dark glass mode (`microscope` style) when layering card over dark 3D/micrograph footage. */
+  frosted?: boolean;
   /** Optional custom SVG/HTML body when `layout.kind === "custom"`. */
   children?: React.ReactNode;
+}
+
+/**
+ * Opuscar `readcheck.mjs` deterministic reading-time validator (`chars / 15 + 1.5s`, floor `1.8s`).
+ * Call during script/scene setup to guarantee no whiteboard card flashes past too fast on mobile.
+ */
+export function checkWhiteboardReadTime(texts: string[], durationSec: number): {
+  ok: boolean;
+  chars: number;
+  requiredSec: number;
+  actualSec: number;
+} {
+  const chars = texts.join(" ").replace(/\s+/g, "").length;
+  const requiredSec = Math.max(1.8, Math.round((chars / 15 + 1.5) * 100) / 100);
+  return { ok: durationSec >= requiredSec, chars, requiredSec, actualSec: durationSec };
 }
 
 const FONT_STACK = "'Plus Jakarta Sans', 'Inter', 'Segoe UI', system-ui, sans-serif";
@@ -84,12 +105,16 @@ export const HubzWhiteboardCard: React.FC<HubzWhiteboardCardProps> = ({
   localFrame,
   sourceNote,
   bottomSafePx = 118,
+  showSheen = true,
+  showGhosts = true,
+  frosted = false,
   children,
 }) => {
   const globalFrame = useCurrentFrame();
   const { fps } = useVideoConfig();
   const f = Math.max(0, localFrame ?? globalFrame);
   const pal = THEMES[theme];
+  const sheenShiftPct = -18 + ((f / Math.max(1, fps)) * 3.5) % 42;
 
   const boardEnter = spring({
     frame: f,
@@ -98,6 +123,10 @@ export const HubzWhiteboardCard: React.FC<HubzWhiteboardCardProps> = ({
     from: 0.96,
     to: 1,
   });
+
+  // Weighted stamp recoil jolt (when a callout verdict stamp hits at frame 16)
+  const hasStamp = layout.kind === "callout" && Boolean(layout.stamp);
+  const stampHit = hasStamp && f >= 16 && f <= 26 ? Math.sin(((f - 16) / 10) * Math.PI) * 3.5 : 0;
 
   const revealStyle = (idx: number, customStart?: number): React.CSSProperties => {
     // First item (idx === 0) is already crisp on frame 0 so no blank whiteboard frame ever occurs.
@@ -120,7 +149,7 @@ export const HubzWhiteboardCard: React.FC<HubzWhiteboardCardProps> = ({
       style={{
         width: "100%",
         height: "100%",
-        background: `linear-gradient(180deg, ${pal.wallBg} 0%, #B8B0A4 100%)`,
+        background: frosted ? "transparent" : `linear-gradient(180deg, ${pal.wallBg} 0%, #B8B0A4 100%)`,
         display: "flex",
         alignItems: "center",
         justifyContent: "center",
@@ -131,20 +160,46 @@ export const HubzWhiteboardCard: React.FC<HubzWhiteboardCardProps> = ({
     >
       <div
         style={{
+          position: "relative",
           width: "100%",
           height: "100%",
-          background: "#F8F6F0",
-          border: "5px solid #1E293B",
+          background: frosted ? "rgba(12, 14, 17, 0.80)" : "#F8F6F0",
+          border: frosted ? "3px solid rgba(255,255,255,0.24)" : "5px solid #1E293B",
           borderRadius: 24,
-          boxShadow: "0 18px 0 rgba(15, 23, 42, 0.16)",
+          boxShadow: frosted ? "none" : "0 18px 0 rgba(15, 23, 42, 0.16)",
           display: "flex",
           flexDirection: "column",
           overflow: "hidden",
-          transform: `scale(${boardEnter})`,
+          transform: `scale(${boardEnter}) translateY(${stampHit}px)`,
           padding: "24px 32px 22px 32px",
           boxSizing: "border-box",
+          color: frosted ? "#F8FAFC" : "#0F172A",
         }}
       >
+        {/* Subtle Erased Ghost Marks (`whiteboard` physical board texture, 6% opacity) */}
+        {showGhosts && !frosted && (
+          <svg
+            viewBox="0 0 1600 860"
+            style={{ position: "absolute", inset: 0, width: "100%", height: "100%", pointerEvents: "none", opacity: 0.055 }}
+          >
+            <ellipse cx="260" cy="240" rx="145" ry="52" fill="none" stroke="#334155" strokeWidth="6" strokeDasharray="18 10" />
+            <path d="M 1180 650 Q 1320 590 1440 675" fill="none" stroke="#1E3A5F" strokeWidth="7" strokeLinecap="round" />
+            <path d="M 180 690 L 420 678 M 190 718 L 360 710" fill="none" stroke="#334155" strokeWidth="5" strokeLinecap="round" />
+            <circle cx="1360" cy="215" r="58" fill="none" stroke="#334155" strokeWidth="5" />
+          </svg>
+        )}
+
+        {/* Glossy Enamel Diagonal Window Sheen moving slowly at 0.35x (`whiteboard` & `briefing-board`) */}
+        {showSheen && !frosted && (
+          <div
+            style={{
+              position: "absolute",
+              inset: 0,
+              pointerEvents: "none",
+              background: `linear-gradient(118deg, transparent ${sheenShiftPct}%, rgba(255,255,255,0.22) ${sheenShiftPct + 11}%, rgba(255,255,255,0.06) ${sheenShiftPct + 20}%, transparent ${sheenShiftPct + 29}%)`,
+            }}
+          />
+        )}
         {/* Header Bar */}
         <div
           style={{

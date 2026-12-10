@@ -120,6 +120,52 @@ def heartbeat(v=1.0):
     return (thump(1, 55) + np.pad(thump(.7, 50), (int(.22 * SR), 0))[:len(thump(1, 55))]) * v
 
 
+# —— Whiteboard / Briefing / Microscope Foley (Opuscar) ——
+def marker_stroke(d=0.42, squeak=False, v=1.0):
+    """Dry-erase marker on glossy enamel: felt hiss (2-7.5 kHz) + body (0.5-1.5 kHz) + nib tick + optional squeak."""
+    tt = t_(d)
+    speed = np.sin(np.pi * tt / max(d, 1e-4)) ** 1.2
+    hiss = bp(noise(d), 2000, 7500) * speed * 0.55
+    body = bp(noise(d), 500, 1500) * speed * 0.45
+    nib = bp(noise(d), 1400, 3800) * env_exp(d, 0.004) * 0.65
+    out = hiss + body + nib
+    if squeak:
+        vib = 1950 + 180 * np.sin(2 * np.pi * 9.5 * tt)
+        sq = np.sin(2 * np.pi * np.cumsum(vib) / SR) * (speed ** 2) * 0.28
+        out = out + sq
+    return norm(out) * v
+
+
+def magnet_clack(pitch=1.0, v=1.0):
+    """Magnet snapping onto steel whiteboard: crisp metallic transient + low board resonance."""
+    d = 0.085
+    tt = t_(d)
+    tr = hp(noise(d), 2800) * env_exp(d, 0.002) * 0.7
+    modes = sum(
+        a * np.sin(2 * np.pi * f * pitch * tt) * env_exp(d, tau)
+        for f, a, tau in [(3400, 0.5, 0.010), (5200, 0.35, 0.007), (165, 0.65, 0.022)]
+    )
+    return norm(tr + modes) * v
+
+
+def stamp_thud(v=1.0):
+    """Weighted rubber/wood verdict stamp hitting board: low body thud + paper/enamel slap."""
+    d = 0.18
+    tt = t_(d)
+    low = np.sin(2 * np.pi * 115 * tt * (1 - 0.35 * tt)) * env_exp(d, 0.032) * 0.9
+    slap = bp(noise(d), 700, 3200) * env_exp(d, 0.007) * 0.75
+    return norm(low + slap) * v
+
+
+def turret_click(v=1.0):
+    """Microscope objective turret / mechanical ratchet detent click."""
+    d = 0.055
+    tt = t_(d)
+    detent = bp(noise(d), 2200, 6800) * env_exp(d, 0.0022) * 0.85
+    ring = np.sin(2 * np.pi * 2450 * tt) * env_exp(d, 0.011) * 0.45
+    return norm(detent + ring) * v
+
+
 # —— Voice ——
 def radio(x):
     """Walkie-talkie: bandpass + light distortion + noise floor"""

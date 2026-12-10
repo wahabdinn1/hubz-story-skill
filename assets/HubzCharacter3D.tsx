@@ -811,6 +811,12 @@ export const HubzCharacter3D: React.FC<HubzCharacter3DProps> = ({
     lEnd = [-0.32 - w2 * 0.04, -0.14 - w2 * 0.04 + lift * 0.4, 0.24];
   }
 
+  // Opuscar shoulder-girdle lift (`TECHNIQUE.md` §10): shoulders rise & shift subtly forward whenever arms lift above waist
+  const lLift = clamp((lEnd[1] - 0.02) / 0.35);
+  const rLift = clamp((rEnd[1] - 0.02) / 0.35);
+  const lShDyn: [number, number, number] = [lSh[0] + lLift * 0.015, lSh[1] + lLift * 0.042, lSh[2] + lLift * 0.024];
+  const rShDyn: [number, number, number] = [rSh[0] - rLift * 0.015, rSh[1] + rLift * 0.042, rSh[2] + rLift * 0.024];
+
   const lHip: [number, number, number] = [-0.13, 0.62, 0];
   const rHip: [number, number, number] = [0.13, 0.62, 0];
   const stepL = isWalking ? Math.sin(walkPh) : 0;
@@ -862,8 +868,8 @@ export const HubzCharacter3D: React.FC<HubzCharacter3DProps> = ({
             <meshBasicMaterial color={OUTLINE_COLOR} side={THREE.BackSide} />
           </mesh>
 
-          <CurvedStickLimb start={lSh} ctrl={lCtrl} end={lEnd} radius={0.031} endCapRadius={0.052} />
-          <CurvedStickLimb start={rSh} ctrl={rCtrl} end={rEnd} radius={0.031} endCapRadius={0.052} />
+          <CurvedStickLimb start={lShDyn} ctrl={lCtrl} end={lEnd} radius={0.031} endCapRadius={0.052} />
+          <CurvedStickLimb start={rShDyn} ctrl={rCtrl} end={rEnd} radius={0.031} endCapRadius={0.052} />
 
           {action === "touch-stone" && dt < 1.35 && (
             /* Contractor yellow-and-black tape measure smoothly tucked into Aji's pocket! */
