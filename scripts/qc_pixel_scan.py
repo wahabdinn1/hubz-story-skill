@@ -138,6 +138,11 @@ def lint_kit_json(kit_path: Path) -> bool:
     if pinned.lstrip().startswith(">"):
         errors.append("pinnedComment_has_leading_blockquote_gt")
 
+    if "youtubeDescription" in data and not str(data.get("youtubeCaption") or "").strip():
+        errors.append("use_youtubeCaption_not_youtubeDescription")
+    elif not str(data.get("youtubeCaption") or "").strip():
+        errors.append("missing_youtubeCaption")
+
     # YouTube Data API v3 total tag budget guard (matches local-social-publisher sanitizeYouTubeTags)
     raw_tags = data.get("youtubeTags") or []
     tags = [str(t).strip() for t in raw_tags if str(t).strip()]
