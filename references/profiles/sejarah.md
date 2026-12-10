@@ -12,13 +12,12 @@ Load this profile whenever producing World History, archaeology, engineering her
 
 ---
 
-## 2. Smart Hybrid Staging (`~70%` 2.5D Sinematik + `~30%` 3D PBR Hero) & Empathetic Tragedy Rules
+## 2. Visual Modes (`Full-3D Parable` Default vs `Smart Hybrid` Archival Tragedies)
 
-- **Light Engineering / Archaeology Topics (Giza, Great Wall, Troy, Gunung Padang):** Pair expressive White-Glove Stickman host (`<PaperCutSprite3D />`) wearing period-appropriate wardrobe inside **rich 2.5D illustrated depth-parallax scenes (`~70%`)** with **1-2 bespoke 3D PBR Hero Cutaways/Maps (`~30%`)** for structural or stratigraphic revelations + forensic moves (`HubzInvestigationMoves.tsx`).
+- **Character-Driven History / Archaeology Parables (Default, e.g. Gunung Padang, Giza, Troy, Great Wall):** Use **100% Full-3D Parable Mode (`0` `gflow` credits)** with `assets/HubzCharacter3D.tsx` (pure-black 3D Bezier limbs + choreographed `dt` acting + 30fps `scripts/extract_lipsync.py` lip-sync gated by `talkRanges`), `assets/HubzCaptionID.tsx` (Indonesian DP semantic 2-4 word phrases + automatic numerals `2026`, `27.000`, `3,57`, `14`), bespoke 3D stages & physical setpieces (archive desks, slamming stamps, outdoor map tables; never flat dark-void phones), and golden-dawn bookend callback.
 - **Sensitive & Tragic Topics (Pompeii, Titanic, Black Death, Hiroshima):**
   - Strictly factual, empathetic, neutral storytelling. Never glorify weapons/violence and never use graphic gore or shock clickbait.
-  - Render **dignified 2.5D archival/monochrome depth-parallax illustrations** for human atmosphere and historical locations, paired with calm **3D PBR technical cutaways or map stages** (`deep-monochrome`, `volcanic-ash`, `abyss-ocean`): zero playful cartoon tone.
-- **Act 5 Finale:** Close with `<Stickman3D pose="lantern" showLantern />` (calm non-glaring 3D lantern mascot) inside the episode's golden-dusk stage.
+  - Render **dignified Smart Hybrid 2.5D archival/monochrome depth-parallax illustrations** for human atmosphere and historical locations, paired with calm **3D PBR technical cutaways or map stages** (`deep-monochrome`, `volcanic-ash`, `abyss-ocean`): zero playful cartoon tone. Close with `<Stickman3D pose="lantern" showLantern />`.
 
 ---
 
@@ -26,5 +25,5 @@ Load this profile whenever producing World History, archaeology, engineering her
 
 - **Voice (`scripts/gemini_tts_gen.py --pillar sejarah`):** Cinematic, dramatic short-documentary narration (`130-136 WPM`, `0.70s` hook breath, `1.05s` Hush Silence).
 - **48 kHz Music Palette:** Tense low `cellos`/`contrabass`, `timpani`, `guitar_nylon` pluck, swelling `violins` on historical revelations.
-- **Facebook Hook Rule (`scripts/fb_caption_gen.py --mode sejarah`):** Line 1 matches YouTube title verbatim (curiosity question or 2nd-person dilemma naming the concrete subject), `<=200` chars body, `0` episode labels, `0` hashtags, `0` URLs in body.
-- **Clean Thumbnail (`scripts/make_thumbnails.py --pillar sejarah --clean`):** Cross-blend two caption-free 3D frames (`--bg` + `--bg2`) + expressive Stickman (`--actor`) + 2-3 massive bold words + optional 1 numeric `--stat-badge`.
+- **YouTube Shorts & Publishing Defaults:** Category **`People & Blogs`**, compact description `150-300` chars, `6-8` clean lowercase backend tags, casual first/pinned comment (`<=200`c, zero textbook lecture), and `fb_caption_gen.py --mode sejarah` (`0` hashtags/URLs in FB body).
+- **Clean Thumbnail:** For Full-3D Parable episodes, render a clean subtitle-free 3D crisis/conflict frame (`--props='{"hideCaptions":true}'` -> `thumbnail-9x16.png` + focused `16:9` crop). For Smart Hybrid archival episodes, use `scripts/make_thumbnails.py --pillar sejarah --clean`.

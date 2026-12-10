@@ -12,9 +12,10 @@ Load this profile whenever producing Popular Science, physics, geology, aviation
 
 ---
 
-## 2. Smart Hybrid Staging (`~65%` 3D PBR Hero + `~35%` 2.5D Human Hook) & Accuracy Guard
+## 2. Visual Modes (`Full-3D Parable` / `Smart Hybrid 3D Hero`) & Accuracy Guard
 
-- **Hero 3D Technical Stages (`~65%`):** Build bespoke 3D PBR cutaways, topographic maps, tectonic cross-sections, planetary globes, or orbital/physics simulations inside `<Ep>World3DStages.tsx` with `WorldAtmosphere3D` + 3-pass `LemoPostFX3D`. Omit the Stickman completely on pure cutaway/map/macro shots so the scientific mechanism commands 100% of the frame.
+- **Full-3D Everyday Science & Myth-Busting Parables (`0` `gflow` credits):** For character-driven science conflicts/debates, use `assets/HubzCharacter3D.tsx` (pure-black 3D Bezier limbs + choreographed `dt` acting + 30fps `scripts/extract_lipsync.py` lip-sync), `assets/HubzCaptionID.tsx` (DP semantic Indonesian captions + numerals), bespoke 3D physical setpieces (labs, field map tables, cutaways), and `LemoPostFX3D`.
+- **Hero 3D Technical Stages (`~65%` in Smart Hybrid):** Build bespoke 3D PBR cutaways, topographic maps, tectonic cross-sections, planetary globes, or orbital/physics simulations inside `<Ep>World3DStages.tsx` with `WorldAtmosphere3D` + 3-pass `LemoPostFX3D`. Omit the Stickman completely on pure cutaway/map/macro shots so the scientific mechanism commands 100% of the frame.
 - **2.5D Cinematic Human Hooks (`~35%`):** Use `gflow_batch_gen.py` + `depth_map_gen.py` parallax backdrops + expressive `<PaperCutSprite3D />` Stickman for relatable human openings, real-world everyday impact (e.g., coastal flooding, night-sky stargazing, terrace heat), and calm Act 5 reflection.
 - **Physical Correctness Checks:**
   - Verify directional accuracy (e.g., Earth rotates west-to-east, subduction slab angle, jet engine intake -> compressor -> combustion -> turbine flow, geographic island positions).
@@ -28,5 +29,5 @@ Load this profile whenever producing Popular Science, physics, geology, aviation
 
 - **Voice (`scripts/gemini_tts_gen.py --pillar sains`):** Crisp, curious, energetic cinematic science narration (`130-136 WPM`, `0.70s` hook breath, `1.05s` Hush Silence right before the decisive physical reveal).
 - **48 kHz Music Palette:** Crisp `harp`/`marimba`/`glass` pulse, warm `cellos` & `cellos_pizz` bed, `timpani` accents, `flute`/`violins` on discoveries + synced physical foley SFX (`sfx.py`).
-- **Facebook Hook Rule (`scripts/fb_caption_gen.py --mode sains`):** Line 1 matches YouTube title verbatim, `<=200` chars body, `0` episode labels, `0` hashtags, `0` URLs in body.
-- **Clean Thumbnail (`scripts/make_thumbnails.py --pillar sains --clean`):** Cross-blend two caption-free 3D frames (e.g., phenomenon + 3D cutaway) + pointing Host + 2-3 bold words + optional crisp numeric `--stat-badge` (e.g., `2.000°C`).
+- **YouTube Shorts & Publishing Defaults:** Category **`People & Blogs`**, compact description `150-300` chars, `6-8` clean lowercase backend tags, casual first/pinned comment (`<=200`c, zero textbook lecture), and `fb_caption_gen.py --mode sains` (`0` hashtags/URLs in FB body).
+- **Clean Thumbnail:** For Full-3D Parable episodes, render a clean subtitle-free 3D peak-tension frame (`--props='{"hideCaptions":true}'` -> `thumbnail-9x16.png` + focused `16:9` crop). For Smart Hybrid episodes, use `scripts/make_thumbnails.py --pillar sains --clean`.
