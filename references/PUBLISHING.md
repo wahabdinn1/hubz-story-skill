@@ -1,4 +1,4 @@
-# Hubz Story (`v1.4.0`): Multi-Platform Publishing Guide (`PUBLISHING.md`)
+# Hubz Story (`v1.5.0`): Multi-Platform Publishing Guide (`PUBLISHING.md`)
 
 Gate 2 social metadata, Keyword Mapping Table, color-coded dual thumbnails, linters, and Season 2 Obsidian Content Tracker protocol. Wait for explicit user approval at Gate 2 before writing `publishing/metadata.md`, rendering thumbnails, or marking Obsidian `Siap Upload`.
 
@@ -35,12 +35,12 @@ Gate 2 social metadata, Keyword Mapping Table, color-coded dual thumbnails, lint
      <judul 2>
      <judul 3>
      ```
-   - **Compact SEO Description (`150-300` chars) & Parser-Safe Backend Tags (`<= 480` chars):** Put the YouTube description inside `### YouTube Shorts (Deskripsi ...)`, front-loading the primary search query inside the **first `100` chars** + `1` stance question + `3-5` all-lowercase hashtags (`#shorts` included; omit `Sumber:` / reference lines and disclaimer blocks from captions since sources stay on-screen and in Obsidian). For **Opsi C (*Trojan Horse Science*)** episodes, you may include a compact **2-3 bullet practical checklist** (no ending spoilers) so viewers open and read the description while the Short loops. Immediately follow with the exact bold label and single inline backtick line (NEVER an H4 `#### Backend Tags` fenced block):
+   - **Compact SEO Description (`150-300` chars), Category `People & Blogs`, & Clean Backend Tags (`6-8` tags, `<= 200` chars ideal, `<= 480` hard max):** Put the YouTube description inside `### YouTube Shorts (Deskripsi ...)`: strictly **`150-300` chars** (`1-2` crisp hook/turn sentences front-loading the subject inside the first `100` chars + `1` short stance question + `3-5` all-lowercase hashtags including `#shorts`; never bloat Shorts descriptions into `700+` char multi-bullet fact walls or `Sumber:`/disclaimer blocks since facts stay on-screen and in Obsidian). Set YouTube Category to **`People & Blogs`** for storytelling Shorts (broader story feed distribution than `Education`). Immediately follow with the exact bold label and single inline backtick line (NEVER an H4 `#### Backend Tags` fenced block):
      ```markdown
-     **Tags backend YouTube Studio (`10-13` tag, semua lowercase, total `<= 480` karakter):**
+     **Tags backend YouTube Studio (`6-8` tag bersih, semua lowercase, total `<= 480` karakter):**
      `tag1, tag2, tag3, ...`
      ```
-     Zero chapter timelines (`00:00`), zero boilerplate series labels; `10-13` (`<=15`) concise all-lowercase tags ordered most-important first and strictly obeying `sum(len(t)) + 2 * (count - 1) <= 480` (matching YouTube's 500-char API cap); zero `#fyp`/`#viral`/`#reels`.
+     Zero chapter timelines (`00:00`), zero boilerplate series labels; `6-8` concise all-lowercase niche tags ordered most-important first and strictly obeying `sum(len(t)) + 2 * (count - 1) <= 480` (matching YouTube's 500-char API cap); zero `#fyp`/`#viral`/`#reels`.
    - **Playlist & Related Video Funnel:** Assign to `Sejarah Dunia` or `Sains Populer`. When a related Hubz Long-Form `16:9` episode exists, attach it via YouTube Studio's **Related Video** link on the Short to funnel Shorts viewers directly into long-form watch sessions.
 2. **Instagram Reels (`ig-caption` Short-First Mode · Formula: Curiosity Gap + DM Share CTA):**
    - **Sweet-spot length: `80-200` chars body** (ideal `138-150` chars). Line 1 MUST be **`<=90` chars** so it lands uncut before `... more` with the main keyword inside the visible window.
@@ -57,7 +57,7 @@ Gate 2 social metadata, Keyword Mapping Table, color-coded dual thumbnails, lint
    - Truthful REACH config: Cover `9:16` (`thumbnail-9x16.png`), `Privacy: Public`, `Comments/Duet/Stitch: ON`, **`Disclosure: AI-generated / AIGC label: ON (ilustrasi & VO AI)`**, `Delivery: Inbox Draft (Hubz Publisher)`.
 5. **Required `metadata.md` Sections, Objection-Killer Pinned Comment & Final Lints:**
    - Include `## 4. Pinned Comment` and `## 5. Pre-Publish Checklist`.
-   - **Objection-Killer or Creator-Confession Pinned Comment (`<= 260` chars, Hubz Publisher Parser Contract):** Never repeat the caption or paste a dry bibliography wall in `## 4. Pinned Comment`. Keep it **`<= 260` chars** so the closing question stays 100% visible above YouTube's mobile `Read more` fold: write **1 short bonus fact, objection-killer, or candid personal creator confession + 1 crisp side-picking dilemma question** directly as a **column-0 Markdown blockquote (`> ...`)**: `local-social-publisher/src/features/hubz-importer/parser.ts` ONLY reads lines starting with `>` at column 0 inside `## 4. Pinned Comment`! Put any optional Facebook YouTube URL or TikTok First Comment note on normal bullet lines below the blockquote so they don't overwrite the parsed `pinnedComment`.
+   - **Casual Creator-Voice Pinned / First Comment (`<= 200` chars ideal, `260` hard max, Anti-Textbook Rule):** Never repeat the caption, recap numbers/data like a textbook lecture, or paste a bibliography wall in `## 4. Pinned Comment`. Write **1-2 casual spoken Indonesian sentences** like chatting with a friend (*"Jujur dulu aku juga sempat percaya..."*, zero stiff academic phrasing) + **1 natural side-picking question**, formatted as a **column-0 Markdown blockquote (`> ...`)** (`local-social-publisher/src/features/hubz-importer/parser.ts` ONLY reads lines starting with `>` at column 0 inside `## 4. Pinned Comment`). Keep the TikTok First Comment equally casual while weaving in the secondary keyword naturally. Put any optional Facebook YouTube URL or TikTok First Comment note on normal bullet lines below the blockquote so they do not overwrite the parsed `pinnedComment`.
    - Full 4-step Humanizer pass: zero `bukan X melainkan Y`, zero forced triads, zero em-dashes (`U+2014`).
    - Must pass ALL THREE (all bundled inside `scripts/`):
      - `python .agents/skills/hubz-story-skill/scripts/qc_pixel_scan.py --metadata projects/season-<N>/<ep>/publishing/metadata.md` (`QC_CHECK_PASS`)
@@ -78,9 +78,9 @@ python .agents/skills/hubz-story-skill/scripts/make_thumbnails.py `
   --bg bg_thumb_volcano3d.png --bg2 bg_thumb_jet3d.png --actor host_sains_1.png
 ```
 - **Clean High-CTR Composition Rules:**
-  - Extract clean caption-free 3D frames directly from the rendered video (`--bg` + optional `--bg2` smooth cross-blend) + expressive White-Glove Stickman pointing at the focal hazard/mystery (`--actor`).
-  - Use **2-3 massive bold words** (`White` line 1 / `Gold #FFD700` line 2 with thick `#1A1A2E` stroke) that never repeat words in the YouTube title, plus at most **1 crisp numeric `--stat-badge`** (e.g. `2.000°C`): **no `S2-02 · SAINS POPULER` or source pill clutter**.
-  - Locked safe zones: `9:16` headline in upper safe zone (`y=335/490`, bottom `~300px` clear of UI captions & right-side icons); `16:9` bottom-right clear of YT duration badge. Visually inspect BOTH PNGs via `read_file`.
+  - **Full-3D Parable Shorts (Recommended Default):** Render a **100% clean subtitle-free crisis/emotion frame** directly from the 3D scene (`--props='{"hideCaptions":true}'` via `remotion still` -> `publishing/thumbnail-9x16.png` `1080x1920`, plus tight upper-center `1280x720` crop -> `publishing/thumbnail-16x9.png`). Pick the peak facial tension or conflict beat (e.g., panicked expression encircled by 3D backlash cards or slamming stamp), NEVER a flat calm pose or text-cluttered poster.
+  - **Smart Hybrid Shorts (`make_thumbnails.py --clean`):** Extract clean caption-free 3D frames directly from the rendered video (`--bg` + optional `--bg2` smooth cross-blend) + expressive White-Glove Stickman pointing at the focal hazard/mystery (`--actor`), with **2-3 massive bold words** (`White` line 1 / `Gold #FFD700` line 2 with thick `#1A1A2E` stroke) that never repeat words in the YouTube title, plus at most **1 crisp numeric `--stat-badge`** (e.g. `2.000°C`): **no `S2-02 · SAINS POPULER` or source pill clutter**.
+  - Locked safe zones: `9:16` focal face/headline in upper safe zone (bottom `~300px` clear of UI captions & right-side icons); `16:9` bottom-right clear of YT duration badge. Visually inspect BOTH PNGs via `read_file`.
 
 ---
 
