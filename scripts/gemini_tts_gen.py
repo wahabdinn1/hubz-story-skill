@@ -114,7 +114,8 @@ def probe_duration(path: Path) -> float:
 def load_gemini_key_pool(env_file: Path | None) -> list[tuple[str, str]]:
     pool: list[tuple[str, str]] = []
     seen: set[str] = set()
-    for name in ("GEMINI_API_KEY", "GEMINI_API_KEY_1", "GEMINI_API_KEY_2", "GEMINI_API_KEY_3"):
+    key_names = ["GEMINI_API_KEY"] + [f"GEMINI_API_KEY_{i}" for i in range(1, 11)]
+    for name in key_names:
         val = load_env_value(name, env_path=env_file)
         if val and val not in seen:
             seen.add(val)
