@@ -16,8 +16,8 @@ Load this profile whenever producing World History, archaeology, engineering her
 
 - **Character-Driven History / Archaeology Parables (Default, e.g. Gunung Padang, Giza, Troy, Great Wall):** Use **100% Full-3D Parable Mode (`0` `gflow` credits)** with `assets/HubzCharacter3D.tsx` (pure-black 3D Bezier limbs + choreographed `dt` acting + 30fps `scripts/extract_lipsync.py` lip-sync gated by `talkRanges`), `assets/HubzCaptionID.tsx` (Indonesian DP semantic 2-4 word phrases + automatic numerals `2026`, `27.000`, `3,57`, `14`), bespoke 3D stages & physical setpieces (archive desks, slamming stamps, outdoor map tables; never flat dark-void phones), and golden-dawn bookend callback.
 - **Sensitive & Tragic Topics (Pompeii, Titanic, Black Death, Hiroshima):**
-  - Strictly factual, empathetic, neutral storytelling. Never glorify weapons/violence and never use graphic gore or shock clickbait.
-  - Render **dignified Smart Hybrid 2.5D archival/monochrome depth-parallax illustrations** for human atmosphere and historical locations, paired with calm **3D PBR technical cutaways or map stages** (`deep-monochrome`, `volcanic-ash`, `abyss-ocean`): zero playful cartoon tone. Close with `<Stickman3D pose="lantern" showLantern />`.
+  - Strictly factual, empathetic, dignified storytelling. Never glorify weapons/violence and never use graphic gore, comedy, goofy gags, or smiling poses.
+  - **Still Use Full-3D Narrative Drama (Never Dry Fact Reports):** Keep the exact same character-driven 6-act storytelling rhythm as `S2-09` (named historical/human perspective with quiet dialogue & `HubzCharacter3D` restrained expressions, `"Jadi begini."` bridge, 3D PBR technical cutaway woven into the character's turning point, resonant quiet bookend) inside dignified **`deep-monochrome` / `abyss-ocean` / `sepia-dusk`** 3D PBR palettes.
 
 ---
 
