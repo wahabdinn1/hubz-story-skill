@@ -74,6 +74,8 @@ TEXTBOOK_TELLS_RE = re.compile(
     r"mengalami\s+(?:peningkatan|penurunan|perubahan)|"
     r"berdasarkan\s+(?:penelitian|studi|data|riset)|"
     r"melakukan\s+penelitian|poin\s+pertama|poin\s+kedua|"
+    r"resmi\s+ditetapkan\s+sebagai|berfungsi\s+(?:untuk|sebagai)|"
+    r"mensyaratkan|supaya\s+tidak|itu\s+alasan|"
     r"bukan\s+\S+(?:\s+\S+){0,3},?\s+melainkan"
     r")\b",
     re.I,
