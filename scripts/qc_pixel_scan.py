@@ -372,6 +372,7 @@ def audit_3d_src(src_dir: Path) -> bool:
         "HubzEvidenceDesk.tsx",
         "HubzCrowdSim.tsx",
         "HubzMapDive3D.tsx",
+        "HubzWhiteboardCard.tsx",
         "Root.tsx",
     }
     tsx_files = sorted(

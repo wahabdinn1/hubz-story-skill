@@ -69,8 +69,8 @@ PILLAR_TONE = {
         "dan tutup dengan nada hangat yang membuat pendengar terpukau. Ucapkan istilah sains dan satuan angka secara fasih."
     ),
     "longform": (
-        "Bacakan narasi dokumenter panjang berikut dalam bahasa Indonesia lisan baku-natural yang hangat, tenang, "
-        "akrab, dan nyaman didengar selama 10 hingga 12 menit (~135-145 WPM). Jaga ritme stabil, jeda napas alami "
+        "Bacakan narasi simulasi dokumenter panjang berikut dalam bahasa Indonesia lisan baku-natural yang hangat, tenang, "
+        "akrab, dan nyaman didengar selama 13 hingga 15 menit (~122-134 WPM). Jaga ritme santai bercerita, jeda napas alami "
         "antar gagasan, dan artikulasi jernih untuk angka, istilah medis, serta nama lembaga riset."
     ),
 }
@@ -148,9 +148,9 @@ def call_gemini_tts(
                 ln = raw_ln.strip()
                 if not ln:
                     continue
-                m = re.match(r"^(Wanita|Cindy|Sari|Host|Aji|Pak\s+Joko)\s*:\s*(.+)$", ln, flags=re.IGNORECASE)
+                m = re.match(r"^(Wanita|Cindy|Sari|Ibu|Host|Aji|Pak\s+Joko)\s*:\s*(.+)$", ln, flags=re.IGNORECASE)
                 if m:
-                    spk_voice = female_voice if m.group(1).lower() in ("wanita", "cindy", "sari") else voice_name
+                    spk_voice = female_voice if m.group(1).lower() in ("wanita", "cindy", "sari", "ibu") else voice_name
                     txt = m.group(2).strip()
                 else:
                     spk_voice, txt = voice_name, ln

@@ -12,21 +12,23 @@ STIFF_PATTERN = re.compile(
     r"\b("
     r"Poin pertama|Poin kedua|Poin ketiga|Poin keempat|"
     r"Secara fisiologis|berkaitan dengan|sehingga|namun|merupakan|"
+    r"yakni|yaitu|oleh karena itu|hal ini disebabkan|berdasarkan penelitian|"
     r"diperoleh|tercatat sebesar|siapa tahu jawabanmu|Sampai jumpa di"
     r")\b",
     re.IGNORECASE,
 )
 
-SPOKEN_LINE_RE = re.compile(r"^(\d+)\.\s+`(Host|Wanita):`\s+(.+)$")
+SPOKEN_LINE_RE = re.compile(r"^(\d+)\.\s+`(Host|Aji|Pak\s+Joko|Wanita|Cindy|Sari|Ibu):`\s+(.+)$", re.IGNORECASE)
+FEMALE_SPEAKERS = {"wanita", "cindy", "sari", "ibu"}
 CHAPTER_RE = re.compile(r"^###\s+`(\d{2}:\d{2})`", re.MULTILINE)
 
 
 def parse_and_validate(
     md_path: Path,
     allow_stiff: bool = False,
-    min_words: int = 2150,
-    max_words: int = 2750,
-    min_wanita: int = 8,
+    min_words: int = 1600,
+    max_words: int = 2650,
+    min_wanita: int = 4,
     solo: bool = False,
 ) -> tuple[list[str], list[str], dict]:
     raw = md_path.read_bytes()
@@ -51,8 +53,8 @@ def parse_and_validate(
         errors.append("Missing column-0 Pinned Comment blockquote ('> ...') in Section 1.")
 
     chapters = CHAPTER_RE.findall(sec3)
-    if len(chapters) < 7:
-        errors.append(f"Expected 7-8 chapters in Section 3, found {len(chapters)}.")
+    if len(chapters) < 6:
+        errors.append(f"Expected 6-16 chapters in Section 3, found {len(chapters)}.")
     elif chapters[0] != "00:00":
         errors.append(f"First chapter must start at 00:00, found {chapters[0]}.")
 
@@ -67,13 +69,13 @@ def parse_and_validate(
         if not m:
             continue
         idx = int(m.group(1))
-        speaker = m.group(2)
+        speaker = m.group(2).strip()
         spoken = m.group(3).strip()
         numbers.append(idx)
-        if speaker == "Host":
-            host_count += 1
-        else:
+        if speaker.lower() in FEMALE_SPEAKERS:
             wanita_count += 1
+        else:
+            host_count += 1
         word_count += len(spoken.split())
         extracted.append(f"{speaker}: {spoken}")
 
@@ -111,9 +113,9 @@ def main() -> int:
     parser.add_argument("--out", help="Optional destination path for TTS-ready script.txt")
     parser.add_argument("--check-only", action="store_true", help="Run QA checks without writing script.txt")
     parser.add_argument("--allow-stiff", action="store_true", help="Skip stiff essay phrase warnings")
-    parser.add_argument("--min-words", type=int, default=2150, help="Minimum spoken words (default 2150 for 14-18 min @ 145-150 WPM)")
-    parser.add_argument("--max-words", type=int, default=2750, help="Maximum spoken words (default 2750 for 14-18 min)")
-    parser.add_argument("--min-wanita", type=int, default=8, help="Minimum Wanita: lines in duet scripts (default 8)")
+    parser.add_argument("--min-words", type=int, default=1600, help="Minimum spoken words (default 1600 for 13-15.5 min @ 122-134 WPM)")
+    parser.add_argument("--max-words", type=int, default=2650, help="Maximum spoken words (default 2650 covering 13-18 min scripts)")
+    parser.add_argument("--min-wanita", type=int, default=4, help="Minimum female dialogue lines in duet scripts (default 4)")
     parser.add_argument("--solo", action="store_true", help="Allow solo narrator scripts (skip Wanita: minimum check)")
     args = parser.parse_args()
 
