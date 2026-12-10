@@ -283,6 +283,82 @@ def lint_gate1_short(ep_dir: Path) -> bool:
     return len(errors) == 0
 
 
+def _extract_balanced(text: str, open_idx: int, open_ch: str, close_ch: str) -> tuple[str, int]:
+    depth = 0
+    for i in range(open_idx, len(text)):
+        ch = text[i]
+        if ch == open_ch:
+            depth += 1
+        elif ch == close_ch:
+            depth -= 1
+            if depth == 0:
+                return text[open_idx : i + 1], i + 1
+    return "", open_idx + 1
+
+
+def _audit_char_spacing(combined: str) -> tuple[list[str], list[str]]:
+    """Scan shot `chars: [ ... ]` arrays for horizontal head/hat-brim collision risks."""
+    errors: list[str] = []
+    warnings: list[str] = []
+    pos_re = re.compile(r"\bpos\s*:\s*\[\s*(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)\s*\]")
+    pos_end_re = re.compile(r"\bposEnd\s*:\s*\[\s*(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)\s*\]")
+    hat_re = re.compile(r"\b(jokoBase|pak-joko)\b", re.I)
+
+    for m in re.finditer(r"\bchars\s*:\s*\[", combined):
+        arr_start = combined.find("[", m.start())
+        arr_text, _ = _extract_balanced(combined, arr_start, "[", "]")
+        if not arr_text:
+            continue
+        # Nearest preceding shot id for clear diagnostics
+        pre = combined[max(0, m.start() - 600) : m.start()]
+        ids = re.findall(r'\bid\s*:\s*["\']([^"\']+)["\']', pre)
+        shot_id = ids[-1] if ids else f"offset_{m.start()}"
+
+        # Parse top-level character objects inside chars: [ ... ]
+        chars = []
+        i = 1
+        while i < len(arr_text) - 1:
+            if arr_text[i] == "{":
+                obj, nxt = _extract_balanced(arr_text, i, "{", "}")
+                pm = pos_re.search(obj)
+                if pm:
+                    em = pos_end_re.search(obj)
+                    x, y, z = float(pm.group(1)), float(pm.group(2)), float(pm.group(3))
+                    ex, ey, ez = (float(em.group(1)), float(em.group(2)), float(em.group(3))) if em else (x, y, z)
+                    chars.append({
+                        "start": (x, y, z),
+                        "end": (ex, ey, ez) if em else None,
+                        "hat": bool(hat_re.search(obj)),
+                    })
+                i = nxt
+            else:
+                i += 1
+
+        is_group = len(chars) >= 3
+        for a_idx in range(len(chars)):
+            for b_idx in range(a_idx + 1, len(chars)):
+                ca, cb = chars[a_idx], chars[b_idx]
+                has_hat = ca["hat"] or cb["hat"]
+                phases = [("start", ca["start"], cb["start"])]
+                if ca["end"] is not None or cb["end"] is not None:
+                    phases.append(("end", ca["end"] or ca["start"], cb["end"] or cb["start"]))
+                for phase, pa, pb in phases:
+                    xa, _, za = pa
+                    xb, _, zb = pb
+                    if abs(za - zb) >= 0.45:
+                        continue
+                    dx = round(abs(xa - xb), 2)
+                    err_thr = (0.70 if is_group else 0.85) if has_hat else (0.62 if is_group else 0.72)
+                    warn_thr = (0.90 if is_group else 0.98) if has_hat else (0.76 if is_group else 0.82)
+                    if dx < err_thr:
+                        tag = "hat_brim_clip" if has_hat else "char_head_clip"
+                        errors.append(f"{tag}({shot_id}:{phase} dx={dx}<{err_thr})")
+                    elif dx < warn_thr:
+                        tag = "tight_hat_spacing" if has_hat else "tight_char_spacing"
+                        warnings.append(f"{tag}({shot_id}:{phase} dx={dx}<{warn_thr})")
+    return errors, warnings
+
+
 def audit_3d_src(src_dir: Path) -> bool:
     """Static 3D asset-craft & anti-primitive hygiene audit for episode Remotion TSX scenes."""
     shared_skip = {
@@ -311,6 +387,10 @@ def audit_3d_src(src_dir: Path) -> bool:
     sculpt_re = re.compile(r"\b(?:ExtrudeGeometry|LatheGeometry|TubeGeometry|ShapeGeometry|extrudeGeometry|latheGeometry|tubeGeometry|shapeGeometry|BufferGeometry)\b")
     pbr_re = re.compile(r"\b(?:useProceduralPBRTextures|CanvasTexture|normalMap|roughnessMap|bumpMap)\b")
     ico_re = re.compile(r"\b(?:IcosahedronGeometry|icosahedronGeometry)\b")
+    bg2d_re = re.compile(
+        r"(?:useTexture|TextureLoader)[^\n;]{0,160}(?:bg_|backdrop|art/|/bg)[^\n;]{0,80}\.(?:jpg|jpeg|png|webp)",
+        re.I,
+    )
 
     prims = len(prim_re.findall(combined))
     sculpts = len(sculpt_re.findall(combined))
@@ -318,6 +398,7 @@ def audit_3d_src(src_dir: Path) -> bool:
     icos = len(ico_re.findall(combined))
     has_normals = "computeVertexNormals" in combined
     has_char = "HubzCharacter3D" in combined
+    is_hybrid_25d = "PaperCutSprite3D" in combined or "LivingMultiplaneWorld25D" in combined
 
     errors: list[str] = []
     warnings: list[str] = []
@@ -327,6 +408,12 @@ def audit_3d_src(src_dir: Path) -> bool:
         errors.append(f"untextured_plastic_3d(primitives={prims},pbr_hooks=0: use useProceduralPBRTextures or CanvasTexture)")
     if icos > 0 and not has_normals:
         errors.append(f"flat_faceted_icosahedron(count={icos}: use indexed SphereGeometry + computeVertexNormals)")
+    if has_char and not is_hybrid_25d and bg2d_re.search(combined):
+        errors.append("2d_ai_backdrop_in_full_3d_parable(keep Full-3D Parable 100% native Three.js without 2D bg image planes)")
+    if has_char:
+        sp_err, sp_warn = _audit_char_spacing(combined)
+        errors.extend(sp_err)
+        warnings.extend(sp_warn)
     if has_char and re.search(r"table|meja|desk", combined, re.I):
         warnings.append("verify_tabletop_clearance_y<=0.88_and_dz>=0.55_on_calibration_stills")
 
