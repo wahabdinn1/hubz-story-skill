@@ -65,6 +65,25 @@ def scan_video(mp4_path: Path, ignore_secs: set[int] | None = None) -> bool:
         return not (hard_bright or hard_dark or green_leak or mag_leak)
 
 
+TEXTBOOK_TELLS_RE = re.compile(
+    r"\b("
+    r"merupakan|yakni|yaitu|tersebut|sehingga|namun|"
+    r"oleh\s+karena\s+itu|hal\s+ini\s+(?:disebabkan|menunjukkan|membuktikan)|"
+    r"secara\s+(?:ilmiah|fisiologis|geologis|historis|teknis)|"
+    r"berkaitan\s+dengan|dapat\s+disimpulkan|"
+    r"mengalami\s+(?:peningkatan|penurunan|perubahan)|"
+    r"berdasarkan\s+(?:penelitian|studi|data|riset)|"
+    r"melakukan\s+penelitian|poin\s+pertama|poin\s+kedua|"
+    r"bukan\s+\S+(?:\s+\S+){0,3},?\s+melainkan"
+    r")\b",
+    re.I,
+)
+
+
+def find_textbook_tells(text: str) -> list[str]:
+    return sorted({m.group(0).lower() for m in TEXTBOOK_TELLS_RE.finditer(text)})
+
+
 def lint_metadata(md_path: Path) -> bool:
     text = md_path.read_text(encoding="utf-8")
     em = text.count("\u2014")
@@ -92,6 +111,13 @@ def lint_metadata(md_path: Path) -> bool:
     has_pinned_bq = bool(
         pinned_sec and any(ln.strip().startswith(">") and len(ln.strip()) > 2 for ln in pinned_sec.group(1).splitlines())
     )
+    fenced_blocks = "\n".join(re.findall(r"```[a-zA-Z0-9_-]*\r?\n([\s\S]*?)```", text))
+    pinned_lines = "\n".join(
+        ln.lstrip("> ").strip()
+        for ln in (pinned_sec.group(1).splitlines() if pinned_sec else [])
+        if ln.strip().startswith(">")
+    )
+    textbook_tells = find_textbook_tells(fenced_blocks + "\n" + pinned_lines)
 
     parser_missing = [
         name
@@ -110,7 +136,7 @@ def lint_metadata(md_path: Path) -> bool:
         f"METADATA_LINT em_dashes={em} phonetic_leaks={phon} total_tags={len(tags)} "
         f"uppercase_tags={up_tags} forbidden_tags={forbidden} timelines={len(timelines)} "
         f"pinned_section={has_pinned} checklist_section={has_checklist} "
-        f"publisher_contract_missing={parser_missing}"
+        f"textbook_tells={textbook_tells} publisher_contract_missing={parser_missing}"
     )
     return (
         em == 0
@@ -120,6 +146,7 @@ def lint_metadata(md_path: Path) -> bool:
         and len(timelines) == 0
         and has_pinned
         and has_checklist
+        and len(textbook_tells) == 0
         and len(parser_missing) == 0
     )
 
@@ -142,6 +169,14 @@ def lint_kit_json(kit_path: Path) -> bool:
         errors.append("use_youtubeCaption_not_youtubeDescription")
     elif not str(data.get("youtubeCaption") or "").strip():
         errors.append("missing_youtubeCaption")
+
+    kit_prose = "\n".join(
+        str(data.get(k) or "")
+        for k in ("youtubeCaption", "instagramCaption", "facebookCaption", "tiktokCaption", "pinnedComment")
+    )
+    kit_tells = find_textbook_tells(kit_prose)
+    if kit_tells:
+        errors.append(f"textbook_tells={kit_tells}")
 
     # YouTube Data API v3 total tag budget guard (matches local-social-publisher sanitizeYouTubeTags)
     raw_tags = data.get("youtubeTags") or []
@@ -210,6 +245,9 @@ def lint_gate1_short(ep_dir: Path) -> bool:
         errors.append(f"script_raw_digits_lines={digit_lines}")
     if re.search(r"[\u2014\u2013]| -- ", script_raw):
         errors.append("script_has_forbidden_dash")
+    script_tells = find_textbook_tells(script_raw)
+    if script_tells:
+        errors.append(f"script_textbook_tells={script_tells}")
     if re.search(r"[\u2014\u2013]| -- ", treat_raw):
         errors.append("treatment_has_forbidden_dash")
 
