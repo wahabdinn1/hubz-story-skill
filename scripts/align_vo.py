@@ -213,7 +213,7 @@ def main() -> int:
         return math.sqrt(sum(v * v for v in seg) / len(seg))
 
     def find_voiced_onset(w_start: float, w_end: float) -> float:
-        if (w_end - w_start) > 0.45 and rms_at(w_start, 0.04) < 0.014:
+        if (w_end - w_start) > 0.30 and rms_at(w_start, 0.04) < 0.014:
             t_scan = w_start
             seen_valley = rms_at(t_scan, 0.03) < 0.010
             while t_scan < w_end - 0.08:
@@ -223,14 +223,14 @@ def main() -> int:
                 elif seen_valley and r > 0.018:
                     return t_scan
                 t_scan += 0.01
-        elif rms_at(w_start, 0.03) > 0.018 and (w_end - w_start) > 0.75:
+        elif rms_at(w_start, 0.03) > 0.014 and (w_end - w_start) > 0.35:
             t_scan = w_start
-            seen_valley = False
+            valley_hits = 0
             while t_scan < w_end - 0.08:
                 r = rms_at(t_scan, 0.025)
-                if not seen_valley and r < 0.008:
-                    seen_valley = True
-                elif seen_valley and r > 0.018:
+                if r < 0.010:
+                    valley_hits += 1
+                elif valley_hits >= 4 and r > 0.018:
                     return t_scan
                 t_scan += 0.01
         return w_start

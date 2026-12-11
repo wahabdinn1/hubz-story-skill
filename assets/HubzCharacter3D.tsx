@@ -79,6 +79,8 @@ export interface HubzCharacter3DProps {
   action?: HubzCharAction;
   /** True ONLY during this character's direct-dialogue `talkRanges` (false during narrator lines). */
   talking?: boolean;
+  /** Smooth 0..1 speaking turn envelope so arms and torso ease smoothly across brief pauses. */
+  talkBlend?: number;
   /** Frame-exact audio-driven mouth openness from `lip_sync.json` (0=closed, 1=slight, 2=medium, 3=wide). */
   lipOpen?: number;
   /** Indonesian vowel shape from `lip_sync.json` (0=closed, 1=wide A/E, 2=round O/U, 3=narrow I). */
@@ -745,6 +747,7 @@ export const HubzCharacter3D: React.FC<HubzCharacter3DProps> = ({
   expr = "calm",
   action = "idle",
   talking = false,
+  talkBlend,
   lipOpen = 0,
   lipShape = 0,
   voiceEnergy = 0,
@@ -779,7 +782,7 @@ export const HubzCharacter3D: React.FC<HubzCharacter3DProps> = ({
   const rawBlink = blinkPhase > 3.18 ? Math.sin(((blinkPhase - 3.18) / 0.22) * Math.PI) : 0;
   const blinkBucket = Math.round(clamp(rawBlink) * 2) / 2;
 
-  const isActivelySpeaking = talking && (lipOpen > 0 || voiceEnergy > 0.08);
+  const speakWeight = smoothstep(clamp(talkBlend !== undefined ? talkBlend : talking ? 1 : 0));
   const effLipOpen = talking ? Math.max(0, Math.min(3, Math.round(lipOpen))) : 0;
   const effLipShape = talking ? Math.max(0, Math.min(3, Math.round(lipShape))) : 0;
   const effEnergy = talking ? clamp(voiceEnergy) : 0;
@@ -849,13 +852,17 @@ export const HubzCharacter3D: React.FC<HubzCharacter3DProps> = ({
     (action === "sweep" ? 0.14 + Math.abs(sweepCycle) * 0.04 : 0) +
     (isPulling ? -0.14 - pullEffort * 0.12 : 0) +
     (expr === "shock" && !isPulling ? -0.09 * easeOutCubic(dt / 0.25) : 0) +
-    effEnergy * 0.038;
+    effEnergy * 0.020 * speakWeight;
   const torsoYaw =
     (isWalking ? -0.09 * Math.sin(walkPh) : 0) +
     sweepCycle * 0.16 +
-    (isActivelySpeaking ? Math.sin(sec * 2.3 + seed) * (0.04 + effEnergy * 0.05) : Math.sin(sec * 0.9 + seed) * 0.03);
+    lerp(
+      Math.sin(sec * 0.95 + seed) * 0.03,
+      Math.sin(sec * 2.1 + seed) * (0.045 + effEnergy * 0.03),
+      speakWeight
+    );
 
-  const headBob = 0.009 * Math.sin(sec * 2.1 + seed + 1.0) + effEnergy * 0.012;
+  const headBob = 0.009 * Math.sin(sec * 2.1 + seed + 1.0) + effEnergy * 0.007 * speakWeight;
   const headRoll = 0.045 * Math.sin(sec * 1.25 + seed + 1.0) - shakeYaw * 0.16;
   const headYaw =
     action === "shake-head"
@@ -870,7 +877,7 @@ export const HubzCharacter3D: React.FC<HubzCharacter3DProps> = ({
         ? -0.22
         : expr === "nod"
           ? Math.sin(sec * 4.2) * 0.18 * smoothstep(1 - Math.max(0, dt - 1.5))
-          : effEnergy * 0.075 + Math.sin(sec * 1.7 + seed) * 0.022) + reactionNodRad(sec, nodAt, 12);
+          : effEnergy * 0.042 * speakWeight + Math.sin(sec * 1.7 + seed) * 0.022) + reactionNodRad(sec, nodAt, 12);
 
   const lSh: [number, number, number] = [-0.28, 0.13, 0.0];
   const rSh: [number, number, number] = [0.28, 0.13, 0.0];
@@ -969,14 +976,21 @@ export const HubzCharacter3D: React.FC<HubzCharacter3DProps> = ({
     lEnd = [-0.32, -0.28 + Math.max(0, swL) * 0.06, swL * 0.28 + 0.08];
     rCtrl = [0.36, -0.08, swR * 0.14 + 0.04];
     rEnd = [0.32, -0.28 + Math.max(0, swR) * 0.06, swR * 0.28 + 0.08];
-  } else if (isActivelySpeaking) {
-    const w1 = Math.sin(sec * 3.6 + seed);
-    const w2 = Math.sin(sec * 3.6 + seed - 0.65);
-    const lift = 0.04 + effEnergy * 0.09;
-    rCtrl = [0.43, -0.02 + w1 * 0.04 + lift * 0.5, 0.16];
-    rEnd = [0.34 + w2 * 0.05, 0.02 + w2 * 0.06 + lift, 0.34];
-    lCtrl = [-0.40, -0.07 - w1 * 0.03, 0.12];
-    lEnd = [-0.32 - w2 * 0.04, -0.14 - w2 * 0.04 + lift * 0.4, 0.24];
+  } else if (speakWeight > 0.001) {
+    const w1 = Math.sin(sec * 3.2 + seed);
+    const w2 = Math.sin(sec * 3.2 + seed - 0.65);
+    const lift = 0.04 + effEnergy * 0.055;
+    const isSeated = action === "sit-calm";
+    const amp = isSeated ? 0.65 : 1.0;
+    const yOff = isSeated ? -0.08 : 0.0;
+    const rCtrlTarget: [number, number, number] = [0.43, -0.02 + yOff + w1 * 0.035 * amp + lift * 0.5 * amp, 0.16];
+    const rEndTarget: [number, number, number] = [0.34 + w2 * 0.045 * amp, 0.02 + yOff + w2 * 0.05 * amp + lift * amp, isSeated ? 0.28 : 0.34];
+    const lCtrlTarget: [number, number, number] = [-0.40, -0.07 + yOff - w1 * 0.025 * amp, 0.12];
+    const lEndTarget: [number, number, number] = [-0.32 - w2 * 0.035 * amp, -0.14 + yOff - w2 * 0.035 * amp + lift * 0.4 * amp, isSeated ? 0.20 : 0.24];
+    rCtrl = lerp3(rCtrl, rCtrlTarget, speakWeight);
+    rEnd = lerp3(rEnd, rEndTarget, speakWeight);
+    lCtrl = lerp3(lCtrl, lCtrlTarget, speakWeight);
+    lEnd = lerp3(lEnd, lEndTarget, speakWeight);
   }
 
   // Opuscar shoulder-girdle lift (`TECHNIQUE.md` §10): shoulders rise & shift subtly forward whenever arms lift above waist
