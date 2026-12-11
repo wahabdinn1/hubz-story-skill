@@ -376,8 +376,6 @@ def main() -> int:
         n = max(1, round(t1 * FPS) - round(t0 * FPS))
         move = sh.get("move") or MOVES[k % len(MOVES)]
         long_shot = (t1 - t0) > float(plan.get("punch_after", 3.8))
-        axis = 0 if k % 3 == 2 else 1
-        sign = 1 if k % 2 == 0 else -1
         media = resolve_shot_media(run_dir, sh["id"])
         print(f"  [BUILD] {sh['id']} ({media.name}) {t0:.2f}s..{t1:.2f}s ({n}f) move={move}", flush=True)
 
@@ -393,13 +391,18 @@ def main() -> int:
 
             wf = None
             d = 1
+            cut_idx = k
             if k > 0 and j < len(WHIP_IN):
                 wf = WHIP_IN[j]
                 d = -1
+                cut_idx = k - 1
             elif k < len(spans) - 1 and j >= n - len(WHIP_OUT):
                 wf = WHIP_OUT[j - (n - len(WHIP_OUT))]
                 d = 1
+                cut_idx = k
             if wf:
+                axis = 0 if cut_idx % 3 == 2 else 1
+                sign = 1 if cut_idx % 2 == 0 else -1
                 size = arr.shape[axis]
                 off = int(wf[0] * size) * sign * (1 if d == 1 else -1) * -1
                 arr = blur_axis(shift_axis(arr, off, axis), max(2, int(wf[1] * sc)), axis)
