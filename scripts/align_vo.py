@@ -244,10 +244,10 @@ def main() -> int:
             b["start"] = onset
         true_onsets.append(onset)
 
-    def find_true_end(e_whisper: float, next_onset: float) -> float:
+    def find_true_end(e_whisper: float, next_onset: float, is_last: bool = False) -> float:
         win = int(0.02 * sr)
         hop = int(0.01 * sr)
-        hi = min(orig_dur, e_whisper + 0.35, next_onset - 0.12)
+        hi = min(orig_dur, e_whisper + 0.55) if is_last else min(orig_dur, e_whisper + 0.35, next_onset - 0.12)
         last_voiced = e_whisper
         pos = int(max(0.0, e_whisper - 0.05) * sr)
         hi_i = int(hi * sr)
@@ -257,7 +257,7 @@ def main() -> int:
             if rms > 0.012:
                 last_voiced = (pos + win) / sr
             pos += hop
-        return min(hi, last_voiced + 0.085)
+        return min(hi, last_voiced + (0.14 if is_last else 0.085))
 
     def find_true_start(s_onset: float, prev_end: float, is_first: bool = False) -> float:
         if is_first:
@@ -284,7 +284,7 @@ def main() -> int:
         prev_end = seg_specs[-1]["e_trim"] if i > 0 else 0.0
         next_onset = true_onsets[i + 1] if i + 1 < total_lines else orig_dur
         s_trim = find_true_start(true_onsets[i], prev_end, is_first=(i == 0))
-        e_trim = find_true_end(b["end"], next_onset)
+        e_trim = find_true_end(b["end"], next_onset, is_last=(i == total_lines - 1))
         if e_trim <= s_trim + 0.15:
             e_trim = min(orig_dur, b["end"] + 0.09)
         speech_total += (e_trim - s_trim)
