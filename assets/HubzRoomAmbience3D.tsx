@@ -290,24 +290,54 @@ export const SteamWisps3D: React.FC<{
   );
 };
 
-/** 6. Lightweight 2D CSS mood grade wash giving 3D rooms cinematic warmth or nocturnal coolness. */
+/** 6. Time-of-day 2D CSS mood grade wash giving 3D rooms unmistakable Siang / Sore / Malam cinematic atmosphere. */
 export const AmbienceGradeOverlay: React.FC<{ mood: AmbienceMood }> = ({ mood }) => {
-  const bg =
-    mood === "afternoon"
-      ? "radial-gradient(ellipse at 25% 18%, rgba(251,146,60,0.12) 0%, rgba(15,23,42,0.16) 100%)"
-      : mood === "night"
-        ? "radial-gradient(ellipse at 50% 35%, rgba(56,189,248,0.06) 0%, rgba(7,12,26,0.34) 100%)"
-        : "radial-gradient(ellipse at center, rgba(255,251,235,0.0) 62%, rgba(15,23,42,0.14) 100%)";
+  const cfg =
+    mood === "day"
+      ? {
+          wash: "linear-gradient(155deg, rgba(224,242,254,0.14) 0%, rgba(255,251,235,0.08) 46%, rgba(15,23,42,0.12) 100%)",
+          vignette: "radial-gradient(ellipse at 32% 22%, rgba(255,253,240,0.10) 0%, rgba(15,23,42,0.14) 100%)",
+        }
+      : mood === "afternoon"
+        ? {
+            wash: "linear-gradient(140deg, rgba(251,146,60,0.20) 0%, rgba(253,224,71,0.10) 44%, rgba(67,20,7,0.18) 100%)",
+            vignette: "radial-gradient(ellipse at 24% 18%, rgba(254,215,170,0.18) 0%, rgba(30,20,14,0.24) 100%)",
+          }
+        : mood === "night"
+          ? {
+              wash: "linear-gradient(180deg, rgba(15,23,42,0.28) 0%, rgba(30,58,138,0.16) 52%, rgba(2,6,23,0.42) 100%)",
+              vignette: "radial-gradient(ellipse at 52% 40%, rgba(253,224,71,0.06) 0%, rgba(4,9,22,0.46) 100%)",
+            }
+          : mood === "boardroom"
+            ? {
+                wash: "linear-gradient(160deg, rgba(241,245,249,0.08) 0%, rgba(148,163,184,0.04) 55%, rgba(15,23,42,0.16) 100%)",
+                vignette: "radial-gradient(ellipse at center, rgba(255,255,255,0.0) 58%, rgba(15,23,42,0.18) 100%)",
+              }
+            : {
+                wash: "linear-gradient(180deg, rgba(255,253,247,0.05) 0%, rgba(15,23,42,0.08) 100%)",
+                vignette: "radial-gradient(ellipse at center, rgba(255,255,255,0.0) 64%, rgba(15,23,42,0.12) 100%)",
+              };
 
   return (
-    <div
-      style={{
-        position: "absolute",
-        inset: 0,
-        pointerEvents: "none",
-        background: bg,
-        zIndex: 40,
-      }}
-    />
+    <>
+      <div
+        style={{
+          position: "absolute",
+          inset: 0,
+          pointerEvents: "none",
+          background: cfg.wash,
+          zIndex: 39,
+        }}
+      />
+      <div
+        style={{
+          position: "absolute",
+          inset: 0,
+          pointerEvents: "none",
+          background: cfg.vignette,
+          zIndex: 40,
+        }}
+      />
+    </>
   );
 };
