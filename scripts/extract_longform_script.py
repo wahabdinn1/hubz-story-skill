@@ -8,6 +8,17 @@ import re
 import sys
 from pathlib import Path
 
+_SCRIPT_DIR = str(Path(__file__).resolve().parent)
+if _SCRIPT_DIR not in sys.path:
+    sys.path.insert(0, _SCRIPT_DIR)
+
+try:
+    from qc_pixel_scan import find_forced_slang, find_solemn_slang, find_textbook_tells
+except ImportError:  # pragma: no cover - standalone fallback
+    find_textbook_tells = None  # type: ignore[assignment]
+    find_forced_slang = None  # type: ignore[assignment]
+    find_solemn_slang = None  # type: ignore[assignment]
+
 STIFF_PATTERN = re.compile(
     r"\b("
     r"Poin pertama|Poin kedua|Poin ketiga|Poin keempat|"
@@ -26,10 +37,11 @@ CHAPTER_RE = re.compile(r"^###\s+`(\d{2}:\d{2})`", re.MULTILINE)
 def parse_and_validate(
     md_path: Path,
     allow_stiff: bool = False,
-    min_words: int = 1600,
+    min_words: int = 1300,
     max_words: int = 2650,
     min_wanita: int = 4,
     solo: bool = False,
+    tone: str = "casual",
 ) -> tuple[list[str], list[str], dict]:
     raw = md_path.read_bytes()
     errors: list[str] = []
@@ -83,8 +95,18 @@ def parse_and_validate(
             errors.append(f"Line {idx} contains raw digit(s) in spoken text: {spoken[:70]}")
         if not allow_stiff:
             hits = STIFF_PATTERN.findall(spoken)
+            if find_textbook_tells is not None:
+                hits = sorted({h.lower() for h in hits} | set(find_textbook_tells(spoken)))
             if hits:
                 errors.append(f"Line {idx} contains stiff essay phrase(s) {hits}: {spoken[:70]}")
+            if find_forced_slang is not None:
+                forced_hits = find_forced_slang(spoken)
+                if forced_hits:
+                    errors.append(f"Line {idx} contains forced slang {forced_hits}: {spoken[:70]}")
+            if tone == "solemn" and find_solemn_slang is not None:
+                solemn_hits = find_solemn_slang(spoken)
+                if solemn_hits:
+                    errors.append(f"Line {idx} contains casual slang on solemn track {solemn_hits}: {spoken[:70]}")
 
     if not numbers:
         errors.append("No numbered spoken lines ('1. `Host:` ...') found in Section 3.")
@@ -113,10 +135,11 @@ def main() -> int:
     parser.add_argument("--out", help="Optional destination path for TTS-ready script.txt")
     parser.add_argument("--check-only", action="store_true", help="Run QA checks without writing script.txt")
     parser.add_argument("--allow-stiff", action="store_true", help="Skip stiff essay phrase warnings")
-    parser.add_argument("--min-words", type=int, default=1600, help="Minimum spoken words (default 1600 for 13-15.5 min @ 122-134 WPM)")
-    parser.add_argument("--max-words", type=int, default=2650, help="Maximum spoken words (default 2650 covering 13-18 min scripts)")
+    parser.add_argument("--min-words", type=int, default=1300, help="Minimum spoken words (default 1300 for 10-15.5 min @ 122-134 WPM)")
+    parser.add_argument("--max-words", type=int, default=2650, help="Maximum spoken words (default 2650 covering 10-18 min scripts)")
     parser.add_argument("--min-wanita", type=int, default=4, help="Minimum female dialogue lines in duet scripts (default 4)")
     parser.add_argument("--solo", action="store_true", help="Allow solo narrator scripts (skip Wanita: minimum check)")
+    parser.add_argument("--tone", choices=["casual", "solemn"], default="casual", help="Register check mode (default casual)")
     args = parser.parse_args()
 
     md_path = Path(args.md).expanduser().resolve()
@@ -131,6 +154,7 @@ def main() -> int:
         max_words=args.max_words,
         min_wanita=args.min_wanita,
         solo=args.solo,
+        tone=args.tone,
     )
     if errors:
         print(f"LONGFORM_EXTRACT_FAIL: {md_path.name} ({len(errors)} issue(s))", file=sys.stderr)

@@ -90,6 +90,69 @@ def find_textbook_tells(text: str) -> list[str]:
     return sorted({m.group(0).lower() for m in TEXTBOOK_TELLS_RE.finditer(text)})
 
 
+FORCED_SLANG_RE = re.compile(
+    r"\b("
+    r"mulur\s+memanjang|ngalirin|ngunci|nyobek|nyoret|nunjuk|ngangkat|"
+    r"ngapus|matiin|nenangin|tewasin|nyepetin|mandangin|buktiin|"
+    r"nyender\s+di\s+rumput|air\s+asing"
+    r")\b",
+    re.I,
+)
+SOLEMN_SLANG_RE = re.compile(
+    r"\b(doang|banget|nggak|udah|gitu|gini|kayak|aja|bakal|biar)\b",
+    re.I,
+)
+
+
+def find_forced_slang(text: str) -> list[str]:
+    return sorted({m.group(0).lower() for m in FORCED_SLANG_RE.finditer(text)})
+
+
+def find_solemn_slang(text: str) -> list[str]:
+    return sorted({m.group(0).lower() for m in SOLEMN_SLANG_RE.finditer(text)})
+
+
+def lint_script_text(
+    text: str, tone: str = "casual", word_bounds: tuple[int, int] | None = None
+) -> list[str]:
+    errors: list[str] = []
+    lines = [l.strip() for l in text.splitlines() if l.strip()]
+    words = re.findall(r"[A-Za-zÀ-ÿ0-9'-]+", text)
+    if word_bounds is not None:
+        lo, hi = word_bounds
+        if not (lo <= len(words) <= hi):
+            errors.append(f"script_words={len(words)}_outside_{lo}_{hi}")
+    digit_lines = [i + 1 for i, l in enumerate(lines) if re.search(r"\d", l)]
+    if digit_lines:
+        errors.append(f"script_raw_digits_lines={digit_lines}")
+    if re.search(r"[\u2014\u2013]| -- ", text):
+        errors.append("script_has_forbidden_dash")
+    tells = find_textbook_tells(text)
+    if tells:
+        errors.append(f"script_textbook_tells={tells}")
+    forced = find_forced_slang(text)
+    if forced:
+        errors.append(f"script_forced_slang={forced}")
+    if tone == "solemn":
+        solemn = find_solemn_slang(text)
+        if solemn:
+            errors.append(f"script_solemn_slang={solemn}")
+    return errors
+
+
+def lint_script_file(
+    script_path: Path, tone: str = "casual", word_bounds: tuple[int, int] | None = None
+) -> bool:
+    if not script_path.is_file():
+        print(f"SCRIPT_LINT file={script_path.name} errors=['missing_script']")
+        return False
+    raw = script_path.read_text(encoding="utf-8")
+    words = re.findall(r"[A-Za-zÀ-ÿ0-9'-]+", raw)
+    errors = lint_script_text(raw, tone=tone, word_bounds=word_bounds)
+    print(f"SCRIPT_LINT file={script_path.name} tone={tone} words={len(words)} errors={errors}")
+    return len(errors) == 0
+
+
 def lint_metadata(md_path: Path) -> bool:
     text = md_path.read_text(encoding="utf-8")
     em = text.count("\u2014")
@@ -225,7 +288,7 @@ def lint_kit_json(kit_path: Path) -> bool:
     return len(errors) == 0
 
 
-def lint_gate1_short(ep_dir: Path) -> bool:
+def lint_gate1_short(ep_dir: Path, tone: str = "casual") -> bool:
     """Deterministic Gate 1 validator for Shorts 9:16 (script.txt + TREATMENT.md)."""
     errors: list[str] = []
     script_path = ep_dir / "script.txt"
@@ -244,16 +307,7 @@ def lint_gate1_short(ep_dir: Path) -> bool:
     lines = [l.strip() for l in script_raw.splitlines() if l.strip()]
     words = re.findall(r"[A-Za-zÀ-ÿ0-9'-]+", script_raw)
 
-    if not (190 <= len(words) <= 255):
-        errors.append(f"script_words={len(words)}_outside_190_255")
-    digit_lines = [i + 1 for i, l in enumerate(lines) if re.search(r"\d", l)]
-    if digit_lines:
-        errors.append(f"script_raw_digits_lines={digit_lines}")
-    if re.search(r"[\u2014\u2013]| -- ", script_raw):
-        errors.append("script_has_forbidden_dash")
-    script_tells = find_textbook_tells(script_raw)
-    if script_tells:
-        errors.append(f"script_textbook_tells={script_tells}")
+    errors.extend(lint_script_text(script_raw, tone=tone, word_bounds=(190, 255)))
     if re.search(r"[\u2014\u2013]| -- ", treat_raw):
         errors.append("treatment_has_forbidden_dash")
 
@@ -438,6 +492,8 @@ def main():
     ap.add_argument("--metadata", help="Path to publishing/metadata.md")
     ap.add_argument("--kit", help="Path to publishing/kit.json (checks youtubeTags<=480 & thumbnailVariants)")
     ap.add_argument("--gate1-short", help="Path to Shorts episode dir (checks script.txt & TREATMENT.md before Gate 1)")
+    ap.add_argument("--script", help="Path to any script.txt file for Gate 1 voice/diction/dash preflight")
+    ap.add_argument("--tone", choices=["casual", "solemn"], default="casual", help="Register check mode (default casual)")
     ap.add_argument("--audit-3d", help="Path to episode remotion/src dir (checks 3D asset craft & PBR hygiene before calibration)")
     ap.add_argument(
         "--ignore-sec",
@@ -446,8 +502,8 @@ def main():
     )
     args = ap.parse_args()
 
-    if not args.video and not args.metadata and not args.kit and not args.gate1_short and not args.audit_3d:
-        ap.error("Provide --video, --metadata, --kit, --gate1-short, and/or --audit-3d")
+    if not args.video and not args.metadata and not args.kit and not args.gate1_short and not args.script and not args.audit_3d:
+        ap.error("Provide --video, --metadata, --kit, --gate1-short, --script, and/or --audit-3d")
 
     ignore_secs = {int(s.strip()) for s in args.ignore_sec.split(",") if s.strip()}
 
@@ -459,7 +515,9 @@ def main():
     if args.kit:
         ok = lint_kit_json(Path(args.kit)) and ok
     if args.gate1_short:
-        ok = lint_gate1_short(Path(args.gate1_short)) and ok
+        ok = lint_gate1_short(Path(args.gate1_short), tone=args.tone) and ok
+    if args.script:
+        ok = lint_script_file(Path(args.script), tone=args.tone) and ok
     if args.audit_3d:
         ok = audit_3d_src(Path(args.audit_3d)) and ok
 

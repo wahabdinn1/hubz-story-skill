@@ -19,6 +19,36 @@ Replace Season 1 Dalil verification with equally strict **Primary Source Verific
 
 ---
 
+## 1B. Official 7 Storytelling Patterns Catalog (Shorts & Longform)
+
+Avoid viewer fatigue by rotating patterns across adjacent episodes instead of forcing every script into a single template. Shorts pick **1 primary pattern**; Longform picks **1 primary pattern** plus an optional climax pattern (for example, `Physical Showdown` primary + `Ticking Clock` climax):
+
+| # | Pattern | Core Mechanism & Style | Best Topics (`Shorts` & `Longform`) |
+| :---: | :--- | :--- | :--- |
+| 1 | **Trojan Horse** (`70:30`) | Bungkus ~30% fakta sains/sejarah di balik ~70% konflik dan karma ringan antarkarakter yang berakhir dengan aksi balik (`callback`) | Parabel kebiasaan & mitos harian (`S2-09`, `S2-10`, `S2-16`, `LF-11`, `LF-17`) |
+| 2 | **Physical Showdown** (`A vs B`) | Mengadu langsung dua benda, metode, atau dua tokoh dengan kondisi start identik (misal gaji sama) agar pemirsa melihat pemenangnya secara visual sebelum teori dijelaskan | Uji teknik & adu kebiasaan (`S2-12`, `S2-14`, `LF-20` Catat QRIS, `LF-19` Bekal vs Ongkir, `LF-13`) |
+| 3 | **Forensic** (`Detective Pivot`) | Mulai dari satu kejanggalan/anomali nyata, patahkan asumsi populer satu per satu dengan bukti lapangan sampai tersisa penjelasan aslinya | Teka-teki arkeologi, kimia harian & mitos terbalik (`S2-13` Kota Maya, `LF-09` Kopi, `LF-07` Garam, `LF-15` Vit D) |
+| 4 | **Ticking Clock** (`Detik Krisis`) | Membangun ketegangan lewat tekanan waktu dan taruhan nyata menit-per-menit atau hari-per-hari tanpa bumbu komedi | Sejarah khidmat berisiko tinggi & bab klimaks krisis (`S2-15` Berlin, `S2-17` Ragusa, `S2-20` Hiroshima, bab tanggal 20 di `LF-20`) |
+| 5 | **Escalation** (`What-If Berjenjang`) | Simulasi progresif dari dampak jam ke-1, hari ke-7, bulan ke-3, sampai hari ke-365 untuk topik yang efek fisiknya makin terasa tajam | Topik perubahan biologis/organ bertahap (`LF-08` Mi Instan, `LF-16` Rokok/Vape, `LF-12` Lambung) |
+| 6 | **Butterfly Effect** (`Kecil -> Besar`) | Dibuka dari pemicu sepele atau kebiasaan mikro 3-5 menit, lalu skala kamera dan dampaknya ditarik melebar ke dampak jangka panjang | Efek majemuk mikro & sejarah titik balik (`LF-06` Gorengan sore, `LF-14` Duduk 8 jam, `LF-10` Dehidrasi `2%`) |
+| 7 | **Perspective Flip** (`Balik Sudut Pandang`) | Mengajak penonton melihat pihak atau kebiasaan yang biasa diremehkan/dicibir dari sudut pandang baru berbasis bukti | Stigma sosial & kebiasaan positif yang sering diremehkan (`LF-18` Jurnal, `LF-05` Tidur siang `20` menit) |
+
+---
+
+## 1C. Gold Voice Benchmarks (Adopt Rhythm & Register Calibration)
+
+Judge voice quality against real finished benchmarks below rather than guessing "all slang" or "all textbook":
+
+- **Benchmark A (`Casual Parable + Accurate Technical Science`, `S2-09 V7` & `S2-12`):**
+  > `Pak Tatang yang menyapu lumut cuma menoleh. Itu batu lava alami yang ditata leluhur, Mas.` / `Pak Tatang melihat layar itu sebentar. Mengangguk. Lalu lanjut menyapu.` / `Batu segi lima itu kekar kolom, retakan alami lava purba yang mendingin pelan.` / `Baja rel selalu memuai memanjang tiap terkena panas siang. Kalau dikunci mati tanpa ruang gerak, tekanan panas menumpuk di dalam baja. Sudut tajam batu pecah saling mengunci kuat menahan gaya dorong samping itu.`
+  - Notice: character dialogue stays casual (`Mas`, `nggak`, `bikin`), narrator actions use clean standard verbs (`melihat`, `mengangguk`, `menunjuk`, `mengunci`), and scientific mechanisms stay exact (`kekar kolom`, `memuai`, `tekanan panas`, `gaya dorong samping`).
+
+- **Benchmark B (`Solemn Historical Track / Ticking Clock`, `S2-15`):**
+  > `Jager terus menelepon markas besar sampai tiga puluh kali. Tak satu pun atasannya berani memberi perintah. Jager tahu persis, satu tembakan saja akan memicu tragedi berdarah malam itu. Menjelang tengah malam, Jager pelan-pelan meletakkan gagang telepon. Dia memutuskan sendiri membuka palang perbatasan dan menahan semua senjata.`
+  - Notice: calm, humane, and dignified (`akan`, `memicu`, `meletakkan`) with `0` slang (`banget`, `doang`, `bakal`) and `0` dry textbook tells.
+
+---
+
 ## 2. Five-Act Curiosity & Emotional Immersion `[Shorts 9:16 Only]` (`90-120s` · `190-255` Words · `130-136 WPM`)
 
 Locked Season 2 storytelling engine (**Opsi A+B: Detective Pivot + Second-Person POV**, with subtle expressive touches on light engineering/science topics). **Locked Story-First Parable Mode (Opsi C: *Trojan Horse 70:30*, Benchmark `S2-09 V7`):** For everyday Indonesian science, engineering, or history parables (`Pak Joko`, `Aji`, `Sari`, `Cindy`), enforce **~65-70% human drama/friction/karma vs ~30-35% factual explanation**: *Relatable Daily Conflict or Social Mockery (`0-3s`) -> Stubborn Skeptic Pushback & Escalation -> Real-World Consequence/Karma Turn (`50-65%`, before lecturing!) -> Sharp `5-7` Line Scientific/Historical Payoff (max `3` core numbers in VO; put extra dates/stats on visual cards) -> Physical Action Callback Finale (the skeptic repeats or mirrors the opening action with reversed attitude, zero preachy proverbs)*. Alternate normal `8-13` word lines with crisp `2-5` word punch lines for lively TTS rhythm, keep speaker tags strictly on `Wanita:`/`Cindy:`/`Sari:`/`Ibu:`/`Host:`/`Aji:`/`Pak Joko:`, paint characters natively into cohesive multi-character scenes, and pair distinct VO beats 1:1 with unique 3D visuals. **Optional Fast Cutaway Mode (Opsi D: *10-Beat Zack D "What Happens If"*, `55-75s`, `165-210` words):** Ideal for viral engineering, physics, anatomy, or weird-fact Shorts: (1) 1-line Hook (*"Kalau kamu [aksi aneh], kamu bisa [hasil tak terduga]"*) -> (2) Do it (2nd person *"kamu gali..."*) -> (3) Foil laughs (1 short quoted line from `Pak Joko`/`Sari`/neighbor) -> (4) `"Tapi..."` visible Problem 1 -> (5) `"Jadi kamu..."` Fix 1 -> (6) `"Tapi..."` bigger Problem 2 -> (7) `"Soalnya..."` science explained with **1 literal physical everyday analogy given its own dedicated shot** (*10 mobil bertumpuk di halaman*, *bola pantai meloncat dari kolam*) -> (8) real Fix 2 -> (9) `"Makanya..."` verified true real-world fact -> (10) Twist paying off the Foil or Hook, ending sharp on the punchline with zero moralizing. Enforce a **Word-for-Word `say` Coverage Contract**: every shot in `TREATMENT.md` or `plan.json` owns an exact slice of `script.txt` (`sum(say) == 100%` of spoken words, zero skipped lines). Strictly keep Opsi A+B dignified archival documentary tone for tragedies, cosmic scale, and major historical events (*Titanic, Pompeii, Black Death, Hiroshima*).

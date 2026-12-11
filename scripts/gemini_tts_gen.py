@@ -29,6 +29,15 @@ from pathlib import Path
 
 import os
 
+_SCRIPT_DIR = str(Path(__file__).resolve().parent)
+if _SCRIPT_DIR not in sys.path:
+    sys.path.insert(0, _SCRIPT_DIR)
+
+try:
+    from qc_pixel_scan import lint_script_text
+except ImportError:  # pragma: no cover - standalone fallback
+    lint_script_text = None  # type: ignore[assignment]
+
 try:
     from _paths import load_env_value
 except ImportError:
@@ -298,12 +307,21 @@ def main() -> int:
     ap.add_argument("--pause-after", type=str, default="", help="1-based 'line:sec,line:sec' (e.g. '2:1.2,10:1.8')")
     ap.add_argument("--atempo", type=float, default=None)
     ap.add_argument("--env-file", type=Path, default=None)
+    ap.add_argument("--tone", choices=["casual", "solemn"], default="casual", help="Register check mode for Gate 1 preflight")
+    ap.add_argument("--skip-gate1", action="store_true", help="Bypass pre-TTS Gate 1 script lint (debug only)")
     ap.add_argument("--keep-raw", action="store_true")
     args = ap.parse_args()
 
     if not args.script.exists():
         print(f"ERROR: Script file not found: {args.script}", file=sys.stderr)
         return 1
+
+    script_raw = args.script.read_text(encoding="utf-8")
+    if not args.skip_gate1 and lint_script_text is not None:
+        gate_errors = lint_script_text(script_raw, tone=args.tone)
+        if gate_errors:
+            print(f"TTS_PREFLIGHT_BLOCKED script={args.script} errors={gate_errors}", file=sys.stderr)
+            return 1
 
     pause_map: dict[int, float] = {}
     if args.pause_after.strip():
@@ -328,7 +346,7 @@ def main() -> int:
         print("ERROR: GEMINI_API_KEY not found in .env or environment.", file=sys.stderr)
         return 1
 
-    lines = [ln.strip() for ln in args.script.read_text(encoding="utf-8").splitlines() if ln.strip()]
+    lines = [ln.strip() for ln in script_raw.splitlines() if ln.strip()]
     word_count = len("\n".join(lines).split())
     cfg = PRESETS[args.preset]
     atempo = args.atempo if args.atempo is not None else cfg["atempo"]
