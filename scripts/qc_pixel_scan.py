@@ -76,7 +76,11 @@ TEXTBOOK_TELLS_RE = re.compile(
     r"melakukan\s+penelitian|poin\s+pertama|poin\s+kedua|"
     r"resmi\s+ditetapkan\s+sebagai|berfungsi\s+(?:untuk|sebagai)|"
     r"mensyaratkan|supaya\s+tidak|itu\s+alasan|"
-    r"bukan\s+\S+(?:\s+\S+){0,3},?\s+melainkan"
+    r"bukan\s+\S+(?:\s+\S+){0,3},?\s+melainkan|"
+    r"menyesap|menyeruput|meneguk|berkapasitas|bermigrasi|"
+    r"memancarkan\s+pijar|merontokkan|menyandarkan\s+punggung|"
+    r"terlindungi|membentang|mengernyit(?:kan)?|"
+    r"mengerutkan\s+(?:kening|dahi)|gawai|membeku"
     r")\b",
     re.I,
 )
