@@ -80,9 +80,9 @@ python .agents/skills/hubz-story-skill/scripts/make_thumbnails.py `
   --bg bg_thumb_volcano3d.png --bg2 bg_thumb_jet3d.png --actor host_sains_1.png
 ```
 - **Clean High-CTR Composition Rules:**
-  - **Full-3D Parable Shorts (Recommended Default, 3-Bet Hubz Signature Shorts Thumbnails):**
-    1. Render **3 distinct clean subtitle-free 9:16 frames** directly from the 3D scene (`--props="props_hide.json"` via `remotion still`) into `publishing/raw_thumbs/` (`raw_bet_a.png` peak crisis/diorama beat, `raw_bet_b.png` key evidence/cutaway reveal, `raw_bet_c.png` high-contrast character beat, plus `raw_bet_a_16x9.png` `1280x720` frame) so raw renders never get overwritten when styling text.
-    2. Overlay bold **Hubz Signature Longform-style headlines** onto every Bet via `scripts/make_thumbnails.py --shorts-card` (`2-4` concrete words, white `#FFFFFF` + `#FFD700` gold with thick `#081424` navy stroke, optional `#38BDF8` cyan subline or tilted crimson `#DC2626` stamp ribbon, strictly inside `9:16` upper safe zone without blocking faces or focal props; pair `thumbnail-16x9.png` using `--split-16x9` 48%/52% Split-Focus). Use `--align left --max-w 560` whenever a top-right 3D gauge or prop needs clearance:
+  - **Full-3D Parable Shorts (Recommended Default, 3-Bet `9:16` Hubz Signature Shorts Thumbnails):**
+    1. Render **3 distinct clean subtitle-free 9:16 frames** directly from the 3D scene (`--props="props_hide.json"` via `remotion still`) into `publishing/raw_thumbs/` (`raw_bet_a.png` peak crisis/diorama beat, `raw_bet_b.png` key evidence/cutaway reveal, `raw_bet_c.png` high-contrast character beat) so raw renders never get overwritten when styling text. Focus Shorts strictly on **`9:16` portrait covers** (`thumbnail-9x16.png`, `thumbnail-bet-b.png`, `thumbnail-bet-c.png`; `--split-16x9` stays reserved for Long-Form `16:9`).
+    2. Overlay bold **Hubz Signature Longform-style headlines** onto every Bet via `scripts/make_thumbnails.py --shorts-card` (`2-4` concrete words, white `#FFFFFF` + `#FFD700` gold with thick `#081424` navy stroke, optional `#38BDF8` cyan subline or tilted crimson `#DC2626` stamp ribbon, strictly inside `9:16` upper safe zone without blocking faces or focal props). Use `--align left --max-w 560` whenever a top-right 3D gauge or prop needs clearance:
        ```powershell
        python .agents/skills/hubz-story-skill/scripts/make_thumbnails.py `
          --shorts-card --src publishing/raw_thumbs/raw_bet_a.png --out publishing/thumbnail-9x16.png `
