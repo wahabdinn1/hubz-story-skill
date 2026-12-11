@@ -60,12 +60,15 @@ def check_stutter(narration_path: Path, beats: dict) -> list[str]:
     errors: list[str] = []
 
     for b in beats.get("lines", []):
+        words = str(b.get("text", "")).split()
+        first_has_punct = bool(words and words[0].endswith((",", "!", "?", ":")))
         i0 = max(0, int(float(b["start"]) * sr))
         i1 = min(len(pcm), i0 + win_n)
         vals = [rms_db(pcm[p : p + bin_n]) for p in range(i0, max(i0, i1 - bin_n + 1), bin_n)]
         # State machine: 0=wait onset, 1=initial voiced burst, 2=silence valley, 3=resumed speech
         st, burst_bins, sil_bins = 0, 0, 0
         flagged = False
+        max_burst_bins = 7 if first_has_punct else 12
         for db in vals:
             if st == 0:
                 if db > -30.0:
@@ -81,7 +84,7 @@ def check_stutter(narration_path: Path, beats: dict) -> list[str]:
                 if db < -48.0:
                     sil_bins += 1
                 elif db > -30.0:
-                    if sil_bins >= 4 and burst_bins <= 7:
+                    if sil_bins >= 4 and burst_bins <= max_burst_bins:
                         flagged = True
                     break
         if flagged:
