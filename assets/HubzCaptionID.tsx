@@ -19,12 +19,14 @@ export interface PopWord {
   start: number;
   end: number;
   line?: number;
+  speaker?: string;
 }
 
 export interface CaptionChunk {
   words: PopWord[];
   start: number;
   end: number;
+  speaker?: string;
 }
 
 export interface NumeralPattern {
@@ -58,11 +60,30 @@ const DEFAULT_BONDED_PAIRS_ID = new Set([
   "5|tingkat", "14|hektare", "hampir|14", "dari|357",
 ]);
 
+const ID_UNITS: [string, number][] = [
+  ["satu", 1], ["dua", 2], ["tiga", 3], ["empat", 4], ["lima", 5],
+  ["enam", 6], ["tujuh", 7], ["delapan", 8], ["sembilan", 9],
+];
+
+const ID_TENS_PATTERNS: NumeralPattern[] = [];
+for (const [tw, tv] of ID_UNITS.slice(1)) {
+  for (const [uw, uv] of ID_UNITS) {
+    ID_TENS_PATTERNS.push({ seq: [tw, "puluh", uw], numeral: String(tv * 10 + uv) });
+  }
+}
+for (const [tw, tv] of ID_UNITS.slice(1)) {
+  ID_TENS_PATTERNS.push({ seq: [tw, "puluh"], numeral: String(tv * 10) });
+}
+
 const DEFAULT_NUMERAL_PATTERNS: NumeralPattern[] = [
   { seq: ["dua", "ribu", "dua", "puluh", "enam"], numeral: "2026" },
   { seq: ["dua", "ribu", "dua", "puluh", "lima"], numeral: "2025" },
   { seq: ["dua", "ribu", "dua", "puluh", "empat"], numeral: "2024" },
   { seq: ["dua", "ribu", "dua", "puluh", "tiga"], numeral: "2023" },
+  { seq: ["dua", "ribu", "tiga", "belas"], numeral: "2013" },
+  { seq: ["dua", "ribu", "dua", "puluh", "satu"], numeral: "2021" },
+  { seq: ["tiga", "ratus", "enam", "puluh", "lima"], numeral: "365" },
+  { seq: ["dua", "ratus", "empat", "puluh"], numeral: "240" },
   { seq: ["dua", "puluh", "tujuh", "ribu"], numeral: "27.000" },
   { seq: ["tiga", "koma", "lima", "tujuh"], numeral: "3,57" },
   { seq: ["tiga", "belas", "koma", "sembilan", "tujuh"], numeral: "13,97" },
@@ -75,10 +96,7 @@ const DEFAULT_NUMERAL_PATTERNS: NumeralPattern[] = [
   { seq: ["tiga", "belas"], numeral: "13" },
   { seq: ["dua", "belas"], numeral: "12" },
   { seq: ["sebelas"], numeral: "11" },
-  { seq: ["dua", "puluh"], numeral: "20" },
-  { seq: ["tiga", "puluh"], numeral: "30" },
-  { seq: ["empat", "puluh"], numeral: "40" },
-  { seq: ["lima", "puluh"], numeral: "50" },
+  ...ID_TENS_PATTERNS,
   { seq: ["lima"], numeral: "5", nextMustBe: "tingkat" },
 ];
 
@@ -115,6 +133,7 @@ export function normalizeIndonesianNumbers(
           start: words[i].start,
           end: words[i + len - 1].end,
           line: words[i].line,
+          speaker: words[i].speaker,
         });
         i += len;
         matched = true;
@@ -258,6 +277,248 @@ export function buildIndonesianSemanticChunks(
   }
   return chunks;
 }
+
+const LONGFORM_CLAUSE_STARTERS_ID = new Set([
+  "tapi", "karena", "padahal", "sedangkan", "sementara", "waktu", "pas",
+  "kalau", "biar", "sampai", "lalu", "supaya", "meski", "meskipun",
+  "ketika", "sambil", "apalagi", "makanya", "soalnya", "akhirnya",
+]);
+
+function splitIndonesianLongformClause(
+  clause: PopWord[],
+  bonded: Set<string>,
+  maxWords = 10,
+  maxChars = 64
+): PopWord[][] {
+  const n = clause.length;
+  const fullChars = clause.map((w) => w.word).join(" ").length;
+  if (n <= maxWords && fullChars <= maxChars) return [clause];
+
+  const dp = new Array<number>(n + 1).fill(1e9);
+  const prev = new Array<number>(n + 1).fill(-1);
+  dp[0] = 0;
+
+  for (let i = 0; i < n; i++) {
+    if (dp[i] >= 1e8) continue;
+    let chars = 0;
+    for (let len = 1; len <= maxWords + 2 && i + len <= n; len++) {
+      const seg = clause.slice(i, i + len);
+      chars += (len > 1 ? 1 : 0) + seg[len - 1].word.length;
+      if (len > 2 && chars > maxChars + 8) break;
+
+      const lastRaw = seg[len - 1].word;
+      const lastClean = cleanWord(lastRaw);
+      const nextRaw = i + len < n ? clause[i + len].word : "";
+      const nextClean = cleanWord(nextRaw);
+
+      let cost = 0;
+      // Sweet spot for calm 16:9 reading: 6-10 words
+      if (len < 4) cost += i + len === n ? 14 : 26;
+      else if (len < 6) cost += 5;
+      else if (len <= maxWords) cost += Math.abs(len - 8) * 0.9;
+      else cost += 18;
+
+      if (chars > maxChars) cost += (chars - maxChars) * 1.8;
+
+      if (i + len < n) {
+        if (/[,;:]$/.test(lastRaw)) cost -= 12;
+        if (LONGFORM_CLAUSE_STARTERS_ID.has(nextClean)) cost -= 7;
+        if (DEFAULT_NO_END_ID.has(lastClean)) cost += 42;
+        if (bonded.has(`${lastClean}|${nextClean}`)) cost += 36;
+      }
+
+      if (dp[i] + cost < dp[i + len]) {
+        dp[i + len] = dp[i] + cost;
+        prev[i + len] = i;
+      }
+    }
+  }
+
+  const out: PopWord[][] = [];
+  let cur = n;
+  while (cur > 0) {
+    const p = prev[cur] >= 0 ? prev[cur] : Math.max(0, cur - maxWords);
+    out.push(clause.slice(p, cur));
+    cur = p;
+  }
+  return out.reverse();
+}
+
+/**
+ * Long-Form 16:9 natural-phrase Indonesian subtitle chunker (Opsi A):
+ * Keeps complete 6-10 word clauses intact (~2.2-3.8s/chunk) instead of rapid 2-4 word Shorts cuts,
+ * normalizes spoken numbers to crisp numerals, and respects punctuation + Indonesian clause starters.
+ */
+export function buildIndonesianLongformChunks(
+  rawWords: PopWord[],
+  opts?: {
+    normalizeNumbers?: boolean;
+    extraNumeralPatterns?: NumeralPattern[];
+    extraBondedPairs?: string[];
+    maxWords?: number;
+    maxChars?: number;
+  }
+): CaptionChunk[] {
+  const maxWords = opts?.maxWords ?? 10;
+  const maxChars = opts?.maxChars ?? 64;
+  const words =
+    opts?.normalizeNumbers === false
+      ? rawWords
+      : normalizeIndonesianNumbers(rawWords, opts?.extraNumeralPatterns ?? []);
+
+  const bonded = new Set(DEFAULT_BONDED_PAIRS_ID);
+  for (const pair of opts?.extraBondedPairs ?? []) bonded.add(pair.toLowerCase());
+
+  const byLine = new Map<number, PopWord[]>();
+  for (const w of words) {
+    const ln = w.line ?? 0;
+    const arr = byLine.get(ln);
+    if (arr) arr.push(w);
+    else byLine.set(ln, [w]);
+  }
+
+  const chunks: CaptionChunk[] = [];
+  const lineKeys = Array.from(byLine.keys()).sort((a, b) => a - b);
+
+  for (const ln of lineKeys) {
+    const ws = byLine.get(ln)!;
+    const spk = ws[0]?.speaker;
+    const sentences: PopWord[][] = [];
+    let cur: PopWord[] = [];
+
+    for (let i = 0; i < ws.length; i++) {
+      const w = ws[i];
+      if (cur.length > 0 && w.start - cur[cur.length - 1].end >= 0.45) {
+        sentences.push(cur);
+        cur = [];
+      }
+      cur.push(w);
+      if (/[.!?]$/.test(w.word)) {
+        sentences.push(cur);
+        cur = [];
+      }
+    }
+    if (cur.length > 0) sentences.push(cur);
+
+    // Merge tiny trailing/leading fragments inside the same line if combined still fits 1 calm phrase
+    const merged: PopWord[][] = [];
+    for (const s of sentences) {
+      if (merged.length > 0) {
+        const prevS = merged[merged.length - 1];
+        const gap = s[0].start - prevS[prevS.length - 1].end;
+        const combLen = prevS.length + s.length;
+        const combChars = [...prevS, ...s].map((x) => x.word).join(" ").length;
+        if ((prevS.length <= 3 || s.length <= 3) && gap < 0.55 && combLen <= maxWords && combChars <= maxChars) {
+          prevS.push(...s);
+          continue;
+        }
+      }
+      merged.push(s);
+    }
+
+    for (const sent of merged) {
+      for (const seg of splitIndonesianLongformClause(sent, bonded, maxWords, maxChars)) {
+        chunks.push({
+          words: seg,
+          start: seg[0].start,
+          end: seg[seg.length - 1].end,
+          speaker: spk,
+        });
+      }
+    }
+  }
+  return chunks;
+}
+
+/**
+ * Calm documentary 16:9 burned-in subtitle bar (Opsi A):
+ * Single wide 6-10 word natural Indonesian phrase, zero jumpy karaoke pop/scale,
+ * optional speaker pill only for non-narrator characters, safe inside `bottomSafePx >= 110`.
+ */
+export const HubzCaptionLongformID: React.FC<{
+  sec: number;
+  chunks: CaptionChunk[];
+  bottomPx?: number;
+  /** Optional custom label map for non-narrator speakers (e.g. `{ Wanita: "SARI" }`). */
+  speakerLabels?: Record<string, string>;
+}> = ({ sec, chunks, bottomPx = 24, speakerLabels }) => {
+  const activeChunk = useMemo(() => {
+    for (let i = 0; i < chunks.length; i++) {
+      const c = chunks[i];
+      if (sec >= c.start - 0.04 && sec <= c.end + 0.14) return c;
+    }
+    return null;
+  }, [sec, chunks]);
+
+  if (!activeChunk) return null;
+
+  const alpha = easeOutCubic((sec - activeChunk.start + 0.04) / 0.12);
+  const rawSpk = activeChunk.speaker ?? "";
+  const isDialogue = rawSpk !== "" && rawSpk.toLowerCase() !== "host" && rawSpk.toLowerCase() !== "narrator";
+  const badgeText = isDialogue ? (speakerLabels?.[rawSpk] ?? rawSpk.toUpperCase()) : "";
+  const fullText = activeChunk.words.map((w) => w.word).join(" ");
+
+  return (
+    <div
+      style={{
+        position: "absolute",
+        left: 0,
+        right: 0,
+        bottom: bottomPx,
+        display: "flex",
+        justifyContent: "center",
+        pointerEvents: "none",
+        opacity: alpha,
+        zIndex: 50,
+      }}
+    >
+      <div
+        style={{
+          background: "rgba(15, 23, 42, 0.78)",
+          border: isDialogue ? "1.5px solid rgba(251, 113, 133, 0.85)" : "1.5px solid rgba(248, 250, 252, 0.18)",
+          borderRadius: 12,
+          padding: "9px 24px",
+          display: "flex",
+          alignItems: "center",
+          gap: 12,
+          maxWidth: "82%",
+          boxShadow: "0 6px 20px rgba(0, 0, 0, 0.24)",
+        }}
+      >
+        {badgeText && (
+          <span
+            style={{
+              background: "#E11D48",
+              color: "#FFFFFF",
+              fontFamily: "'Plus Jakarta Sans', 'Inter', 'Segoe UI', sans-serif",
+              fontSize: 17,
+              fontWeight: 800,
+              padding: "2px 10px",
+              borderRadius: 6,
+              letterSpacing: "0.04em",
+              flexShrink: 0,
+            }}
+          >
+            {badgeText}
+          </span>
+        )}
+        <span
+          style={{
+            fontFamily: "'Plus Jakarta Sans', 'Inter', 'Segoe UI', sans-serif",
+            fontWeight: 700,
+            fontSize: fullText.length > 56 ? 29 : 32,
+            lineHeight: 1.24,
+            color: "#F8FAFC",
+            textAlign: "center",
+            letterSpacing: "0.005em",
+          }}
+        >
+          {fullText}
+        </span>
+      </div>
+    </div>
+  );
+};
 
 export const HubzCaptionID: React.FC<{
   sec: number;
