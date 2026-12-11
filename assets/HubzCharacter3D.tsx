@@ -496,12 +496,12 @@ function makeTorsoTexture(
     // Native inked flight attendant uniform blazer (navy tailored jacket + white V-neck + crimson-gold scarf + gold wings pin)
     g.fillStyle = primaryOverride ?? "#133E6B";
     g.fillRect(0, 0, s, 376);
-    // Crisp white blouse V-collar
+    // Crisp white blouse V-collar (positioned cleanly below head overhang!)
     g.fillStyle = "#F7FAFC";
     g.beginPath();
-    g.moveTo(206, 42);
-    g.lineTo(256, 178);
-    g.lineTo(306, 42);
+    g.moveTo(202, 86);
+    g.lineTo(256, 212);
+    g.lineTo(310, 86);
     g.closePath();
     g.fill();
     ink(6);
@@ -510,59 +510,59 @@ function makeTorsoTexture(
     g.fillStyle = "#0F3157";
     for (const side of [-1, 1]) {
       g.beginPath();
-      g.moveTo(256 + side * 50, 42);
-      g.lineTo(256 + side * 86, 118);
-      g.lineTo(256 + side * 62, 134);
-      g.lineTo(256 + side * 4, 178);
+      g.moveTo(256 + side * 54, 86);
+      g.lineTo(256 + side * 88, 152);
+      g.lineTo(256 + side * 62, 168);
+      g.lineTo(256 + side * 4, 212);
       g.closePath();
       g.fill();
       ink(5);
       g.stroke();
     }
-    // Integrated crimson-and-gold silk cabin neck scarf draped neatly inside V-neck (zero pasted boxes!)
+    // Vivid crimson-and-gold silk cabin neck scarf cleanly visible on upper chest!
     g.fillStyle = "#D92139";
     g.beginPath();
-    g.moveTo(208, 48);
-    g.quadraticCurveTo(256, 114, 304, 48);
-    g.lineTo(312, 84);
-    g.quadraticCurveTo(256, 146, 200, 84);
+    g.moveTo(196, 108);
+    g.quadraticCurveTo(256, 168, 316, 108);
+    g.lineTo(322, 146);
+    g.quadraticCurveTo(256, 204, 190, 146);
     g.closePath();
     g.fill();
     ink(5);
     g.stroke();
-    // Gold stripe accent & draped scarf ribbon tail on right side
+    // Gold stripe accent & draped scarf ribbon tails clearly visible below collar
     g.fillStyle = accentOverride ?? "#FFD700";
     g.beginPath();
-    g.moveTo(278, 86);
-    g.lineTo(314, 174);
-    g.lineTo(294, 184);
-    g.lineTo(266, 102);
+    g.moveTo(276, 142);
+    g.lineTo(312, 224);
+    g.lineTo(292, 232);
+    g.lineTo(264, 156);
     g.closePath();
     g.fill();
     ink(4.5);
     g.stroke();
     g.fillStyle = "#E11D48";
     g.beginPath();
-    g.moveTo(286, 82);
-    g.lineTo(334, 166);
-    g.lineTo(312, 178);
-    g.lineTo(272, 98);
+    g.moveTo(286, 138);
+    g.lineTo(336, 214);
+    g.lineTo(314, 226);
+    g.lineTo(272, 152);
     g.closePath();
     g.fill();
     ink(5);
     g.stroke();
     // Gold airline wings pin + silver crew nameplate on left lapel
     g.fillStyle = "#FFD700";
-    g.fillRect(156, 166, 52, 14);
+    g.fillRect(150, 186, 54, 15);
     ink(4);
-    g.strokeRect(156, 166, 52, 14);
+    g.strokeRect(150, 186, 54, 15);
     g.fillStyle = "#E2E8F0";
-    g.fillRect(162, 192, 42, 18);
-    g.strokeRect(162, 192, 42, 18);
-    // Double-breasted gold blazer buttons + tailored waist belt
+    g.fillRect(156, 214, 44, 18);
+    g.strokeRect(156, 214, 44, 18);
+    // Double-breasted gold blazer buttons
     g.fillStyle = "#FFD700";
     for (const bx of [224, 288]) {
-      for (const by of [234, 290]) {
+      for (const by of [258, 312]) {
         g.beginPath();
         g.arc(bx, by, 10, 0, Math.PI * 2);
         g.fill();
