@@ -373,6 +373,7 @@ def audit_3d_src(src_dir: Path) -> bool:
         "HubzCrowdSim.tsx",
         "HubzMapDive3D.tsx",
         "HubzOpuscar3DFX.tsx",
+        "HubzRoomAmbience3D.tsx",
         "HubzWhiteboardCard.tsx",
         "Root.tsx",
     }
