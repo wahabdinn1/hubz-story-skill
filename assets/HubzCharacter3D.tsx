@@ -22,6 +22,7 @@ export type HubzCharPreset =
   | "aji"
   | "pak-joko"
   | "cindy"
+  | "cindy-crew"
   | "sari"
   | "ranger"
   | "creator"
@@ -32,7 +33,9 @@ export type HubzCharPreset =
   | "lab"
   | "hoodie";
 
-export type HubzCharHat = "none" | "safari" | "hardhat" | "cap";
+export type HubzCharHat = "none" | "safari" | "hardhat" | "cap" | "stewardess";
+export type HubzCharHairStyle = "short" | "bob" | "bun";
+export type HubzCharGender = "male" | "female";
 export type HubzCharExpr = "calm" | "sad" | "smug" | "laugh" | "shock" | "angry" | "nod" | "awe" | "proud";
 export type HubzCharAction =
   | "idle"
@@ -59,6 +62,8 @@ export interface HubzCharacter3DProps {
   preset?: HubzCharPreset;
   /** Optional custom overrides on top of `preset`. */
   hat?: HubzCharHat;
+  gender?: HubzCharGender;
+  hairStyle?: HubzCharHairStyle;
   mustache?: boolean;
   holdCakeBox?: boolean;
   hairColor?: string;
@@ -163,7 +168,8 @@ function makeFaceTexture(
   mustache: boolean,
   blinkAmt: number,
   lipOpen: number,
-  lipShape: number
+  lipShape: number,
+  gender: HubzCharGender = "male"
 ): THREE.CanvasTexture {
   const w = 512;
   const h = 256;
@@ -175,14 +181,24 @@ function makeFaceTexture(
   g.fillStyle = CREAM_SKIN;
   g.fillRect(0, 0, w, h);
 
+  // Distinct hairlines: neat side-swept feminine bangs vs short masculine bangs
   g.fillStyle = hairColor;
-  g.fillRect(0, 0, w, 68);
+  g.fillRect(0, 0, w, gender === "female" ? 72 : 68);
   g.beginPath();
-  g.moveTo(145, 66);
-  g.quadraticCurveTo(208, 94, 256, 72);
-  g.quadraticCurveTo(304, 94, 367, 66);
-  g.lineTo(367, 46);
-  g.lineTo(145, 46);
+  if (gender === "female") {
+    g.moveTo(132, 66);
+    g.quadraticCurveTo(185, 108, 240, 82);
+    g.quadraticCurveTo(286, 62, 344, 102);
+    g.lineTo(380, 70);
+    g.lineTo(380, 44);
+    g.lineTo(132, 44);
+  } else {
+    g.moveTo(145, 66);
+    g.quadraticCurveTo(208, 94, 256, 72);
+    g.quadraticCurveTo(304, 94, 367, 66);
+    g.lineTo(367, 46);
+    g.lineTo(145, 46);
+  }
   g.closePath();
   g.fill();
 
@@ -190,8 +206,13 @@ function makeFaceTexture(
   const eyeY = 126;
   const eyeSep = 31;
 
-  if (expr === "angry" || expr === "laugh" || expr === "smug" || expr === "proud") {
-    g.fillStyle = expr === "angry" ? "rgba(232, 78, 64, 0.42)" : "rgba(244, 146, 132, 0.30)";
+  if (gender === "female" || expr === "angry" || expr === "laugh" || expr === "smug" || expr === "proud") {
+    g.fillStyle =
+      expr === "angry"
+        ? "rgba(232, 78, 64, 0.42)"
+        : gender === "female"
+          ? "rgba(244, 138, 138, 0.34)"
+          : "rgba(244, 146, 132, 0.30)";
     g.beginPath();
     g.ellipse(cx - 49, eyeY + 26, 19, 10, 0, 0, Math.PI * 2);
     g.ellipse(cx + 49, eyeY + 26, 19, 10, 0, 0, Math.PI * 2);
@@ -247,8 +268,20 @@ function makeFaceTexture(
       }
     }
 
+    // Delicate curved outer eyelashes for female characters (clean instant gender readability)
+    if (gender === "female" && blinkAmt < 0.65) {
+      g.strokeStyle = OUTLINE_COLOR;
+      g.lineWidth = 4.4;
+      g.beginPath();
+      g.moveTo(ex + side * 8, eyeY - 7);
+      g.quadraticCurveTo(ex + side * 14, eyeY - 12, ex + side * 18, eyeY - 11);
+      g.moveTo(ex + side * 9, eyeY - 2);
+      g.quadraticCurveTo(ex + side * 15, eyeY - 5, ex + side * 19, eyeY - 3);
+      g.stroke();
+    }
+
     g.strokeStyle = OUTLINE_COLOR;
-    g.lineWidth = 8.2;
+    g.lineWidth = gender === "female" ? 6.2 : 8.2;
     g.beginPath();
     if (expr === "angry") {
       g.moveTo(ex - side * 17, eyeY - 22);
@@ -459,6 +492,92 @@ function makeTorsoTexture(
     g.strokeRect(312, 62, 28, 114);
     g.fillStyle = "#1F2633";
     g.fillRect(0, 376, s, 136);
+  } else if (preset === "cindy-crew") {
+    // Native inked flight attendant uniform blazer (navy tailored jacket + white V-neck + crimson-gold scarf + gold wings pin)
+    g.fillStyle = primaryOverride ?? "#133E6B";
+    g.fillRect(0, 0, s, 376);
+    // Crisp white blouse V-collar
+    g.fillStyle = "#F7FAFC";
+    g.beginPath();
+    g.moveTo(206, 42);
+    g.lineTo(256, 178);
+    g.lineTo(306, 42);
+    g.closePath();
+    g.fill();
+    ink(6);
+    g.stroke();
+    // Tailored navy jacket lapels framing V-neck
+    g.fillStyle = "#0F3157";
+    for (const side of [-1, 1]) {
+      g.beginPath();
+      g.moveTo(256 + side * 50, 42);
+      g.lineTo(256 + side * 86, 118);
+      g.lineTo(256 + side * 62, 134);
+      g.lineTo(256 + side * 4, 178);
+      g.closePath();
+      g.fill();
+      ink(5);
+      g.stroke();
+    }
+    // Integrated crimson-and-gold silk cabin neck scarf draped neatly inside V-neck (zero pasted boxes!)
+    g.fillStyle = "#D92139";
+    g.beginPath();
+    g.moveTo(208, 48);
+    g.quadraticCurveTo(256, 114, 304, 48);
+    g.lineTo(312, 84);
+    g.quadraticCurveTo(256, 146, 200, 84);
+    g.closePath();
+    g.fill();
+    ink(5);
+    g.stroke();
+    // Gold stripe accent & draped scarf ribbon tail on right side
+    g.fillStyle = accentOverride ?? "#FFD700";
+    g.beginPath();
+    g.moveTo(278, 86);
+    g.lineTo(314, 174);
+    g.lineTo(294, 184);
+    g.lineTo(266, 102);
+    g.closePath();
+    g.fill();
+    ink(4.5);
+    g.stroke();
+    g.fillStyle = "#E11D48";
+    g.beginPath();
+    g.moveTo(286, 82);
+    g.lineTo(334, 166);
+    g.lineTo(312, 178);
+    g.lineTo(272, 98);
+    g.closePath();
+    g.fill();
+    ink(5);
+    g.stroke();
+    // Gold airline wings pin + silver crew nameplate on left lapel
+    g.fillStyle = "#FFD700";
+    g.fillRect(156, 166, 52, 14);
+    ink(4);
+    g.strokeRect(156, 166, 52, 14);
+    g.fillStyle = "#E2E8F0";
+    g.fillRect(162, 192, 42, 18);
+    g.strokeRect(162, 192, 42, 18);
+    // Double-breasted gold blazer buttons + tailored waist belt
+    g.fillStyle = "#FFD700";
+    for (const bx of [224, 288]) {
+      for (const by of [234, 290]) {
+        g.beginPath();
+        g.arc(bx, by, 10, 0, Math.PI * 2);
+        g.fill();
+        ink(4);
+        g.stroke();
+      }
+    }
+    // Navy uniform skirt lower band
+    g.fillStyle = "#0E2A4A";
+    g.fillRect(0, 358, s, 154);
+    ink(6);
+    g.beginPath();
+    g.moveTo(0, 358);
+    g.lineTo(s, 358);
+    g.stroke();
   } else if (preset === "cindy" || preset === "lab") {
     g.fillStyle = primaryOverride ?? "#F2F4F8";
     g.fillRect(0, 0, s, 376);
@@ -499,8 +618,39 @@ function makeTorsoTexture(
     g.stroke();
     g.fillStyle = "#1E222D";
     g.fillRect(0, 376, s, 136);
+  } else if (preset === "sari") {
+    // Distinct feminine casual coral-rose cardigan over cream blouse with rounded collar & pastel buttons
+    g.fillStyle = primaryOverride ?? "#E06370";
+    g.fillRect(0, 0, s, 376);
+    // Cream inner blouse V-panel
+    g.fillStyle = "#FFF7EC";
+    g.beginPath();
+    g.moveTo(212, 48);
+    g.lineTo(256, 152);
+    g.lineTo(300, 48);
+    g.closePath();
+    g.fill();
+    ink(5.5);
+    g.stroke();
+    // Soft cardigan center seam + 3 pearl buttons
+    ink(5.5);
+    g.beginPath();
+    g.moveTo(256, 152);
+    g.lineTo(256, 368);
+    g.stroke();
+    g.fillStyle = "#FFF7EC";
+    for (const by of [198, 256, 314]) {
+      g.beginPath();
+      g.arc(256, by, 9, 0, Math.PI * 2);
+      g.fill();
+      ink(4);
+      g.stroke();
+    }
+    // Subtle dark denim bottom
+    g.fillStyle = "#26344C";
+    g.fillRect(0, 368, s, 144);
   } else {
-    const base = primaryOverride ?? (preset === "sari" || preset === "coral" ? "#DC5A62" : "#2D8E86");
+    const base = primaryOverride ?? (preset === "coral" ? "#DC5A62" : "#2D8E86");
     g.fillStyle = base;
     g.fillRect(0, 0, s, 376);
     g.fillStyle = "rgba(255,255,255,0.22)";
@@ -580,6 +730,8 @@ function makeGagTexture(gag: Exclude<HubzCharGag, "none">): THREE.CanvasTexture 
 export const HubzCharacter3D: React.FC<HubzCharacter3DProps> = ({
   preset = "creator",
   hat,
+  gender,
+  hairStyle,
   mustache,
   holdCakeBox = false,
   hairColor,
@@ -602,8 +754,24 @@ export const HubzCharacter3D: React.FC<HubzCharacter3DProps> = ({
   seed = 1,
 }) => {
   const dt = Math.max(0, sec - shotStart);
+  const effGender: HubzCharGender =
+    gender ?? (preset === "sari" || preset === "cindy" || preset === "cindy-crew" || preset === "coral" ? "female" : "male");
+  const effHairStyle: HubzCharHairStyle =
+    hairStyle ??
+    (preset === "sari" || preset === "coral"
+      ? "bob"
+      : preset === "cindy" || preset === "cindy-crew"
+        ? "bun"
+        : "short");
   const effHat: HubzCharHat =
-    hat ?? (preset === "pak-joko" || preset === "ranger" ? "safari" : preset === "surveyor" ? "hardhat" : "none");
+    hat ??
+    (preset === "pak-joko" || preset === "ranger"
+      ? "safari"
+      : preset === "surveyor"
+        ? "hardhat"
+        : preset === "cindy-crew"
+          ? "stewardess"
+          : "none");
   const effMustache = mustache ?? (preset === "pak-joko" || preset === "ranger");
   const effHair = hairColor ?? (preset === "pak-joko" || preset === "ranger" ? "#3A3940" : "#1D1B22");
 
@@ -617,8 +785,8 @@ export const HubzCharacter3D: React.FC<HubzCharacter3DProps> = ({
   const effEnergy = talking ? clamp(voiceEnergy) : 0;
 
   const faceTex = useMemo(
-    () => makeFaceTexture(expr, effHair, effMustache, blinkBucket, effLipOpen, effLipShape),
-    [expr, effHair, effMustache, blinkBucket, effLipOpen, effLipShape]
+    () => makeFaceTexture(expr, effHair, effMustache, blinkBucket, effLipOpen, effLipShape, effGender),
+    [expr, effHair, effMustache, blinkBucket, effLipOpen, effLipShape, effGender]
   );
   useEffect(() => () => faceTex.dispose(), [faceTex]);
 
@@ -955,6 +1123,77 @@ export const HubzCharacter3D: React.FC<HubzCharacter3DProps> = ({
                 <planeGeometry args={[0.28, 0.28]} />
                 <meshBasicMaterial map={gagTex} transparent depthWrite={false} />
               </mesh>
+            )}
+
+            {/* Native 3D Female Hairstyles parented cleanly to rotating <head> with matching cel-ink outline! */}
+            {effHairStyle === "bob" && (
+              <group>
+                {/* Rear rounded bob hair volume hugging back & sides */}
+                <mesh position={[0, -0.02, -0.06]} castShadow>
+                  <sphereGeometry args={[0.382, 24, 18, Math.PI * 0.92, Math.PI * 1.16]} />
+                  <meshStandardMaterial color={effHair} roughness={0.68} side={THREE.DoubleSide} />
+                </mesh>
+                {/* Soft sculpted side bob locks framing cheeks left & right */}
+                {[-1, 1].map((side) => (
+                  <group key={side} position={[side * 0.34, -0.10, -0.02]} rotation={[0.08, 0, side * 0.14]}>
+                    <mesh castShadow>
+                      <capsuleGeometry args={[0.095, 0.28, 8, 14]} />
+                      <meshStandardMaterial color={effHair} roughness={0.68} />
+                    </mesh>
+                    <mesh scale={[1.14, 1.08, 1.14]}>
+                      <capsuleGeometry args={[0.095, 0.28, 6, 12]} />
+                      <meshBasicMaterial color={OUTLINE_COLOR} side={THREE.BackSide} />
+                    </mesh>
+                  </group>
+                ))}
+              </group>
+            )}
+
+            {effHairStyle === "bun" && (
+              <group>
+                {/* Sleek chignon / flight-attendant hair bun at back of head + gold hairband */}
+                <mesh position={[0, -0.02, -0.39]} castShadow>
+                  <sphereGeometry args={[0.145, 20, 16]} />
+                  <meshStandardMaterial color={effHair} roughness={0.64} />
+                </mesh>
+                <mesh position={[0, -0.02, -0.39]} scale={[1.12, 1.12, 1.12]}>
+                  <sphereGeometry args={[0.145, 16, 12]} />
+                  <meshBasicMaterial color={OUTLINE_COLOR} side={THREE.BackSide} />
+                </mesh>
+                <mesh position={[0, -0.02, -0.32]} rotation={[0, 0, 0]}>
+                  <torusGeometry args={[0.105, 0.022, 10, 20]} />
+                  <meshStandardMaterial color="#FFD700" metalness={0.55} roughness={0.32} />
+                </mesh>
+                {/* Subtle sleek side hair tucks */}
+                {[-1, 1].map((side) => (
+                  <mesh key={side} position={[side * 0.34, 0.02, -0.06]} rotation={[0, 0, side * 0.18]}>
+                    <capsuleGeometry args={[0.068, 0.18, 6, 12]} />
+                    <meshStandardMaterial color={effHair} roughness={0.66} />
+                  </mesh>
+                ))}
+              </group>
+            )}
+
+            {effHat === "stewardess" && (
+              /* Native Head-Parented Navy Pillbox Stewardess Cap with matching cel-ink outline (rotates & nods natively with head!) */
+              <group position={[0.04, 0.31, 0.02]} rotation={[0.06, 0, -0.16]}>
+                <mesh castShadow>
+                  <cylinderGeometry args={[0.20, 0.24, 0.13, 24]} />
+                  <meshStandardMaterial color="#133E6B" roughness={0.55} />
+                </mesh>
+                <mesh scale={[1.08, 1.12, 1.08]}>
+                  <cylinderGeometry args={[0.20, 0.24, 0.13, 20]} />
+                  <meshBasicMaterial color={OUTLINE_COLOR} side={THREE.BackSide} />
+                </mesh>
+                <mesh position={[0, -0.036, 0]}>
+                  <cylinderGeometry args={[0.242, 0.244, 0.028, 24]} />
+                  <meshStandardMaterial color="#FFD700" metalness={0.65} roughness={0.3} />
+                </mesh>
+                <mesh position={[0, 0.01, 0.235]}>
+                  <boxGeometry args={[0.12, 0.028, 0.02]} />
+                  <meshStandardMaterial color="#FFE169" metalness={0.75} roughness={0.25} />
+                </mesh>
+              </group>
             )}
 
             {effHat === "safari" && (
