@@ -98,12 +98,12 @@ def main() -> int:
         print("ERROR: MUSE2API_KEY not found in .env or environment.", file=sys.stderr)
         return 1
 
-    images_payload = [{"url": to_data_url(rp)} for rp in args.ref]
+    data_urls = [to_data_url(rp) for rp in args.ref]
 
     if args.mode in ("t2i", "i2i"):
         payload: dict = {"model": "muse-image", "prompt": args.prompt, "size": args.size, "response_format": "url"}
-        if images_payload:
-            payload["images"] = images_payload
+        if data_urls:
+            payload["image"] = data_urls[0] if len(data_urls) == 1 else data_urls
         resp = api_request(f"{base_url}/v1/images/generations", api_key, payload=payload)
         media_url = (resp.get("data") or [{}])[0].get("url")
         if not media_url:
@@ -113,9 +113,9 @@ def main() -> int:
         return 0
 
     # Video async task (/v1/videos -> poll /v1/videos/{id})
-    payload = {"prompt": args.prompt, "duration": args.duration, "size": args.size}
-    if images_payload:
-        payload["images"] = images_payload
+    payload = {"model": "muse-video", "prompt": args.prompt, "duration": args.duration, "size": args.size}
+    if data_urls:
+        payload["image"] = data_urls[0]
     task = api_request(f"{base_url}/v1/videos", api_key, payload=payload)
     task_id = task.get("id")
     if not task_id:
@@ -131,6 +131,12 @@ def main() -> int:
                 raise RuntimeError(f"Video succeeded but missing result.url: {status_resp}")
             raw_mp4 = args.out.with_name(f"_{args.out.stem}_raw_muse.mp4")
             download_media(media_url, api_key, raw_mp4)
+            if raw_mp4.stat().st_size < 1024:
+                head = raw_mp4.read_bytes()[:40]
+                raw_mp4.unlink(missing_ok=True)
+                raise RuntimeError(
+                    f"muse2api returned a stub/mock video ({head!r}); switch MUSE2API_DRIVER=browser and restart."
+                )
             conform_video_30fps(raw_mp4, args.out)
             raw_mp4.unlink(missing_ok=True)
             print(f"MUSE_VIDEO_OK task={task_id} out={args.out} bytes={args.out.stat().st_size} elapsed={time.time()-t0:.1f}s")
