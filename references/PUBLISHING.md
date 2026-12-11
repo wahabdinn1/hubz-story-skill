@@ -80,7 +80,15 @@ python .agents/skills/hubz-story-skill/scripts/make_thumbnails.py `
   --bg bg_thumb_volcano3d.png --bg2 bg_thumb_jet3d.png --actor host_sains_1.png
 ```
 - **Clean High-CTR Composition Rules:**
-  - **Full-3D Parable Shorts (Recommended Default, 3-Option Web Picker):** Render **3 distinct 100% clean subtitle-free 9:16 frames** directly from the 3D scene (`--props='{"hideCaptions":true}'` via `remotion still`): `publishing/thumbnail-9x16.png` (**Bet A** default, peak crisis/emotion beat + tight upper-center `1280x720` crop -> `publishing/thumbnail-16x9.png`), `publishing/thumbnail-bet-b.png` (**Bet B**, key evidence/stamp/reveal frame), and `publishing/thumbnail-bet-c.png` (**Bet C**, high-contrast character/map/world beat). Register all 3 inside `kit.json` `thumbnailVariants` so Hubz Publisher's web UI always presents a 3-choice visual thumbnail picker. Never pick a flat calm pose or text-cluttered poster.
+  - **Full-3D Parable Shorts (Recommended Default, 3-Bet Hubz Signature Shorts Thumbnails):**
+    1. Render **3 distinct clean subtitle-free 9:16 frames** directly from the 3D scene (`--props="props_hide.json"` via `remotion still`) into `publishing/raw_thumbs/` (`raw_bet_a.png` peak crisis/diorama beat, `raw_bet_b.png` key evidence/cutaway reveal, `raw_bet_c.png` high-contrast character beat, plus `raw_bet_a_16x9.png` `1280x720` frame) so raw renders never get overwritten when styling text.
+    2. Overlay bold **Hubz Signature Longform-style headlines** onto every Bet via `scripts/make_thumbnails.py --shorts-card` (`2-4` concrete words, white `#FFFFFF` + `#FFD700` gold with thick `#081424` navy stroke, optional `#38BDF8` cyan subline or tilted crimson `#DC2626` stamp ribbon, strictly inside `9:16` upper safe zone without blocking faces or focal props; pair `thumbnail-16x9.png` using `--split-16x9` 48%/52% Split-Focus). Use `--align left --max-w 560` whenever a top-right 3D gauge or prop needs clearance:
+       ```powershell
+       python .agents/skills/hubz-story-skill/scripts/make_thumbnails.py `
+         --shorts-card --src publishing/raw_thumbs/raw_bet_a.png --out publishing/thumbnail-9x16.png `
+         --align left --max-w 560 --y-top 105 --line1 "BUKAN HEMAT" --line2 "LISTRIK!" --ribbon "ATURAN 90 DETIK"
+       ```
+    3. Keep **zero word overlap** with the YouTube title, **zero vague clickbait**, and **zero episode/source pill clutter**. Register all 3 Bets inside `kit.json` `thumbnailVariants` with matching `hook` text, then inspect every Bet plus a `160px`-wide mobile **Palm Test** preview sheet via `read_file`.
   - **Smart Hybrid Shorts (`make_thumbnails.py --clean`):** Extract clean caption-free 3D frames directly from the rendered video (`--bg` + optional `--bg2` smooth cross-blend) + expressive White-Glove Stickman pointing at the focal hazard/mystery (`--actor`), with **2-3 massive bold words** (`White` line 1 / `Gold #FFD700` line 2 with thick `#1A1A2E` stroke) that never repeat words in the YouTube title, plus at most **1 crisp numeric `--stat-badge`** (e.g. `2.000°C`): **no `S2-02 · SAINS POPULER` or source pill clutter**.
   - Locked safe zones: `9:16` focal face/headline in upper safe zone (bottom `~300px` clear of UI captions & right-side icons); `16:9` bottom-right clear of YT duration badge. Visually inspect BOTH PNGs via `read_file`.
 

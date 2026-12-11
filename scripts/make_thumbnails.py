@@ -80,6 +80,22 @@ def load_font(size: int, heavy: bool = True) -> ImageFont.FreeTypeFont | ImageFo
     return ImageFont.truetype(hit, size) if hit else ImageFont.load_default()
 
 
+def load_signature_font(size: int) -> ImageFont.FreeTypeFont | ImageFont.ImageFont:
+    """Heavy bold sans-serif matching Longform 3-Bet Hubz Signature cards."""
+    names = [
+        "segoeuib.ttf",
+        "Segoe UI Bold.ttf",
+        "ariblk.ttf",
+        "Arial Black.ttf",
+        "arialbd.ttf",
+        "Impact.ttf",
+        "DejaVuSans-Bold.ttf",
+        "LiberationSans-Bold.ttf",
+    ]
+    hit = find_font_file(names)
+    return ImageFont.truetype(hit, size) if hit else ImageFont.load_default()
+
+
 def cover_crop(img: Image.Image, target_w: int, target_h: int, focus_x: float = 0.5) -> Image.Image:
     src_w, src_h = img.size
     scale = max(target_w / src_w, target_h / src_h)
@@ -103,16 +119,23 @@ def add_radial_glow(canvas: Image.Image, cx: int, cy: int, radius: int, color=(2
     return Image.alpha_composite(canvas, glow)
 
 
-def add_vertical_scrim(canvas: Image.Image, top_h: int, top_alpha: int, bot_h: int, bot_alpha: int) -> Image.Image:
+def add_vertical_scrim(
+    canvas: Image.Image,
+    top_h: int,
+    top_alpha: int,
+    bot_h: int,
+    bot_alpha: int,
+    color: tuple[int, int, int] = (12, 12, 16),
+) -> Image.Image:
     w, h = canvas.size
     scrim = Image.new("RGBA", (w, h), (0, 0, 0, 0))
     draw = ImageDraw.Draw(scrim)
     for y in range(top_h):
         a = int(top_alpha * ((1.0 - y / max(1, top_h)) ** 1.6))
-        draw.line([(0, y), (w, y)], fill=(12, 12, 16, a))
+        draw.line([(0, y), (w, y)], fill=(*color, a))
     for y in range(bot_h):
         a = int(bot_alpha * ((1.0 - y / max(1, bot_h)) ** 1.7))
-        draw.line([(0, h - 1 - y), (w, h - 1 - y)], fill=(12, 12, 16, a))
+        draw.line([(0, h - 1 - y), (w, h - 1 - y)], fill=(*color, a))
     return Image.alpha_composite(canvas, scrim)
 
 
@@ -186,23 +209,241 @@ def blend_two_backdrops(
     return Image.composite(b, a, mask)
 
 
+def fit_signature_font(
+    draw_obj: ImageDraw.ImageDraw,
+    text: str,
+    start_size: int,
+    max_w: int,
+    min_size: int = 34,
+    stroke_w: int = 12,
+) -> ImageFont.FreeTypeFont | ImageFont.ImageFont:
+    sz = start_size
+    while sz > min_size:
+        f = load_signature_font(sz)
+        bb = draw_obj.textbbox((0, 0), text, font=f, stroke_width=stroke_w)
+        if (bb[2] - bb[0]) <= max_w:
+            return f
+        sz -= 3
+    return load_signature_font(min_size)
+
+
+def draw_signature_line(
+    draw_obj: ImageDraw.ImageDraw,
+    text: str,
+    x_anchor: int,
+    y_visual_top: int,
+    font,
+    fill,
+    align: str = "center",
+    stroke_fill=(8, 20, 36, 255),
+    stroke_w: int = 13,
+) -> int:
+    """Draw text with exact visual top alignment, drop shadow, and thick navy stroke; return bottom Y."""
+    bb0 = draw_obj.textbbox((0, 0), text, font=font, stroke_width=stroke_w)
+    tw = bb0[2] - bb0[0]
+    th = bb0[3] - bb0[1]
+    x = x_anchor - tw // 2 if align == "center" else x_anchor
+    # Offset by -bb0[0], -bb0[1] so glyph+stroke visual bounds start cleanly at (x, y_visual_top)
+    draw_obj.text(
+        (x - bb0[0] + 5, y_visual_top - bb0[1] + 7),
+        text,
+        font=font,
+        fill=(0, 0, 0, 175),
+        stroke_width=stroke_w,
+        stroke_fill=(0, 0, 0, 175),
+    )
+    draw_obj.text(
+        (x - bb0[0], y_visual_top - bb0[1]),
+        text,
+        font=font,
+        fill=fill,
+        stroke_width=stroke_w,
+        stroke_fill=stroke_fill,
+    )
+    return y_visual_top + th
+
+
+def draw_crimson_ribbon(
+    canvas: Image.Image,
+    text: str,
+    cx: int,
+    y_top: int,
+    max_w: int,
+    start_size: int = 50,
+    angle: float = 3.5,
+) -> Image.Image:
+    """Composite tilted crimson stamp ribbon (#DC2626 + white border) onto RGBA canvas."""
+    probe = ImageDraw.Draw(canvas)
+    sz = start_size
+    pad_x, pad_y = 38, 18
+    while sz > 26:
+        f = load_signature_font(sz)
+        bb = probe.textbbox((0, 0), text, font=f)
+        tw, th = bb[2] - bb[0], bb[3] - bb[1]
+        if tw + pad_x * 2 <= max_w:
+            break
+        sz -= 2
+    else:
+        f = load_signature_font(26)
+        bb = probe.textbbox((0, 0), text, font=f)
+        tw, th = bb[2] - bb[0], bb[3] - bb[1]
+
+    bw = tw + pad_x * 2
+    bh = th + pad_y * 2
+    rib = Image.new("RGBA", (bw + 16, bh + 16), (0, 0, 0, 0))
+    rd = ImageDraw.Draw(rib)
+    rd.rounded_rectangle(
+        [8, 8, bw + 8, bh + 8],
+        radius=18,
+        fill=(220, 38, 38, 255),
+        outline=(255, 255, 255, 255),
+        width=6,
+    )
+    rd.text((8 + pad_x - bb[0], 8 + pad_y - bb[1]), text, font=f, fill=(255, 255, 255, 255))
+    rib_rot = rib.rotate(angle, expand=True, resample=Image.Resampling.BICUBIC)
+
+    rx = max(24, min(canvas.width - rib_rot.width - 24, cx - rib_rot.width // 2))
+    # Drop shadow under stamp
+    sh_alpha = rib_rot.split()[3].point(lambda p: int(p * 0.55))
+    shadow = Image.new("RGBA", rib_rot.size, (0, 0, 0, 0))
+    shadow.paste((6, 10, 18, 255), (0, 0), sh_alpha)
+    shadow = shadow.filter(ImageFilter.GaussianBlur(radius=6))
+    canvas.alpha_composite(shadow, (rx + 6, y_top + 8))
+    canvas.alpha_composite(rib_rot, (rx, y_top))
+    return canvas
+
+
+def render_shorts_card(args: argparse.Namespace) -> int:
+    """Render Hubz Signature Longform-style headline onto clean Full-3D scene frame."""
+    if not args.src or not args.out or not args.line1:
+        raise SystemExit("--shorts-card requires --src, --out, and --line1")
+    src_img = Image.open(args.src).convert("RGBA")
+    args.out.parent.mkdir(parents=True, exist_ok=True)
+
+    navy_stroke = (8, 20, 36, 255)
+    white_fill = (255, 255, 255, 255)
+    gold_fill = (255, 215, 0, 255)
+    cyan_fill = (56, 189, 248, 255)
+    line1_fill = gold_fill if args.line1_gold else white_fill
+
+    if args.split_16x9:
+        W, H = 1280, 720
+        canvas = Image.new("RGBA", (W, H), (15, 33, 56, 255))
+        left_split_x = int(W * 0.44)
+        rw = W - left_split_x
+        bw, bh = src_img.size
+        if bw / max(1, bh) >= 1.1:
+            crop_w = min(bw, int(round(bh * (rw / H))))
+            focus = max(0.0, min(1.0, args.bg_focus_x))
+            x0 = int(round((bw - crop_w) * focus))
+            right_img = src_img.crop((x0, 0, x0 + crop_w, bh)).resize((rw, H), Image.Resampling.LANCZOS)
+        else:
+            right_img = cover_crop(src_img, rw, H, focus_x=args.bg_focus_x)
+        canvas.paste(right_img, (left_split_x, 0))
+
+        panel = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+        pd = ImageDraw.Draw(panel)
+        top_x, bot_x = int(W * 0.50), int(W * 0.45)
+        pd.polygon([(0, 0), (top_x, 0), (bot_x, H), (0, H)], fill=(14, 30, 52, 255))
+        pd.line([(top_x, 0), (bot_x, H)], fill=(250, 204, 21, 255), width=10)
+        canvas = Image.alpha_composite(canvas, panel)
+
+        draw = ImageDraw.Draw(canvas)
+        max_left_w = 505
+        x_left = 50
+        f1 = fit_signature_font(draw, args.line1, 108, max_left_w, stroke_w=11)
+        f2 = fit_signature_font(draw, args.line2, 114, max_left_w, stroke_w=11) if args.line2 else None
+        fs = fit_signature_font(draw, args.subline, 58, max_left_w, stroke_w=8) if args.subline else None
+
+        y = 82 if (args.ribbon and args.line2) else (130 if args.line2 or args.ribbon else 190)
+        y = draw_signature_line(draw, args.line1, x_left, y, f1, line1_fill, align="left", stroke_fill=navy_stroke, stroke_w=11)
+        if args.line2 and f2 is not None:
+            y = draw_signature_line(draw, args.line2, x_left, y + 18, f2, gold_fill, align="left", stroke_fill=navy_stroke, stroke_w=11)
+        if args.subline and fs is not None:
+            y = draw_signature_line(draw, args.subline, x_left, y + 18, fs, cyan_fill, align="left", stroke_fill=navy_stroke, stroke_w=8)
+        if args.ribbon:
+            canvas = draw_crimson_ribbon(
+                canvas,
+                args.ribbon,
+                cx=x_left + max_left_w // 2,
+                y_top=max(y + 34, 495),
+                max_w=515,
+                start_size=52,
+                angle=4.0,
+            )
+        canvas.convert("RGB").save(args.out, "PNG", optimize=True)
+        print("SHORTS_CARD_OK:", args.out)
+        return 0
+
+    # --- 9:16 Hubz Signature Shorts Card (1080x1920) ---
+    W9, H9 = 1080, 1920
+    canvas = src_img if src_img.size == (W9, H9) else cover_crop(src_img, W9, H9, focus_x=args.bg_focus_x)
+    canvas = add_vertical_scrim(canvas, top_h=460, top_alpha=175, bot_h=0, bot_alpha=0, color=(7, 17, 31))
+    draw = ImageDraw.Draw(canvas)
+
+    align = args.align
+    max_w = args.max_w
+    x_anchor = 56 if align == "left" else W9 // 2
+    cx_ribbon = (x_anchor + max_w // 2) if align == "left" else W9 // 2
+    sw = 12 if max_w <= 620 else 14
+
+    start_l1 = 102 if (args.line2 and args.ribbon) else 124
+    start_l2 = 112 if args.ribbon else 132
+    f1 = fit_signature_font(draw, args.line1, start_l1, max_w, stroke_w=sw)
+    f2 = fit_signature_font(draw, args.line2, start_l2, max_w, stroke_w=sw) if args.line2 else None
+    fs = fit_signature_font(draw, args.subline, 58, max_w, stroke_w=9) if args.subline else None
+
+    y = args.y_top
+    y = draw_signature_line(draw, args.line1, x_anchor, y, f1, line1_fill, align=align, stroke_fill=navy_stroke, stroke_w=sw)
+    if args.line2 and f2 is not None:
+        y = draw_signature_line(draw, args.line2, x_anchor, y + 14, f2, gold_fill, align=align, stroke_fill=navy_stroke, stroke_w=sw)
+    if args.subline and fs is not None:
+        y = draw_signature_line(draw, args.subline, x_anchor, y + 14, fs, cyan_fill, align=align, stroke_fill=navy_stroke, stroke_w=9)
+    if args.ribbon:
+        canvas = draw_crimson_ribbon(
+            canvas,
+            args.ribbon,
+            cx=cx_ribbon,
+            y_top=y + 22,
+            max_w=min(max_w + 20, 760),
+            start_size=48 if max_w <= 620 else 54,
+            angle=3.5,
+        )
+
+    canvas.convert("RGB").save(args.out, "PNG", optimize=True)
+    print("SHORTS_CARD_OK:", args.out)
+    return 0
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description="Hubz Story v6 color-coded dual thumbnail generator (16:9 + 9:16)")
-    ap.add_argument("--pillar", choices=sorted(PILLAR_THEMES.keys()), required=True)
-    ap.add_argument("--art-dir", type=Path, required=True)
-    ap.add_argument("--out-dir", type=Path, required=True)
+    ap.add_argument("--shorts-card", action="store_true", help="Overlay Hubz Signature Longform-style headline on a clean 3D frame")
+    ap.add_argument("--src", type=Path, help="Source clean 3D frame PNG (--shorts-card)")
+    ap.add_argument("--out", type=Path, help="Output PNG path (--shorts-card)")
+    ap.add_argument("--line1", default="", help="Top bold headline line (--shorts-card)")
+    ap.add_argument("--line2", default="", help="Second bold gold headline line (--shorts-card)")
+    ap.add_argument("--subline", default="", help="Optional cyan #38BDF8 subline (--shorts-card)")
+    ap.add_argument("--ribbon", default="", help="Optional tilted crimson stamp ribbon (--shorts-card)")
+    ap.add_argument("--align", choices=["center", "left"], default="center", help="Headline alignment in 9:16 upper safe zone")
+    ap.add_argument("--max-w", type=int, default=960, help="Horizontal max width for auto-fitting headline (--shorts-card)")
+    ap.add_argument("--y-top", type=int, default=115, help="Top Y offset for 9:16 headline lockup (--shorts-card)")
+    ap.add_argument("--split-16x9", action="store_true", help="Render 1280x720 Hubz 3D Split-Focus card (--shorts-card)")
+    ap.add_argument("--line1-gold", action="store_true", help="Render --line1 in #FFD700 gold instead of white (--shorts-card)")
+    ap.add_argument("--pillar", choices=sorted(PILLAR_THEMES.keys()))
+    ap.add_argument("--art-dir", type=Path)
+    ap.add_argument("--out-dir", type=Path)
     ap.add_argument("--ep", default="", help="Optional episode badge (omit or use --clean for uncluttered high-CTR thumbnails)")
     ap.add_argument("--kicker", default="", help="Optional pillar kicker override")
-    ap.add_argument("--words", required=True, help="2-3 bold headline words, e.g. 'KACA DI MESIN?'")
+    ap.add_argument("--words", default="", help="2-3 bold headline words, e.g. 'KACA DI MESIN?'")
     ap.add_argument("--source", default="", help="Optional short primary source tag")
     ap.add_argument("--clean", action="store_true", help="Clean high-CTR mode: zero episode/source pills, max visual + 3-word punch")
     ap.add_argument("--stat-badge", default="", help="Optional crisp 1-value focal callout badge, e.g. '2.000°C'")
-    ap.add_argument("--bg", required=True, help="Backdrop filename inside art-dir")
+    ap.add_argument("--bg", default="", help="Backdrop filename inside art-dir")
     ap.add_argument("--bg2", default="", help="Optional second 3D backdrop filename to smoothly cross-blend")
     ap.add_argument("--hero", default="", help="Optional hero prop/object PNG inside art-dir")
     ap.add_argument("--actor", default="", help="Optional White-Glove Stickman PNG inside art-dir")
     ap.add_argument("--sparkle", default="", help="Optional FX glow PNG inside art-dir")
-    ap.add_argument("--bg-focus-x", type=float, default=0.5, help="Horizontal crop anchor for 9:16 (0.0=left .. 1.0=right)")
+    ap.add_argument("--bg-focus-x", type=float, default=0.5, help="Horizontal crop anchor (0.0=left .. 1.0=right)")
     ap.add_argument("--actor-cx-16", type=int, default=600)
     ap.add_argument("--actor-cx-9", type=int, default=350)
     ap.add_argument("--actor-h-16", type=int, default=520)
@@ -216,6 +457,11 @@ def main() -> int:
     ap.add_argument("--hero-h-9", type=int, default=540)
     ap.add_argument("--hero-maxw-9", type=int, default=760)
     args = ap.parse_args()
+
+    if args.shorts_card:
+        return render_shorts_card(args)
+    if not (args.pillar and args.art_dir and args.out_dir and args.words and args.bg):
+        ap.error("Dual mode requires --pillar, --art-dir, --out-dir, --words, and --bg (or pass --shorts-card)")
 
     theme = PILLAR_THEMES[args.pillar]
     kicker = (args.kicker.strip() or theme["default_kicker"]).upper()
