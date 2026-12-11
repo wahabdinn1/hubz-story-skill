@@ -341,3 +341,74 @@ export const AmbienceGradeOverlay: React.FC<{ mood: AmbienceMood }> = ({ mood })
     </>
   );
 };
+
+// ============================================================================
+// 7. ZACK-D CUTAWAY PACING HELPERS (Adopted from explainer3d-reel, $0)
+// ============================================================================
+
+export type CameraMove8 = "push" | "drift-left" | "drift-up" | "pull" | "drift-right" | "drift-down";
+
+export const CAMERA_MOVES_8: CameraMove8[] = [
+  "push", "drift-left", "push", "drift-up", "pull", "drift-right", "push", "drift-down",
+];
+
+/**
+ * Deterministic mid-shot punch-in & 8-move camera helper (prevents >3.8s still-frame warnings).
+ * Returns `{ scale, txPct, tyPct }` for CSS/2.5D layers or Three.js camera framing.
+ */
+export function calcShotPunchIn(
+  shotIndex: number,
+  elapsedSec: number,
+  durationSec: number,
+  punchAfterSec = 3.8
+): { scale: number; txPct: number; tyPct: number; punched: boolean } {
+  const move = CAMERA_MOVES_8[shotIndex % CAMERA_MOVES_8.length];
+  const p = Math.max(0, Math.min(1, elapsedSec / Math.max(0.1, durationSec)));
+  const isLong = durationSec > punchAfterSec;
+  const punched = isLong && p >= 0.5;
+  const e = punched ? (p - 0.5) * 2 : p;
+
+  let scale = 1.0;
+  let txPct = 0;
+  let tyPct = 0;
+  if (move === "push") scale = 1.0 + 0.07 * e;
+  else if (move === "pull") scale = 1.07 - 0.07 * e;
+  else if (move === "drift-left") { scale = 1.06; txPct = 2.6 - 5.2 * e; }
+  else if (move === "drift-right") { scale = 1.06; txPct = -2.6 + 5.2 * e; }
+  else if (move === "drift-up") { scale = 1.06; tyPct = 2.6 - 5.2 * e; }
+  else if (move === "drift-down") { scale = 1.06; tyPct = -2.6 + 5.2 * e; }
+  if (punched) scale *= 1.12;
+  return { scale, txPct, tyPct, punched };
+}
+
+/**
+ * Lightweight 3-frame directional motion-blur whip flash overlay for Remotion cuts
+ * (pair with `sfx.whoosh()` at each `cutSec`; every 3rd cut whips vertically).
+ */
+export const WhipTransitionOverlay: React.FC<{
+  frame: number;
+  fps: number;
+  cutSecs: number[];
+}> = ({ frame, fps, cutSecs }) => {
+  for (let i = 0; i < cutSecs.length; i++) {
+    const cf = Math.round(cutSecs[i] * fps);
+    const d = Math.abs(frame - cf);
+    if (d <= 2) {
+      const vertical = i % 3 === 2;
+      const strength = d === 0 ? 0.52 : d === 1 ? 0.30 : 0.14;
+      const deg = vertical ? 180 : (i % 2 === 0 ? 90 : 270);
+      return (
+        <div
+          style={{
+            position: "absolute",
+            inset: 0,
+            pointerEvents: "none",
+            zIndex: 48,
+            background: `linear-gradient(${deg}deg, rgba(15,23,42,${strength * 0.6}) 0%, rgba(255,255,255,${strength}) 48%, rgba(15,23,42,${strength * 0.6}) 100%)`,
+          }}
+        />
+      );
+    }
+  }
+  return null;
+};
