@@ -1,4 +1,4 @@
-# Hubz Story (`v1.5.0`): Director's Guide (`DIRECTOR.md`)
+# Hubz Story (`v1.6.0`): Director's Guide (`DIRECTOR.md`)
 
 > **Scope Boundary:** **Section 1** (Primary Source Verification & Ethics) applies to **ALL 4 profiles** (`islamic`, `sejarah`, `sains`, `longform`). **Sections 2-4 are `[Shorts 9:16 Only]`**. For Long-Form `16:9` (`--pillar longform`), follow `references/profiles/longform.md` after Section 1.
 

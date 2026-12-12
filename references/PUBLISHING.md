@@ -1,4 +1,4 @@
-# Hubz Story (`v1.5.0`): Multi-Platform Publishing Guide (`PUBLISHING.md`)
+# Hubz Story (`v1.6.0`): Multi-Platform Publishing Guide (`PUBLISHING.md`)
 
 Gate 2 social metadata, Keyword Mapping Table, color-coded dual thumbnails, linters, and Season 2 Obsidian Content Tracker protocol. Wait for explicit user approval at Gate 2 before writing `publishing/metadata.md`, rendering thumbnails, or marking Obsidian `Siap Upload`.
 

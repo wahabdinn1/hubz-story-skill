@@ -1,4 +1,4 @@
-# Hubz Story (`v1.5.0`): Visual & Sonic Style Bible (`STYLE.md`)
+# Hubz Story (`v1.6.0`): Visual & Sonic Style Bible (`STYLE.md`)
 
 > **Scope Boundary:** **Section 1** is shared channel DNA across Shorts `9:16` and Long-Form `16:9` (with Shorts-only engine rules explicitly tagged). **Sections 2-4 are `[Shorts 9:16 Only]`**. For Long-Form `16:9` (`--pillar longform`), follow `references/profiles/longform.md` and `references/TECHNIQUE.md` Section 6 after reading Section 1.
 
