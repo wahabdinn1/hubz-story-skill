@@ -1,5 +1,5 @@
 /**
- * Hubz Story (`v1.5.0`) — Fluid Pure-Black Bezier 3D Stickman Character System (`HubzCharacter3D.tsx`)
+ * Hubz Story (`v1.7.0`): Fluid Pure-Black Bezier 3D Stickman Character System (`HubzCharacter3D.tsx`)
  *
  * Reusable Full-3D character rig proven in `S2-09 Gunung Padang V7`:
  * - Pure sleek black stickman limbs rendered as continuous 3D Quadratic Bezier tubes

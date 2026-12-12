@@ -1,5 +1,8 @@
 # Hubz Story (`v1.7.0`): Season 2 Prompt Recipes (`Nano Banana 2.1` / `muse2api`, `0` Credits)
 
+> [!NOTE]
+> **Scope (`[Legacy / Smart Hybrid 2.5D Only]`):** Resep prompt sprite 2D ini hanya dipakai jika episode memilih mode 2.5D Smart Hybrid. Untuk mode utama **Full-3D Parable Shorts** dan **Lightweight 3D Long-Form**, gunakan rig Three.js native (`HubzCharacter3D.tsx` + `Hubz3DWorlds.tsx`) dengan `0` sprite `gflow`.
+
 Execute primary asset manifests via `scripts/gflow_batch_gen.py` (invokes `gflow.exe --model nano2 -n 1`, automatic `0`-credit guard) or optional `scripts/muse_media_gen.py`. Keep green chroma strictly `#00FF00` (zero green on clothes/props) and magenta chroma strictly `#FF00FF` (zero pink/magenta/purple on objects or glows).
 
 ---

@@ -1,5 +1,5 @@
 /**
- * Hubz Story (`v1.5.0`) — Lightweight 5-Layer 3D Room Ambience Pack (`HubzRoomAmbience3D.tsx`)
+ * Hubz Story (`v1.7.0`): Lightweight 5-Layer 3D Room Ambience Pack (`HubzRoomAmbience3D.tsx`)
  *
  * Designed for fast Intel iGPU / 16 GB RAM Long-Form 16:9 & Shorts 9:16 renders (zero GTAO/DoF overhead):
  * 1. `RoomHemisphereBounce`: Soft sky-to-warm-floor HemisphereLight eliminating sterile flat shadows.

@@ -1,5 +1,5 @@
 /**
- * Hubz Story (`v1.5.0`) — Indonesian Semantic DP Subtitle Engine & Numeral Normalizer (`HubzCaptionID.tsx`)
+ * Hubz Story (`v1.7.0`): Indonesian Semantic DP Subtitle Engine & Numeral Normalizer (`HubzCaptionID.tsx`)
  *
  * Reusable caption module proven in `S2-09 Gunung Padang V7`:
  * 1. `normalizeIndonesianNumbers(words)`: collapses spelled-out Indonesian numbers from TTS/Whisper

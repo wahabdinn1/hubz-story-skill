@@ -37,7 +37,7 @@ CHAPTER_RE = re.compile(r"^###\s+`(\d{2}:\d{2})`", re.MULTILINE)
 def parse_and_validate(
     md_path: Path,
     allow_stiff: bool = False,
-    min_words: int = 1300,
+    min_words: int = 1350,
     max_words: int = 2650,
     min_wanita: int = 4,
     solo: bool = False,
@@ -135,7 +135,7 @@ def main() -> int:
     parser.add_argument("--out", help="Optional destination path for TTS-ready script.txt")
     parser.add_argument("--check-only", action="store_true", help="Run QA checks without writing script.txt")
     parser.add_argument("--allow-stiff", action="store_true", help="Skip stiff essay phrase warnings")
-    parser.add_argument("--min-words", type=int, default=1300, help="Minimum spoken words (default 1300 for 10-15.5 min @ 122-134 WPM)")
+    parser.add_argument("--min-words", type=int, default=1350, help="Minimum spoken words (default 1350 for 11-13 min @ 122-134 WPM)")
     parser.add_argument("--max-words", type=int, default=2650, help="Maximum spoken words (default 2650 covering 10-18 min scripts)")
     parser.add_argument("--min-wanita", type=int, default=4, help="Minimum female dialogue lines in duet scripts (default 4)")
     parser.add_argument("--solo", action="store_true", help="Allow solo narrator scripts (skip Wanita: minimum check)")
