@@ -6,10 +6,18 @@ Adapted from Digital Samba's `claude-code-video-toolkit/tools/addmusic.py` (MIT 
 for standalone local mixing inside `hubz-story-skill` (zero external API dependencies).
 
 Usage:
+    # Video + audio mix:
     python .agents/skills/hubz-story-skill/scripts/addmusic.py \
       -i video.mp4 -m music.wav --music-volume 0.24 \
       --duck --duck-ratio 2.5 --duck-attack 40 --duck-release 650 \
       --events sfx_events.json -o out_mixed.mp4
+
+    # Audio-only mix (outputs 48 kHz stereo PCM WAV for master_mux.py):
+    python .agents/skills/hubz-story-skill/scripts/addmusic.py \
+      --speech audio/narration.mp3 -m audio/music.wav --music-volume 0.24 \
+      --duck --duck-ratio 2.5 --duck-attack 40 --duck-release 650 \
+      --voice-pocket --low-end-guard --events audio/sfx_events.json \
+      -o audio/final_mix.wav
 """
 from __future__ import annotations
 
@@ -31,8 +39,9 @@ def parse_args(argv=None):
         description="Mix local background music and SFX into a video with optional sidechain ducking",
         formatter_class=argparse.RawDescriptionHelpFormatter,
     )
-    parser.add_argument("--input", "-i", type=str, required=True, help="Input video file path")
-    parser.add_argument("--output", "-o", type=str, required=True, help="Output video file path")
+    parser.add_argument("--input", "-i", type=str, default=None, help="Input video file path (omit with --speech to output audio-only final_mix.wav)")
+    parser.add_argument("--output", "-o", type=str, required=True, help="Output video or WAV audio file path")
+    parser.add_argument("--duration", type=float, default=None, help="Optional mix duration in seconds (default: input video or speech duration)")
     parser.add_argument("--music", "-m", type=str, required=True, help="Existing music audio file path")
     parser.add_argument("--music-volume", type=float, default=0.15, help="Music volume level 0.0-1.0 (default: 0.15)")
     parser.add_argument("--original-volume", type=float, default=1.0, help="Original audio volume level 0.0-1.0 (default: 1.0)")
@@ -127,7 +136,10 @@ def build_mix_command(
     voice_pocket=False,
     low_end_guard=False,
 ):
-    duration = finite(video_duration or get_media_duration(str(video_path)), "video duration", 0.001, 86400)
+    if video_path is None and not speech:
+        raise ValueError("--speech is required when --input video is omitted")
+    primary_media = video_path if video_path is not None else speech
+    duration = finite(video_duration or get_media_duration(str(primary_media)), "video duration", 0.001, 86400)
     for label, value, low, high in [
         ("original volume", original_volume, 0, 1),
         ("music volume", music_volume, 0, 1),
@@ -148,11 +160,17 @@ def build_mix_command(
     voice_audio = has_audio(str(speech or video_path))
     if (duck or speech) and not voice_audio:
         raise ValueError("--duck requires video audio or an audio file supplied with --speech")
-    command = ["ffmpeg", "-y", "-v", "error", "-i", str(video_path), "-stream_loop", "-1", "-i", str(music_path)]
-    voice_index = 0
-    if speech:
-        voice_index = 2
-        command += ["-i", str(speech)]
+    if video_path is None:
+        command = ["ffmpeg", "-y", "-v", "error", "-i", str(speech), "-stream_loop", "-1", "-i", str(music_path)]
+        voice_index = 0
+        event_start_index = 2
+    else:
+        command = ["ffmpeg", "-y", "-v", "error", "-i", str(video_path), "-stream_loop", "-1", "-i", str(music_path)]
+        voice_index = 0
+        if speech:
+            voice_index = 2
+            command += ["-i", str(speech)]
+        event_start_index = 3 if speech else 2
     music_filter = f"volume={music_volume},atrim=duration={duration},asetpts=PTS-STARTPTS"
     if low_end_guard:
         music_filter += ",highpass=f=36,bass=g=-2.5:f=95:w=0.9"
@@ -182,7 +200,7 @@ def build_mix_command(
         when = finite(event["atSeconds"], "atSeconds", 0, duration - 0.001)
         gain = finite(event.get("gain", 1), "effect gain", 0, 4)
         command += ["-i", str(event["path"])]
-        index = i + (3 if speech else 2)
+        index = i + event_start_index
         filters.append(f"[{index}:a:0]asetpts=PTS-STARTPTS,volume={gain},adelay={round(when * 1000)}:all=1[fx{i}]")
         labels.append(f"[fx{i}]")
     mixed = []
@@ -190,6 +208,20 @@ def build_mix_command(
         filters.append(f"{label}aformat=sample_rates=48000:channel_layouts=stereo[mix{i}]")
         mixed.append(f"[mix{i}]")
     filters.append("".join(mixed) + f"amix=inputs={len(mixed)}:normalize=0:duration=first,alimiter=limit=0.95:latency=1[out]")
+    if video_path is None:
+        ext = Path(output_path).suffix.lower()
+        audio_codec = ["-c:a", "pcm_s16le", "-ar", "48000", "-ac", "2"] if ext == ".wav" else ["-c:a", "aac", "-b:a", "256k"]
+        return [
+            *command,
+            "-filter_complex",
+            ";".join(filters),
+            "-map",
+            "[out]",
+            *audio_codec,
+            "-t",
+            str(duration),
+            str(output_path),
+        ]
     return [
         *command,
         "-filter_complex",
@@ -241,8 +273,14 @@ def main(argv=None):
     ensure_utf8_output()
     args = parse_args(argv)
 
-    if not Path(args.input).exists():
+    if not args.input and not args.speech:
+        print("Error: --input video or --speech audio is required", file=sys.stderr)
+        sys.exit(1)
+    if args.input and not Path(args.input).exists():
         print(f"Error: Input file not found: {args.input}", file=sys.stderr)
+        sys.exit(1)
+    if args.speech and not Path(args.speech).exists():
+        print(f"Error: Speech file not found: {args.speech}", file=sys.stderr)
         sys.exit(1)
     if not Path(args.music).exists():
         print(f"Error: Music file not found: {args.music}", file=sys.stderr)
@@ -257,20 +295,20 @@ def main(argv=None):
         print("Error: Fade values must be non-negative", file=sys.stderr)
         sys.exit(1)
 
-    video_duration = get_media_duration(args.input)
-    if not video_duration:
-        print("Error: Could not determine video duration", file=sys.stderr)
+    media_duration = args.duration if args.duration is not None else get_media_duration(args.input or args.speech)
+    if not media_duration:
+        print("Error: Could not determine input media duration", file=sys.stderr)
         sys.exit(1)
 
     try:
-        events = load_events(args.events, video_duration)
+        events = load_events(args.events, media_duration)
         if args.events and Path(args.output).resolve() == args.events.resolve():
             raise ValueError("Output cannot replace the events JSON")
         build_mix_command(
             args.input,
             args.music,
             args.output,
-            video_duration=video_duration,
+            video_duration=media_duration,
             original_volume=args.original_volume,
             music_volume=args.music_volume,
             fade_in=args.fade_in,
@@ -291,15 +329,18 @@ def main(argv=None):
 
     output_path = Path(args.output)
     verbose = not args.json
+    primary_source = args.input or args.speech
 
     if args.dry_run:
         result = {
             "dry_run": True,
+            "audio_only": args.input is None,
             "duck": args.duck,
             "events": events,
             "input": args.input,
+            "speech": args.speech,
             "output": str(output_path),
-            "video_duration": round(video_duration, 2),
+            "duration": round(media_duration, 2),
             "music_file": args.music,
             "original_volume": args.original_volume,
             "music_volume": args.music_volume,
@@ -309,7 +350,7 @@ def main(argv=None):
         if args.json:
             print(json.dumps(result, indent=2))
         else:
-            print(f"Dry run: mix {args.music} into {args.input} -> {output_path} ({video_duration:.2f}s)")
+            print(f"Dry run: mix {args.music} with {primary_source} -> {output_path} ({media_duration:.2f}s)")
         return
 
     if not mix_audio_with_video(
@@ -320,7 +361,7 @@ def main(argv=None):
         music_volume=args.music_volume,
         fade_in=args.fade_in,
         fade_out=args.fade_out,
-        video_duration=video_duration,
+        video_duration=media_duration,
         verbose=verbose,
         duck=args.duck,
         speech=args.speech,
@@ -338,11 +379,13 @@ def main(argv=None):
     output_duration = get_media_duration(str(output_path))
     result = {
         "success": True,
+        "audio_only": args.input is None,
         "duck": args.duck,
         "events": events,
         "input": args.input,
+        "speech": args.speech,
         "output": str(output_path),
-        "video_duration": round(video_duration, 2),
+        "duration": round(media_duration, 2),
         "music_file": args.music,
         "original_volume": args.original_volume,
         "music_volume": args.music_volume,

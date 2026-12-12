@@ -7,6 +7,8 @@ Checks:
       natural comma pauses after full words >= 0.15s are allowed).
   2. BGM 4-second RMS floor consistency in audio/music.wav (excluding first/last 2s).
   3. Dead-air slots (< -32 dBFS for >= 1.0s consecutive) in audio/final_mix.wav.
+  4. VO-vs-Mix 50ms RMS envelope integrity in audio/final_mix.wav (flags missing/drowned
+     VO when vo_env_corr < 0.45 or unducked BGM dominance when music_env_corr > 0.70).
 
 Usage:
   python scripts/prerender_audit.py --ep-dir projects/season-2/s2-08-lampu-pesawat-dimatikan-malam
@@ -167,6 +169,63 @@ def check_dead_air(mix_path: Path) -> tuple[list[str], list[str]]:
     return warnings, errors
 
 
+def _env_50ms(arr: np.ndarray, win: int = 800) -> np.ndarray:
+    """Compute 50ms (800 samples @ 16 kHz) RMS amplitude envelope."""
+    n = (len(arr) // win) * win
+    if n < win:
+        return np.zeros(0, dtype=np.float32)
+    return np.sqrt(np.mean(arr[:n].reshape(-1, win) ** 2, axis=1))
+
+
+def _max_lag_corr(a: np.ndarray, b: np.ndarray, max_lag: int = 5) -> float:
+    """Max normalized Pearson correlation across small lags (+/- 0.25s @ 50ms steps)."""
+    best = -1.0
+    for lag in range(-max_lag, max_lag + 1):
+        a_s = a[max(0, lag) :]
+        b_s = b[max(0, -lag) :]
+        m = min(len(a_s), len(b_s))
+        if m < 20:
+            continue
+        aa = a_s[:m] - float(np.mean(a_s[:m]))
+        bb = b_s[:m] - float(np.mean(b_s[:m]))
+        denom = float(np.sqrt(np.dot(aa, aa) * np.dot(bb, bb)))
+        c = float(np.dot(aa, bb) / denom) if denom > 1e-9 else 0.0
+        if c > best:
+            best = c
+    return 0.0 if best < -0.9 else best
+
+
+def check_mix_vo_integrity(
+    narration_path: Path, music_path: Path | None, mix_path: Path
+) -> tuple[list[str], list[str]]:
+    """Verify VO is present/dominant in final_mix.wav and BGM is cleanly ducked."""
+    sr = 16000
+    vo_env = _env_50ms(decode_ffmpeg_mono(narration_path, sr=sr))
+    mix_env = _env_50ms(decode_ffmpeg_mono(mix_path, sr=sr))
+    vo_c = _max_lag_corr(vo_env, mix_env)
+
+    mus_c: float | None = None
+    if music_path is not None and music_path.exists():
+        mus_env = _env_50ms(decode_ffmpeg_mono(music_path, sr=sr))
+        mus_c = _max_lag_corr(mus_env, mix_env)
+
+    mus_disp = f"{mus_c:.3f}" if mus_c is not None else "n/a"
+    print(f"MIX_INTEGRITY vo_env_corr={vo_c:.3f} music_env_corr={mus_disp}")
+
+    warnings: list[str] = []
+    errors: list[str] = []
+    if vo_c < 0.45:
+        errors.append(
+            f"VO missing, stale, or drowned in final_mix.wav "
+            f"(vo_env_corr={vo_c:.3f} < 0.45; rebuild mix via scripts/addmusic.py with sidechain asplit)"
+        )
+    if mus_c is not None and mus_c > 0.70:
+        errors.append(
+            f"BGM dominates final_mix.wav (music_env_corr={mus_c:.3f} > 0.70; music not ducked or volume too high)"
+        )
+    return warnings, errors
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description="Hubz Story pre-render audio & boundary audit")
     ap.add_argument("--ep-dir", type=Path, required=True, help="Episode directory path")
@@ -198,6 +257,9 @@ def main() -> int:
         w, e = check_dead_air(mix_path)
         warnings.extend(w)
         errors.extend(e)
+        w2, e2 = check_mix_vo_integrity(narration_path, music_path if music_path.exists() else None, mix_path)
+        warnings.extend(w2)
+        errors.extend(e2)
 
     for w in warnings:
         print(f"WARN: {w}")

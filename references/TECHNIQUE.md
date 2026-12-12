@@ -133,7 +133,17 @@ Copy `assets/HubzV6Engine.tsx` from **this skill folder** into `projects/season-
 
 ## 5. Phase 4: Audio Mix, Broadcast Mastering (`master_mux.py`) & QA Checks 3-4 `[Shared Shorts & Long-Form]`
 
-1. Mix VO + `music.wav` + `sfx_events.json` via `python .agents/skills/hubz-story-skill/scripts/addmusic.py -i <video> -m <music.wav> --music-volume 0.24 --duck --duck-ratio 2.5 --duck-attack 40 --duck-release 650 --voice-pocket --low-end-guard --events <sfx_events.json> -o <mixed.mp4>` (or custom 48 kHz stereo `mix.wav`). `--voice-pocket` carves `-3.5 dB` around `1.4 kHz` (`300 Hz - 4 kHz`) on the music bed so narration cuts through cleanly, and `--low-end-guard` trims muddy sub-bass (`36 Hz` HPF + `-2.5 dB @ 95 Hz`) for phone speakers.
+1. Mix VO + `music.wav` + `sfx_events.json` strictly via `scripts/addmusic.py` (which enforces `asplit=2[voice][control]` before `sidechaincompress`; NEVER hand-write ad-hoc FFmpeg `sidechaincompress` filtergraphs without `asplit`):
+   ```powershell
+   python .agents/skills/hubz-story-skill/scripts/addmusic.py `
+     --speech projects/season-<N>/<ep>/audio/narration.mp3 `
+     -m projects/season-<N>/<ep>/audio/music.wav --music-volume 0.24 `
+     --duck --duck-ratio 2.5 --duck-attack 40 --duck-release 650 `
+     --voice-pocket --low-end-guard `
+     --events projects/season-<N>/<ep>/audio/sfx_events.json `
+     -o projects/season-<N>/<ep>/audio/final_mix.wav
+   ```
+   (Or pass `-i <video.mp4>` to output a mixed MP4 directly.) `--voice-pocket` carves `-3.5 dB` around `1.4 kHz` (`300 Hz - 4 kHz`) on the music bed so narration cuts through cleanly, and `--low-end-guard` trims muddy sub-bass (`36 Hz` HPF + `-2.5 dB @ 95 Hz`) for phone speakers. Immediately run `python .agents/skills/hubz-story-skill/scripts/prerender_audit.py --ep-dir projects/season-<N>/<ep>` after mixing to verify `vo_env_corr >= 0.45` and `music_env_corr <= 0.70` before running `master_mux.py`.
 2. **Broadcast Mastering (`master_mux.py`, MIT pattern from `lemo-opuscar/core/render/mux.sh`):**
    ```powershell
    python .agents/skills/hubz-story-skill/scripts/master_mux.py `
