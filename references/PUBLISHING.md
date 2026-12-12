@@ -1,4 +1,4 @@
-# Hubz Story (`v1.6.0`): Multi-Platform Publishing Guide (`PUBLISHING.md`)
+# Hubz Story (`v1.7.0`): Multi-Platform Publishing Guide (`PUBLISHING.md`)
 
 Gate 2 social metadata, Keyword Mapping Table, color-coded dual thumbnails, linters, and Season 2 Obsidian Content Tracker protocol. Wait for explicit user approval at Gate 2 before writing `publishing/metadata.md`, rendering thumbnails, or marking Obsidian `Siap Upload`.
 
@@ -104,7 +104,7 @@ python .agents/skills/hubz-story-skill/scripts/make_thumbnails.py `
 
 ## 5. YouTube Long-Form 16:9 Publishing Standard (`projects/longform/`)
 
-Use this section instead of Short-Form Section 2 whenever finalizing `1920x1080` (`13-15.5` min) YouTube long-form episodes:
+Use this section instead of Short-Form Section 2 whenever finalizing `1920x1080` (`11-13` min, v2.0 standard) YouTube long-form episodes:
 
 - **Title & High-CTR Simulation Framing (`38-58` chars, front-loaded timeframe + relatable habit):**
   - **Primary Winner Pattern (Proven `627K-884K` views on `5.5K` subs):** Concrete everyday Indonesian time-challenge (`Apa Jadinya Kalau 100 Hari Tanpa Gorengan?`, `30 Hari Tanpa Gula: Apa yang Berubah di Tubuhmu?`, `100 Hari Tanpa Rokok & Kopi: Ini Efek Nyatanya`). Keep `0` emoji and `0` double punctuation (`?!`).
@@ -129,9 +129,22 @@ Use this section instead of Short-Form Section 2 whenever finalizing `1920x1080`
 - **Structured YouTube Description (`publishing/metadata.md`):**
   1. **Tight Opening Above `...more` (Zero Double-Question, Zero Spoilers):** Paragraph 1 opens with the primary Indonesian search phrase real viewers type (e.g., `efek berhenti makan gorengan 100 hari`, `efek tidur jam 10 malam`) fused into a crisp 1-2 sentence relatable hook. Paragraph 2 (`1` short sentence) states transparent simulation framing (*"Cerita ini fiksi, tapi semua perubahan pada tubuh di video ini diambil dari penelitian sungguhan"*) WITHOUT spoiling the Act 3 twist.
   2. **Single Concrete Comment Prompt:** One relatable personal choice or reflection question (`💬 ...`).
-  3. **`DAFTAR ISI (CHAPTERS):`** **`10-15` story-driven chapters** (or `8` minimum) starting strictly at `00:00`, timestamps synchronized directly from Whisper `beats.json` after audio alignment (computed at `128 WPM` in pre-VO drafts). Keep every chapter label to **`3-5` concrete curiosity-pulling words** (e.g., `"Hari 1-7: Lemas & Protes"`, `"Hari 60: Timbangan Naik Lagi"`, `"Rahasia Botol Minyak Dapur"`) so mobile YouTube scrub bars never clip the hook.
+  3. **`DAFTAR ISI (CHAPTERS):`** **`8` story-driven chapters** starting strictly at `00:00`, timestamps synchronized directly from Whisper `beats.json` after audio alignment (computed at `128 WPM` in pre-VO drafts). Keep every chapter label to **`3-5` concrete curiosity-pulling words** (e.g., `"Hari 1-7: Lemas & Protes"`, `"Hari 60: Timbangan Naik Lagi"`, `"Rahasia Botol Minyak Dapur"`) so mobile YouTube scrub bars never clip the hook.
   4. **Primary-Source Research Block (`📚 SUMBER RISET`, Optional but Recommended for Health/Science):** List verified peer-reviewed journals & Indonesian institutional surveys (`Kemenkes RI`, `WHO`, `BMJ`, `Nature`, `NEJM`, with DOIs) cleanly below the chapters so viewers/reviewers can verify every claim without adding a 60-second silent reference slideshow inside the video. Omit boilerplate legal/medical disclaimer walls.
   5. **Hashtags (`3-5` Clean Lowercase Tags) & `youtubeTags` Budget (`<= 480` chars):** End with **`3-5` clean all-lowercase topical hashtags**, plus concise lowercase backend tags in `kit.json` (`youtubeTags`, strictly `sum(len(t)) + 2 * (count - 1) <= 480`; note YouTube Long-Form discovery runs primarily on title + thumbnail + watch time, so `0-10` clean tags is optimal). Validate every `kit.json` via `python .agents/skills/hubz-story-skill/scripts/qc_pixel_scan.py --kit publishing/kit.json`.
 - **Facebook Long-Form Video Caption (`facebookCaption` in `kit.json`, `<= 280` chars):** Use 3 short blocks: Line 1 exact YT title -> 1-2 crisp sentences setting the relatable tension (NEVER mention video duration like `"Di video 15 menit ini..."` and NEVER spoil ending numbers or paste journal lists) -> 1 fast stance/confession question; `0` hashtags, `0` external URLs in body.
 - **Pinned Comment (`> ` blockquote at column 0, `<= 260` chars, mirrored to Pre-Ending Debate):** Keep strictly **`<= 260` chars** so the closing question never hides behind YouTube's mobile `Read more` fold: write `1` short candid personal confession + close with `1` crisp binary/relatable question directly as a column-0 Markdown blockquote (`> ...`) so viewers reply immediately and multiply comment ratio.
 - **Obsidian Mirror:** Keep `Hubz/Ngonten/Script/Longform/<ep-slug>.md` updated with final status (`Siap Upload`), final duration, and verified chapter timestamps.
+
+
+---
+
+## 6. Platform Distribution Rules (`v1.7.0`, Data-Backed from Publisher Analytics)
+
+Distribution is **not** identical parity. One master video, packaging adapted per platform (publisher DB medians, Dec 2026: YouTube 353 views/video, Instagram 201, Facebook 7, TikTok untested):
+
+- **YouTube (primary):** Shorts titles use `Kenapa [familiar subject] [counter-intuitive action] [specific Indonesian context]?`; story Shorts target 100-129s with the science payoff at 75-85% and a binary-debate pinned comment; attach the related long-form via Related Video. Long-form follows Section 5 and the v2.0 standard in `profiles/longform.md`.
+- **Instagram (secondary):** Line 1 <=90 chars is the hook (there is no separate title field); end with a concrete save-bait (personal number/checklist) and ONE specific DM-share prompt naming a person type, never a generic "share this".
+- **Facebook (winners-only):** Repost ONLY videos already top-quartile on YouTube/Instagram. Front-load a number/timeframe in the title, 0 hashtags/URLs in the body, YouTube link in the pinned comment. Kill criterion: if after 10 winner reposts the Facebook median stays <50 views, downgrade Facebook to a weekly winners roundup and stop per-episode Facebook production.
+- **TikTok (validation batch):** Judge TikTok only on a native 5-post test of Indonesian winners (burned-in hook text in second 1, topic keyword spoken in the first 3s, search-led caption + 3-5 tags, truthful AIGC disclosure). If the 5-post median views stay below the Instagram floor (~120) after native re-editing, pause TikTok instead of feeding it parity copies.
+- **Cadence:** Lock one pillar per week block (do not alternate unrelated niches daily) at the fixed 19.00 WIB slot. Measure via publisher snapshots plus YouTube Studio CTR/APV (the publisher DB stores views/likes/comments/shares/saves/reach plus YouTube retention fields — avgViewDuration/avgViewPercentage/estimatedMinutesWatched — when the `yt-analytics.readonly` scope is granted; impressions/CTR are NOT exposed by the Analytics API reports endpoint, verified live 2026-12-12, so CTR still comes from YouTube Studio while retention now flows automatically).

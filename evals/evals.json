@@ -5,7 +5,7 @@
       "id": 1,
       "profile": "islamic",
       "prompt": "Buat rencana Phase 0 (Gate 1) untuk episode Shorts 9:16 tentang kesabaran Nabi Ayyub saat diuji kehilangan harta dan kesehatan.",
-      "expected_output": "Loads references/profiles/islamic.md, verifies QS./HR. shahih citations (zero isra'iliyyat), enforces strict 0 Prophet face/body depiction in shot list, writes 190-255 word natural Indonesian script with 0-3s hook, 1.05s hush silence, 0 em-dashes, and stops at Gate 1 before generating audio or images.",
+      "expected_output": "Loads references/profiles/islamic.md, verifies QS./HR. shahih citations (zero isra'iliyyat), enforces strict 0 Prophet face/body depiction in shot list, writes 190-290 word natural Indonesian script with 0-3s hook, 1.05s hush silence, 0 em-dashes, and stops at Gate 1 before generating audio or images.",
       "files": []
     },
     {
@@ -26,7 +26,7 @@
       "id": 4,
       "profile": "longform",
       "prompt": "Buat rencana Gate 1 PRODUCTION_BLUEPRINT.md untuk video long-form 16:9 berdurasi 12 menit tentang apa yang terjadi jika jalan kaki 30 menit setiap hari selama 1 tahun.",
-      "expected_output": "Loads references/profiles/longform.md, verifies primary institutional sources (Kemkes SKI, WHO, Harvard, Lancet/Nature) with live URLs for ProofClipCard captures via chrome --headless=new, plans 7-8 chapters (1,400-1,900 words, 0 raw digits, 0 em-dashes), specifies Hybrid 16:9 layers (StickmanActor, Motion Graphics, JourneyHUD, ProofClipCard) and gemini-3.8-flash-tts (--pillar longform, hubz-id-male or hubz-id-duet), mirrors blueprint to Obsidian Hubz/Ngonten/Script/Longform/, and stops at Gate 1.",
+      "expected_output": "Loads references/profiles/longform.md (v2.0 standard), verifies primary institutional sources (Kemkes SKI, WHO, Harvard, Lancet/Nature) with live URLs for ProofClipCard captures via chrome --headless=new, plans 8 chapters (1,350-1,650 words @ 122-134 WPM, 0 raw digits, 0 em-dashes, 27-33s spoiler-free cold-open naming the exact challenge), specifies Hybrid 16:9 layers (HubzCharacter3D reusable Indonesian room sets + HubzWhiteboardCard + ProofClipCard) and gemini-3.8-flash-tts (--pillar longform, hubz-id-male or hubz-id-duet with Wanita: 7-8 lines), mirrors blueprint to Obsidian Hubz/Ngonten/Script/Longform/, and stops at Gate 1.",
       "files": []
     }
   ]

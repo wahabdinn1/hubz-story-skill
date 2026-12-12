@@ -1,4 +1,4 @@
-# Hubz Story (`v1.6.0`): Cross-Platform Social Benchmarks & Phase 6 Review (`SOCIAL_BENCHMARKS.md`)
+# Hubz Story (`v1.7.0`): Cross-Platform Social Benchmarks & Phase 6 Review (`SOCIAL_BENCHMARKS.md`)
 
 > **Scope Boundary:** **Sections 1-4** apply to **Shorts `9:16` & Reels** (`islamic`, `sejarah`, `sains`). **Section 5** applies to **YouTube Long-Form `16:9`** (`--pillar longform`).
 
@@ -68,8 +68,8 @@ Review every published Season 2 episode at **48 hours** and **7 days** (via `loc
 
 ## 5. YouTube Long-Form `16:9` Benchmarks & Phase 6 Review (`48h` & `7d`) `[Long-Form 16:9 Only]`
 
-### Gate 2 Pre-Publish Checklist (`14-18` min `16:9`)
-1. **Title Rotation (`35-54` chars):** Lint via `scripts/yt_title_lint.py` (`>=98/100`), confirm front-loaded concrete subject and no consecutive repeated title stem or archetype.
+### Gate 2 Pre-Publish Checklist (`11-13` min `16:9`, v2.0 standard)
+1. **Title Rotation (`38-58` chars):** Lint via `scripts/yt_title_lint.py` (`>=98/100`), confirm front-loaded concrete subject and no consecutive repeated title stem or archetype.
 2. **3-Bet Hubz Signature Thumbnails (`1280x720`):** Prepare 3 visually distinct Bets for YouTube Test & Compare (`0` or `2-3` bold words `<=18` chars, `0` title word overlap, max `3` focal elements, `>=2` bright/vibrant Bets on daytime topics, `0` flat smiles, verified at `160x90 px` Palm Test).
 3. **Description & Comment Magnet:** Whisper-synced `8`-chapter `DAFTAR ISI` (`3-5` words/chapter) starting at `00:00`, `3` clean lowercase hashtags (zero `REFERENSI DATA:` block or boilerplate disclaimer paragraph; sources stay in `ProofClipCard` and Obsidian YAML `sources:`), and `> ` Pinned Comment (`<= 260` chars) mirroring the video's core debate (never starting with raw references).
 
