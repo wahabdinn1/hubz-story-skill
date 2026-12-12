@@ -1,5 +1,5 @@
 /**
- * Hubz Story (`v1.6.0`) — Reusable Lemo-Opuscar 3D Craft & Shader Pack (`HubzOpuscar3DFX.tsx`)
+ * Hubz Story (`v1.7.0`): Reusable Lemo-Opuscar 3D Craft & Shader Pack (`HubzOpuscar3DFX.tsx`)
  *
  * Adapted from `lemomo-ai/lemo-opuscar` (MIT License) for Three.js r186 + React Three Fiber + Remotion:
  * 1. `createXRayThicknessMaterial` & `HubzXRayColorizerShader` (`security-xray`):
@@ -12,6 +12,10 @@
  *    Single-draw-call `InstancedMesh` stacking countable 3D physical units (sugar cubes, bottles, coins, boxes).
  * 5. `createCelGradientMap` & `warmUmberShade` (`isometric-picture-book` + `threejs-materials`):
  *    Crisp 3-step `MeshToonMaterial` linear gradient map & warm-umber shadow tint (no muddy grey/violet).
+ * 6. `createBlueprintMorphMaterial` (`opuscar98 #11 Titanic`):
+ *    Prussian-blue `#12306B` architectural blueprint with crisp world-space contours morphing via `uProgress` (`0..1`) into warm-lit 3D color.
+ * 7. `createUnderwaterCausticsMaterial` (`opuscar98 #14 Shape of Water`):
+ *    Single-pass dual-wave projected underwater caustics + depth-teal red-first attenuation driven deterministically by `uTime`.
  */
 
 import React, { useEffect, useLayoutEffect, useMemo, useRef } from "react";
@@ -387,4 +391,202 @@ export function warmUmberShade(hex: string, amount = 0.26): string {
   const target = amount >= 0 ? new THREE.Color("#3D2C1E") : new THREE.Color("#F6F1E6");
   c.lerp(target, Math.min(1, Math.abs(amount)));
   return `#${c.getHexString()}`;
+}
+
+// ============================================================================
+// 6. BLUEPRINT-TO-3D MORPH SHADER (`opuscar98 #11 Titanic`)
+// ============================================================================
+
+export interface BlueprintMorphOptions {
+  baseColor?: string;
+  paperColor?: string;
+  inkColor?: string;
+  keyDir?: [number, number, number];
+  gridScale?: number;
+  contourStep?: number;
+}
+
+/**
+ * Lightweight single-pass shader (`opuscar98 #11 Titanic`) that opens as crisp Prussian-blue
+ * technical line work and develops along a warm sweep into lit 3D colour as `uniforms.uProgress.value` goes 0 -> 1.
+ * Dispose material in `useEffect(() => () => mat.dispose(), [mat])`.
+ */
+export function createBlueprintMorphMaterial(opts: BlueprintMorphOptions = {}): THREE.ShaderMaterial {
+  const baseColor = opts.baseColor ?? "#C8A97E";
+  const paperColor = opts.paperColor ?? "#12306B";
+  const inkColor = opts.inkColor ?? "#E8F1FF";
+  const keyDir = opts.keyDir ?? [0.65, 0.72, 0.45];
+
+  return new THREE.ShaderMaterial({
+    uniforms: {
+      uProgress: { value: 0.0 },
+      uOrigin: { value: new THREE.Vector3(0, 0, 0) },
+      uPaperColor: { value: new THREE.Color(paperColor) },
+      uInkColor: { value: new THREE.Color(inkColor) },
+      uBaseColor: { value: new THREE.Color(baseColor) },
+      uShadeColor: { value: new THREE.Color(warmUmberShade(baseColor, 0.30)) },
+      uKeyDir: { value: new THREE.Vector3(keyDir[0], keyDir[1], keyDir[2]).normalize() },
+      uGridScale: { value: opts.gridScale ?? 1.2 },
+      uContourStep: { value: opts.contourStep ?? 0.55 },
+    },
+    vertexShader: `
+      varying vec3 vWorldPos;
+      varying vec3 vWorldNormal;
+      varying vec3 vViewDir;
+      void main() {
+        vec4 wp = modelMatrix * vec4(position, 1.0);
+        vWorldPos = wp.xyz;
+        vWorldNormal = normalize(mat3(modelMatrix) * normal);
+        vViewDir = normalize(cameraPosition - wp.xyz);
+        gl_Position = projectionMatrix * viewMatrix * wp;
+      }
+    `,
+    fragmentShader: `
+      uniform float uProgress;
+      uniform vec3 uOrigin;
+      uniform vec3 uPaperColor;
+      uniform vec3 uInkColor;
+      uniform vec3 uBaseColor;
+      uniform vec3 uShadeColor;
+      uniform vec3 uKeyDir;
+      uniform float uGridScale;
+      uniform float uContourStep;
+
+      varying vec3 vWorldPos;
+      varying vec3 vWorldNormal;
+      varying vec3 vViewDir;
+
+      float aaLine(float coord, float thickness) {
+        float w = max(fwidth(coord), 0.0005);
+        float d = abs(fract(coord - 0.5) - 0.5) / w;
+        return 1.0 - smoothstep(0.0, thickness, d);
+      }
+
+      void main() {
+        vec3 N = normalize(vWorldNormal);
+        vec3 V = normalize(vViewDir);
+        vec3 L = normalize(uKeyDir);
+
+        // Technical Prussian-blue blueprint with elevation contours & silhouette ink
+        float contour = aaLine(vWorldPos.y / max(uContourStep, 0.05), 1.35);
+        float gridX = aaLine(vWorldPos.x * uGridScale, 0.95) * 0.35;
+        float gridZ = aaLine(vWorldPos.z * uGridScale, 0.95) * 0.35;
+        float fresnel = smoothstep(0.45, 0.92, 1.0 - max(dot(N, V), 0.0));
+        float bpInk = clamp(max(contour, fresnel) + max(gridX, gridZ), 0.0, 1.0);
+        vec3 bpColor = mix(uPaperColor, uInkColor, bpInk);
+
+        // Warm lit 3D surface look (3-step cel + soft rim)
+        float ndl = dot(N, L);
+        float lit = smoothstep(-0.12, 0.14, ndl) * 0.65 + smoothstep(0.42, 0.62, ndl) * 0.35;
+        vec3 litColor = mix(uShadeColor, uBaseColor, lit);
+        litColor += vec3(0.14, 0.11, 0.06) * pow(1.0 - max(dot(N, V), 0.0), 3.0);
+
+        float distShift = clamp(length(vWorldPos - uOrigin) * 0.035, 0.0, 0.32);
+        float p = clamp(uProgress * 1.32 - distShift, 0.0, 1.0);
+        float edgeGlow = exp(-pow((p - 0.5) * 4.5, 2.0)) * smoothstep(0.02, 0.15, uProgress) * (1.0 - smoothstep(0.85, 0.99, uProgress));
+
+        vec3 finalCol = mix(bpColor, litColor, smoothstep(0.0, 1.0, p));
+        finalCol += vec3(0.95, 0.72, 0.35) * edgeGlow * 0.55;
+        gl_FragColor = vec4(finalCol, 1.0);
+      }
+    `,
+  });
+}
+
+// ============================================================================
+// 7. UNDERWATER TEAL CAUSTICS SHADER (`opuscar98 #14 Shape of Water`)
+// ============================================================================
+
+export interface UnderwaterCausticsOptions {
+  baseColor?: string;
+  deepColor?: string;
+  causticColor?: string;
+  waterTopY?: number;
+  causticStrength?: number;
+  depthFadeDist?: number;
+}
+
+/**
+ * Lightweight single-pass underwater shader (`opuscar98 #14 Shape of Water`):
+ * projects drifting wave-interference caustics onto geometry and applies realistic
+ * red-first teal water absorption over distance/depth. Drive `uniforms.uTime.value = sec`.
+ */
+export function createUnderwaterCausticsMaterial(opts: UnderwaterCausticsOptions = {}): THREE.ShaderMaterial {
+  const baseColor = opts.baseColor ?? "#4D6E70";
+  const deepColor = opts.deepColor ?? "#041414";
+  const causticColor = opts.causticColor ?? "#7BE8D8";
+
+  return new THREE.ShaderMaterial({
+    uniforms: {
+      uTime: { value: 0.0 },
+      uBaseColor: { value: new THREE.Color(baseColor) },
+      uDeepColor: { value: new THREE.Color(deepColor) },
+      uCausticColor: { value: new THREE.Color(causticColor) },
+      uSunDir: { value: new THREE.Vector3(0.24, 0.92, 0.30).normalize() },
+      uWaterTopY: { value: opts.waterTopY ?? 4.0 },
+      uCausticStrength: { value: opts.causticStrength ?? 0.85 },
+      uDepthFadeDist: { value: opts.depthFadeDist ?? 16.0 },
+    },
+    vertexShader: `
+      varying vec3 vWorldPos;
+      varying vec3 vWorldNormal;
+      varying float vViewDist;
+      void main() {
+        vec4 wp = modelMatrix * vec4(position, 1.0);
+        vec4 mv = viewMatrix * wp;
+        vWorldPos = wp.xyz;
+        vWorldNormal = normalize(mat3(modelMatrix) * normal);
+        vViewDist = -mv.z;
+        gl_Position = projectionMatrix * mv;
+      }
+    `,
+    fragmentShader: `
+      uniform float uTime;
+      uniform vec3 uBaseColor;
+      uniform vec3 uDeepColor;
+      uniform vec3 uCausticColor;
+      uniform vec3 uSunDir;
+      uniform float uWaterTopY;
+      uniform float uCausticStrength;
+      uniform float uDepthFadeDist;
+
+      varying vec3 vWorldPos;
+      varying vec3 vWorldNormal;
+      varying float vViewDist;
+
+      float waveCell(vec2 p, float t) {
+        float w1 = sin(p.x * 2.1 + sin(p.y * 1.4 + t * 0.9) + t * 1.1);
+        float w2 = cos(p.y * 2.3 + cos(p.x * 1.6 - t * 0.8) - t * 0.95);
+        float w3 = sin((p.x + p.y) * 1.5 - t * 0.7);
+        float v = clamp(1.0 - abs(w1 + w2 + w3 * 0.5) * 0.45, 0.0, 1.0);
+        return pow(v, 4.0);
+      }
+
+      void main() {
+        vec3 N = normalize(vWorldNormal);
+        vec3 L = normalize(uSunDir);
+
+        // Underwater hemisphere bounce (#5fb3a6 top / #0c2a24 bottom) + directional fill
+        vec3 hemi = mix(vec3(0.047, 0.165, 0.141), vec3(0.373, 0.702, 0.651), N.y * 0.5 + 0.5);
+        float ndl = max(dot(N, L), 0.0);
+        vec3 lit = uBaseColor * (hemi * 0.85 + vec3(0.45, 0.68, 0.65) * ndl);
+
+        // Dual drifting caustic cells projected along light from surface
+        vec2 cUv = vWorldPos.xz + vWorldPos.y * vec2(0.18, 0.24);
+        float cA = waveCell(cUv * 1.35, uTime * 0.85);
+        float cB = waveCell(cUv * 1.90 + vec2(3.1, 1.7), -uTime * 0.72);
+        float depthBelow = max(0.0, uWaterTopY - vWorldPos.y);
+        float depthAtten = exp(-depthBelow * 0.10);
+        float upFacing = mix(0.22, 1.0, max(N.y, 0.0));
+        float caustics = (cA * 0.62 + cB * 0.55) * depthAtten * upFacing * uCausticStrength;
+        lit += uCausticColor * caustics;
+
+        // Red-first underwater absorption fog toward deep teal #041414
+        float dNorm = clamp(vViewDist / max(uDepthFadeDist, 1.0), 0.0, 2.0);
+        vec3 atten = exp(-dNorm * vec3(2.2, 0.95, 0.85));
+        vec3 finalCol = mix(uDeepColor, lit, atten);
+        gl_FragColor = vec4(finalCol, 1.0);
+      }
+    `,
+  });
 }
