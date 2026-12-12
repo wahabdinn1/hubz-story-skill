@@ -1,13 +1,13 @@
 ---
 name: hubz-story-skill
 description: >-
-Use when planning, scripting, producing, or reviewing vertical 9:16 3D animated storytelling
-Shorts/Reels (Islamic history, world history, popular science) OR horizontal 16:9 long-form
-YouTube documentaries (11-13 min chaptered duet simulation scripts, HubzCharacter3D rooms +
-HubzWhiteboardCard, ProofClipCard, Hubz Signature Thumbnails); running Gate 1
-treatments/blueprints, Gate 2 metadata/thumbnails, or Phase 6 retention reviews; or checking
-adab, primary sources, 3D PBR staging, broadcast audio, autonomous gflow QC, and
-multi-platform distribution across YouTube, Instagram, Facebook, and TikTok.
+  Use when planning, scripting, producing, or reviewing vertical 9:16 3D animated storytelling
+  Shorts/Reels (Islamic history, world history, popular science) OR horizontal 16:9 long-form
+  YouTube documentaries (11-13 min chaptered duet simulation scripts, HubzCharacter3D rooms +
+  HubzWhiteboardCard, ProofClipCard, Hubz Signature Thumbnails); running Gate 1
+  treatments/blueprints, Gate 2 metadata/thumbnails, or Phase 6 retention reviews; or checking
+  adab, primary sources, 3D PBR staging, broadcast audio, autonomous gflow QC, and
+  multi-platform distribution across YouTube, Instagram, Facebook, and TikTok.
 ---
 
 # Hubz Story Skill (`v1.7.0` · Unified 4-Profile Shorts 9:16 + Long-Form 16:9 Studio)
