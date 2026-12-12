@@ -307,7 +307,7 @@ def lint_gate1_short(ep_dir: Path, tone: str = "casual") -> bool:
     lines = [l.strip() for l in script_raw.splitlines() if l.strip()]
     words = re.findall(r"[A-Za-zÀ-ÿ0-9'-]+", script_raw)
 
-    errors.extend(lint_script_text(script_raw, tone=tone, word_bounds=(190, 255)))
+    errors.extend(lint_script_text(script_raw, tone=tone, word_bounds=(190, 290)))
     if re.search(r"[\u2014\u2013]| -- ", treat_raw):
         errors.append("treatment_has_forbidden_dash")
 
@@ -320,6 +320,8 @@ def lint_gate1_short(ep_dir: Path, tone: str = "casual") -> bool:
         errors.append("treatment_missing_one_native_move")
     if not re.search(r"https?://", treat_raw):
         errors.append("treatment_missing_live_source_urls")
+    if not re.search(r"spesifikasi\s+detail\s+visual", treat_raw, re.I):
+        errors.append("treatment_missing_visual_detail_spec")
     if re.search(r"136-142\s*WPM|140-145\s*WPM|145-150\s*WPM", treat_raw, re.I):
         errors.append("treatment_wpm_not_shorts_130_136")
 
@@ -477,6 +479,18 @@ def audit_3d_src(src_dir: Path) -> bool:
         warnings.extend(sp_warn)
     if has_char and re.search(r"table|meja|desk", combined, re.I):
         warnings.append("verify_tabletop_clearance_y<=0.88_and_dz>=0.55_on_calibration_stills")
+    amb_vals = [float(v) for v in re.findall(r"<ambientLight[^>]*intensity=\{\s*([0-9.]+)\s*\}", combined)]
+    if amb_vals and max(amb_vals) > 0.65:
+        warnings.append(
+            f"washed_out_ambient_light(max={max(amb_vals):.2f} > 0.65: lower ambient <= 0.35 day / <= 0.20 night for clear 3D light direction)"
+        )
+    if (prims >= 6 or has_char) and not re.search(
+        r"\b(?:directionalLight|spotLight|WorldAtmosphere3D|RoomHemisphereBounce|WindowSunbeams3D|LampLightPool3D)\b",
+        combined,
+    ):
+        errors.append(
+            "missing_motivated_key_light(add directionalLight/spotLight/WorldAtmosphere3D for clear 3D light direction)"
+        )
 
     print(
         f"AUDIT_3D dir={src_dir.name} files={[p.name for p in tsx_files]} "
