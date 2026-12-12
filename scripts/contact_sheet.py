@@ -9,6 +9,7 @@ them in order. Works on any MP4, whatever built it.
     uv run tools/contact_sheet.py out/video.mp4                      # -> out/video.sheet.png
     uv run tools/contact_sheet.py out/video.mp4 --at 4.2,13.8,31     # frames at chosen seconds
     uv run tools/contact_sheet.py out/video.mp4 --count 12           # evenly spaced, no detection
+    uv run tools/contact_sheet.py out/video.mp4 --vo-audit --beats remotion/src/beats.json -o out/vo_audit.png
     uv run tools/contact_sheet.py out/video.mp4 --keep-frames        # also keep each frame as a PNG
 
 Detection compares colour, not just brightness, so a cut between two fields of the same lightness is
@@ -164,6 +165,73 @@ def tile(frames: list[Path], cols: int, out: Path) -> None:
     subprocess.run(["ffmpeg", "-v", "error", "-y", *inputs, "-filter_complex", filt, str(out)], check=True)
 
 
+def _format_ts(sec: float) -> str:
+    return f"{int(sec // 60)}:{sec % 60:04.1f}"
+
+
+def _load_font(candidates: list[str], size: int):
+    from PIL import ImageFont
+    for cand in candidates:
+        try:
+            return ImageFont.truetype(cand, size)
+        except OSError:
+            continue
+    return ImageFont.load_default()
+
+
+def annotate_vo_tile(img_path: Path, header: str, vo_text: str) -> None:
+    """Append a uniform dark footer with gold timestamp/line ID and wrapped VO text."""
+    try:
+        from PIL import Image, ImageDraw
+    except ImportError as exc:
+        raise RuntimeError("--vo-audit requires Pillow (pip install pillow)") from exc
+
+    im = Image.open(img_path).convert("RGB")
+    w, h = im.size
+    footer_h = max(124, round(w * 0.28))
+    canvas = Image.new("RGB", (w, h + footer_h), (17, 20, 28))
+    canvas.paste(im, (0, 0))
+    draw = ImageDraw.Draw(canvas)
+    draw.rectangle([0, h, w, h + 2], fill=(255, 215, 0))
+
+    bold_font = _load_font(["C:/Windows/Fonts/arialbd.ttf", "arialbd.ttf", "DejaVuSans-Bold.ttf"], max(15, round(w * 0.036)))
+    body_font = _load_font(["C:/Windows/Fonts/arial.ttf", "arial.ttf", "DejaVuSans.ttf"], max(13, round(w * 0.031)))
+
+    pad_x = 10
+    max_w = w - pad_x * 2
+    y = h + 7
+    draw.text((pad_x, y), header, font=bold_font, fill=(255, 215, 0))
+    hb = draw.textbbox((pad_x, y), header, font=bold_font)
+    y = hb[3] + 6
+
+    words = vo_text.split()
+    lines: list[str] = []
+    cur = ""
+    for word in words:
+        trial = f"{cur} {word}".strip()
+        if draw.textlength(trial, font=body_font) <= max_w or not cur:
+            cur = trial
+        else:
+            lines.append(cur)
+            cur = word
+    if cur:
+        lines.append(cur)
+
+    max_lines = 4
+    if len(lines) > max_lines:
+        lines = lines[:max_lines]
+        while lines[-1] and draw.textlength(lines[-1] + "...", font=body_font) > max_w:
+            lines[-1] = lines[-1][:-1].rstrip()
+        lines[-1] = lines[-1] + "..."
+
+    line_step = max(16, round(w * 0.039))
+    for line in lines:
+        if y + line_step <= h + footer_h - 4:
+            draw.text((pad_x, y), line, font=body_font, fill=(255, 255, 255))
+            y += line_step
+    canvas.save(img_path)
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("video", type=Path)
@@ -174,15 +242,19 @@ def main() -> int:
     ap.add_argument("--threshold", type=float, default=0.12, help="picture change between samples, 0-1 (default 0.12)")
     ap.add_argument("--before", type=float, default=0.8, help="seconds before each cut to sample (default 0.8)")
     ap.add_argument("--min-scene", type=float, default=1.5, help="ignore cuts closer together than this (s)")
-    ap.add_argument("--cols", type=int, help="columns (default: 3, or 4 above 12 frames)")
-    ap.add_argument("--width", type=int, default=640, help="width of each tile in px (default 640)")
+    ap.add_argument("--cols", type=int, help="columns (default: 3, or 4 above 12 frames / --vo-audit)")
+    ap.add_argument("--width", type=int, default=None, help="width of each tile in px (default 480 for --vo-audit, else 640)")
     ap.add_argument("--keep-frames", action="store_true", help="also keep each frame beside the sheet")
     ap.add_argument("--grid", choices=tuple(SAFE_ZONES.keys()),
                     help="overlay rule-of-thirds and platform safe-zone guides (shorts, reels, tiktok, 16x9)")
     ap.add_argument("--transitions", action="store_true",
                     help="sample 3 tight frames (t-0.12s, t, t+0.12s) around scene cuts to catch ghost overlaps/flashes")
+    ap.add_argument("--vo-audit", action="store_true",
+                    help="sample midpoint frame of 100% of VO lines in --beats and burn line number + VO text under every tile")
+    ap.add_argument("--per-sheet", type=int, default=12,
+                    help="max tiles per page PNG in --vo-audit mode (default 12 -> writes _part1.png, _part2.png, ...)")
     ap.add_argument("--beats", type=Path,
-                    help="optional beats.json for --transitions cut timestamps instead of auto scene detection")
+                    help="beats.json for --vo-audit line-by-line VO labels or --transitions cut timestamps")
     ap.add_argument("--max-cuts", type=int, default=8,
                     help="max cuts sampled in --transitions mode (default 8 -> 24 frames, 3 cols/cut)")
     ap.add_argument("--json", action="store_true", help="print the times and paths as JSON")
@@ -197,11 +269,35 @@ def main() -> int:
         return 1
 
     duration = ffprobe_duration(args.video)
-    if args.transitions:
+    tile_width = args.width if args.width is not None else (480 if args.vo_audit else 640)
+    vo_records: list[tuple[float, str, str, str]] = []
+
+    if args.vo_audit:
+        if not args.beats or not args.beats.is_file():
+            print("--vo-audit requires an existing --beats beats.json file", file=sys.stderr)
+            return 1
+        bdata = json.loads(args.beats.read_text(encoding="utf-8"))
+        items = bdata if isinstance(bdata, list) else bdata.get("lines", bdata.get("beats", []))
+        if not items:
+            print(f"No lines/beats found in {args.beats}", file=sys.stderr)
+            return 1
+        times = []
+        for idx, b in enumerate(items):
+            st = float(b.get("startSec", b.get("start", 0.0)))
+            en = float(b.get("endSec", b.get("end", st + 1.0)))
+            t_mid = round(min(max(0.0, (st + en) * 0.5), duration - END_MARGIN), 3)
+            line_id = b.get("line", idx + 1)
+            tag = f"L{int(line_id):02d}" if isinstance(line_id, int) or str(line_id).isdigit() else str(line_id)
+            header = f"{tag} [{_format_ts(t_mid)}] ({st:.1f}-{en:.1f}s)"
+            vo_text = str(b.get("text", b.get("spoken", ""))).strip()
+            times.append(t_mid)
+            vo_records.append((t_mid, tag, header, vo_text))
+        how = f"{len(vo_records)} VO lines (100% line-by-line midpoint audit)"
+    elif args.transitions:
         cut_points: list[float] = []
         if args.beats and args.beats.is_file():
             bdata = json.loads(args.beats.read_text(encoding="utf-8"))
-            items = bdata if isinstance(bdata, list) else bdata.get("beats", [])
+            items = bdata if isinstance(bdata, list) else bdata.get("lines", bdata.get("beats", []))
             for b in items:
                 st = b.get("startSec", b.get("start"))
                 if isinstance(st, (int, float)) and 0.3 < st < duration - END_MARGIN:
@@ -241,27 +337,63 @@ def main() -> int:
             how = f"no clear cuts found, so {n} evenly spaced frames (pass --at for exact scenes)"
 
     out = args.output or args.video.with_suffix(".sheet.png")
-    cols = args.cols or (3 if args.transitions else (4 if len(times) > 12 else 3))
+    out.parent.mkdir(parents=True, exist_ok=True)
+    cols = args.cols or (4 if args.vo_audit else (3 if args.transitions else (4 if len(times) > 12 else 3)))
+    sheets: list[Path] = []
+    kept: list[str] = []
+
     with tempfile.TemporaryDirectory() as tmp:
-        frames = []
-        for i, t in enumerate(times):
-            f = Path(tmp) / f"{i:03d}.png"
-            grab(args.video, t, f, args.width, grid=args.grid)
-            frames.append(f)
-        tile(frames, min(cols, len(frames)), out)
-        kept = []
-        if args.keep_frames:
-            folder = out.with_suffix("")
-            folder.mkdir(parents=True, exist_ok=True)
-            for f, t in zip(frames, times):
-                dest = folder / f"{t:08.3f}s.png"
-                shutil.copy(f, dest)
-                kept.append(str(dest))
+        if args.vo_audit:
+            per_sheet = max(1, args.per_sheet)
+            chunks = [vo_records[i : i + per_sheet] for i in range(0, len(vo_records), per_sheet)]
+            for page_idx, chunk in enumerate(chunks, 1):
+                page_out = out if len(chunks) == 1 else out.with_name(f"{out.stem}_part{page_idx}{out.suffix}")
+                chunk_frames: list[Path] = []
+                for idx_in_chunk, (t, tag, header, vo_text) in enumerate(chunk):
+                    f = Path(tmp) / f"p{page_idx:02d}_{idx_in_chunk:03d}.png"
+                    grab(args.video, t, f, tile_width, grid=args.grid)
+                    annotate_vo_tile(f, header, vo_text)
+                    chunk_frames.append(f)
+                    if args.keep_frames:
+                        folder = out.with_suffix("")
+                        folder.mkdir(parents=True, exist_ok=True)
+                        dest = folder / f"{tag}_{t:08.3f}s.png"
+                        shutil.copy(f, dest)
+                        kept.append(str(dest))
+                tile(chunk_frames, min(cols, len(chunk_frames)), page_out)
+                sheets.append(page_out)
+        else:
+            frames = []
+            for i, t in enumerate(times):
+                f = Path(tmp) / f"{i:03d}.png"
+                grab(args.video, t, f, tile_width, grid=args.grid)
+                frames.append(f)
+            tile(frames, min(cols, len(frames)), out)
+            sheets.append(out)
+            if args.keep_frames:
+                folder = out.with_suffix("")
+                folder.mkdir(parents=True, exist_ok=True)
+                for f, t in zip(frames, times):
+                    dest = folder / f"{t:08.3f}s.png"
+                    shutil.copy(f, dest)
+                    kept.append(str(dest))
 
     if args.json:
-        print(json.dumps({"video": str(args.video), "sheet": str(out), "times": times, "frames": kept}, indent=1))
+        print(
+            json.dumps(
+                {
+                    "video": str(args.video),
+                    "sheet": str(sheets[0]),
+                    "sheets": [str(s) for s in sheets],
+                    "lines": len(times),
+                    "times": times,
+                    "frames": kept,
+                },
+                indent=1,
+            )
+        )
     else:
-        print(f"{args.video.name}: {how} -> {out}")
+        print(f"{args.video.name}: {how} -> {', '.join(str(s) for s in sheets)}")
         print("  at " + ", ".join(f"{t:.1f}s" for t in times))
     return 0
 
