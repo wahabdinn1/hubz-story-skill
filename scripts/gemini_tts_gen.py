@@ -185,10 +185,16 @@ def call_gemini_tts(
                     time.sleep(0.5)
             return b"".join(turn_pcms)
 
+        # Strip dialogue speaker prefixes (e.g. "Aji:", "Pak Joko:", "Host:") in single-speaker mode
+        # so Gemini 3.8 TTS never reads character labels aloud while script.txt keeps them for lip-sync.
+        spk_strip_re = re.compile(
+            r"^(?:Wanita|Cindy|Sari|Ibu|Host|Aji|Pak\s+Joko|Kakek|Kenji|[A-Z][A-Za-z]{1,14}(?:\s+[A-Z][A-Za-z]{1,14})?)\s*:\s*"
+        )
+        clean_prompt = "\n".join(spk_strip_re.sub("", ln.strip()) for ln in prompt.splitlines() if ln.strip())
         ann = {"type": "speech_metadata"}
         if style:
             ann["style"] = style
-        content_items = [{"type": "text", "text": prompt, "annotations": [ann]}]
+        content_items = [{"type": "text", "text": clean_prompt, "annotations": [ann]}]
         speech_cfg: dict | list = [{"voice": voice_name}]
 
         payload = {

@@ -143,7 +143,7 @@ def main() -> int:
                 continue
             raw_words.append({"word": tok, "start": ws, "end": we})
 
-    speaker_prefix_re = re.compile(r"^(?:Wanita|Cindy|Sari|Host|Aji|Pak\s+Joko)\s*:\s*", re.I)
+    speaker_prefix_re = re.compile(r"^(?:Wanita|Cindy|Sari|Ibu|Host|Aji|Pak\s+Joko|Kakek|Kenji)\s*:\s*", re.I)
     script_lines = [
         speaker_prefix_re.sub("", ln.strip())
         for ln in script_path.read_text(encoding="utf-8").splitlines()
