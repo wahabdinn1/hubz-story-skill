@@ -23,7 +23,7 @@ Gate 2 social metadata, Keyword Mapping Table, color-coded dual thumbnails, lint
 **Cross-Platform 2026 Rules (distilled from `vyralcontent` + `rediumvex` + local linters):**
 - **Native, never copy-pasted:** Every platform MUST use a **different caption formula** tuned to its #1 2026 distribution signal (`DM Shares > Saves > Stance Comments > Watch Time > Likes`).
 - **Short & Spoiler-Free:** Never write a long summary that spoils the video before the viewer finishes watching. Stick strictly to each platform's character sweet-spot below.
-- **Anti-Engagement-Bait & One Ask:** Strictly **ONE clear CTA per caption**. Never use `"like if you agree"`, `"follow for part 2"`, `"comment YES"`, or `"tag 3 friends"`. Ask for a specific DM share (*"Kirim ke temanmu yang..."*) or a real opinion/stance (*"Lebih ngeri A atau B?"*).
+- **Anti-Engagement-Bait & One Ask:** Strictly **ONE clear CTA per caption**. Never use `"like if you agree"`, `"follow for part 2"`, `"comment YES"`, or `"tag 3 friends"`. Ask for a specific DM share (*"Kirim ke temanmu yang..."*) or a real opinion/stance (*"Lebih ngeri A atau B?"*). On Islamic/parable episodes, a **ritual ask** (name one person + one small action, e.g. *"Sebut namanya dan kirim Al-Fatihah"*) counts as the one ask and consistently out-comments generic stance questions.
 - **Zero Episode Boilerplate:** Never add episode-number labels (`Sains Populer · Ep 02`) to captions or clean thumbnails: cold feed viewers lack prior episode context.
 
 1. **YouTube Shorts (`yt-package` + `yt-seo` Shorts Mode · Formula: SEO Search Hook + Stance CTA):**

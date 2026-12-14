@@ -2,7 +2,7 @@
  * Hubz Story v6 — Lemo-Class 3D World & Post-Processing Module (`Hubz3DWorlds.tsx`)
  *
  * Reusable, episode-adaptable 3D cinema primitives for Season 2 History & Science:
- * - `WORLD_MOOD_PRESETS`: 6 tunable lighting/fog/grade presets (desert, volcano, monochrome, ocean, cosmic, editorial)
+ * - `WORLD_MOOD_PRESETS`: 7 tunable lighting/fog/grade presets (desert, volcano, monochrome, ocean, cosmic, editorial, night-hill)
  * - `useProceduralPBRTextures`: deterministic seeded albedo + normal + roughness maps (0 external credits)
  * - `WorldAtmosphere3D`: PMREM RoomEnvironment IBL + Sky Backlight Dome + FogExp2 + 2048px 3-point rig + mist
  * - `LemoPostFX3D`: MIT port of lemo-opuscar/core/three/post.js (MSAA 4x HalfFloat + GTAO + anti-bleed spiral DoF + Bloom + linear grade/grain + OutputPass)
@@ -33,7 +33,8 @@ export type WorldMoodKey =
   | "deep-monochrome"
   | "abyss-ocean"
   | "cosmic-void"
-  | "clean-editorial";
+  | "clean-editorial"
+  | "night-hill";
 
 export interface WorldMoodPreset {
   skyTop: string;
@@ -233,6 +234,37 @@ export const WORLD_MOOD_PRESETS: Record<WorldMoodKey, WorldMoodPreset> = {
     vignette: 0.26,
     grain: 0.014,
   },
+  // Moonlit outdoor night: cool 3-point rig, low valley haze, dark sky kept by
+  // the stage's own dome. The #1 quality jump for night exteriors — it supplies
+  // the shadow-casting key that finally grounds characters on the ground plane.
+  "night-hill": {
+    skyTop: "#03060F",
+    skyHorizon: "#0A1730",
+    skyBacklight: "#C9DCFF",
+    backlightDir: [-0.32, 0.4, -0.86],
+    fogColor: "#081226",
+    fogDensity: 0.008,
+    keyColor: "#B9CCF0",
+    keyIntensity: 2.45,
+    keyPos: [-6.5, 10, 6.5],
+    fillSky: "#2C4A78",
+    fillGround: "#0A1410",
+    fillIntensity: 0.34,
+    rimColor: "#7FB2FF",
+    rimIntensity: 1.7,
+    rimPos: [7, 5.5, -9],
+    envIntensity: 0.22,
+    mistColor: "#4E6E9C",
+    mistOpacity: 0.10,
+    aoAmt: 0.85,
+    bloomStrength: 0.36,
+    bloomThreshold: 1.02,
+    warm: -0.06,
+    contrast: 0.30,
+    sat: 1.05,
+    vignette: 0.42,
+    grain: 0.026,
+  },
 };
 
 // ============================================================================
@@ -247,7 +279,8 @@ export type ProceduralPBRKind =
   | "basalt-rock"
   | "wet-stone"
   | "brushed-metal"
-  | "water-ripples";
+  | "water-ripples"
+  | "woven-fabric";
 
 export interface PBRTextureSet {
   map: THREE.CanvasTexture;
@@ -337,7 +370,9 @@ export function createProceduralPBRTextures(
                 ? "#3B393E"
                 : kind === "brushed-metal"
                   ? "#B5BCC7"
-                  : "#1E4B68")
+                  : kind === "woven-fabric"
+                    ? "#8C5A3C"
+                    : "#1E4B68")
   );
 
   const height = new Float32Array(size * size);
@@ -425,6 +460,18 @@ export function createProceduralPBRTextures(
         h = streak * 0.75 + micro * 0.25;
         shade = 0.85 + (streak - 0.5) * 0.28;
         rough = 0.24 + (1 - streak) * 0.22;
+      } else if (kind === "woven-fabric") {
+        // Plain weave: each cell shows one thread running over the other.
+        const threads = 22;
+        const wx = u * threads, wy = v * threads;
+        const cx = Math.floor(wx), cy = Math.floor(wy);
+        const fx = wx - cx, fy = wy - cy;
+        const roundX = Math.sqrt(Math.max(0, 1 - Math.pow(2 * fx - 1, 2)));
+        const roundY = Math.sqrt(Math.max(0, 1 - Math.pow(2 * fy - 1, 2)));
+        const fuzz = tileValueNoise(u, v, 64, seed + 9);
+        h = (((cx + cy) & 1) === 0 ? 0.36 * roundX : 0.36 * roundY) + 0.5 + (fuzz - 0.5) * 0.05;
+        shade = 0.84 + (h - 0.5) * 0.5 + (fuzz - 0.5) * 0.12;
+        rough = 0.94 - (h - 0.5) * 0.14;
       } else {
         // water-ripples
         const w1 = Math.sin((u * 6 + tileFbm(u, v, 4, 3, seed) * 0.7) * Math.PI * 2);
@@ -542,6 +589,12 @@ export function useProceduralPBRTextures(
 
 // ============================================================================
 // 3. WorldAtmosphere3D (PMREM IBL + Backlight Sky Dome + Fog + 3-Point Rig)
+//
+// ⚠ This component IS the light rig: 2048px shadow-casting key, rim, hemisphere
+// fill and IBL. Never mount a second manual rig (directionalLight / pointLight
+// practical / RoomHemisphereBounce) alongside it — the doubled diffuse pushes
+// skin and white props past the bloom threshold and they glow. Gate the legacy
+// rig behind `look === "base"` and keep only the motivated practical, dimmed.
 // ============================================================================
 
 const SKY_DOME_VERT = /* glsl */ `
@@ -1174,7 +1227,7 @@ export const LemoPostFX3D: React.FC<LemoPostFX3DProps> = ({
   aoScale = 2.2,
   aoSamples = 12,
   aoDebug = false,
-  // Disabled by default: enable DoF only with dynamic per-shot focus={camToSubjectDist} so close-ups stay sharp.
+  // DoF is a measured no-op at the default aperture 16 over 5-8 unit stage depths; leave off unless a shot lowers the aperture and verifies a still first.
   enableDof = false,
   focus = 7.0,
   aperture = 16.0,

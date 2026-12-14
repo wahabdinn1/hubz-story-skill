@@ -1915,7 +1915,8 @@ export const CinemaPostFX3D: React.FC<{
   bloomStrength = 0.20,
   bloomThreshold = 0.90,
   bloomRadius = 0.42,
-  enableDof = true,
+  // DoF is off by default: enable only after lowering the aperture to f/2.8-4 and verifying a still.
+  enableDof = false,
 }) => {
   const { gl, scene, camera, size } = useThree();
 

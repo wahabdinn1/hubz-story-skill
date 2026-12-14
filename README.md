@@ -111,6 +111,7 @@ hubz-story-skill/
     ├── ig_caption_lint.py          # Instagram Reels feed-window & keyword linter
     ├── fb_caption_gen.py           # Facebook Reels caption generator/validator
     ├── tiktok_lint.py              # TikTok REACH, Triple Mention & lowercase tag linter
+    ├── visual_cost_manifest.py     # Previs 3.7 per-line visual cost manifest (beats.json + visual_plan.json)
     └── audio_engine/               # 48 kHz real-instrument sampler, sfx & CC0 fetcher
 ```
 
