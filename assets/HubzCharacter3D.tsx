@@ -21,6 +21,7 @@ import * as THREE from "three";
 export type HubzCharPreset =
   | "aji"
   | "pak-joko"
+  | "rail-officer"
   | "cindy"
   | "cindy-crew"
   | "sari"
@@ -54,7 +55,14 @@ export type HubzCharAction =
   | "facepalm"
   | "pat-shoulder"
   | "touch-stone"
-  | "pull-stone";
+  | "pull-stone"
+  | "kick-stone"
+  | "step-onto"
+  | "slip-balance"
+  | "hold-waist"
+  | "crouch-place"
+  | "crouch-pick"
+  | "crouch-put";
 
 export type HubzCharGag = "none" | "exclaim" | "question" | "sweat" | "sparkle";
 
@@ -66,6 +74,8 @@ export interface HubzCharacter3DProps {
   hairStyle?: HubzCharHairStyle;
   mustache?: boolean;
   holdCakeBox?: boolean;
+  holdRock?: boolean;
+  holdClipboard?: boolean;
   hairColor?: string;
   torsoPrimary?: string;
   torsoAccent?: string;
@@ -79,8 +89,6 @@ export interface HubzCharacter3DProps {
   action?: HubzCharAction;
   /** True ONLY during this character's direct-dialogue `talkRanges` (false during narrator lines). */
   talking?: boolean;
-  /** Optional direct-dialogue `[startSec, endSec]` intervals; auto-computes smooth pause-bridged gesture envelope if `talkBlend` is omitted. */
-  talkRanges?: Array<[number, number]>;
   /** Smooth 0..1 speaking turn envelope so arms and torso ease smoothly across brief pauses. */
   talkBlend?: number;
   /** Frame-exact audio-driven mouth openness from `lip_sync.json` (0=closed, 1=slight, 2=medium, 3=wide). */
@@ -479,6 +487,100 @@ function makeTorsoTexture(
     g.stroke();
     g.fillStyle = "#1D2230";
     g.fillRect(0, 380, s, 132);
+  } else if (preset === "rail-officer") {
+    // Native Indonesian railway track inspector (PPJ): dark navy collared shirt + high-vis orange vest + reflective stripes + whistle lanyard
+    g.fillStyle = primaryOverride ?? "#F26B1D";
+    g.fillRect(0, 0, s, 366);
+    // Subtle vertical mesh-weave shading on vest
+    g.fillStyle = "rgba(0,0,0,0.06)";
+    for (let x = 0; x < s; x += 12) {
+      g.fillRect(x, 0, 3, 366);
+    }
+    g.fillStyle = "rgba(0,0,0,0.14)";
+    g.fillRect(s * 0.68, 0, s * 0.32, 366);
+    // Dark navy inner collared work shirt V-neck
+    g.fillStyle = "#1B2E4B";
+    g.beginPath();
+    g.moveTo(192, 42);
+    g.lineTo(256, 178);
+    g.lineTo(320, 42);
+    g.closePath();
+    g.fill();
+    ink(6);
+    g.stroke();
+    // Shirt collar flaps
+    g.fillStyle = "#264066";
+    g.beginPath();
+    g.moveTo(196, 54);
+    g.lineTo(252, 118);
+    g.lineTo(214, 134);
+    g.closePath();
+    g.moveTo(316, 54);
+    g.lineTo(260, 118);
+    g.lineTo(298, 134);
+    g.closePath();
+    g.fill();
+    ink(4.5);
+    g.stroke();
+    // Center front vest zipper seam
+    g.strokeStyle = "#1E2530";
+    g.lineWidth = 8;
+    g.beginPath();
+    g.moveTo(256, 178);
+    g.lineTo(256, 358);
+    g.stroke();
+    // Dual vertical shoulder reflective stripes
+    for (const vx of [154, 326]) {
+      g.fillStyle = accentOverride ?? "#E8EFF7";
+      g.fillRect(vx, 52, 32, 134);
+      g.fillStyle = "#FFFFFF";
+      g.fillRect(vx + 10, 52, 12, 134);
+      ink(4.5);
+      g.strokeRect(vx, 52, 32, 134);
+    }
+    // Dual horizontal 360-deg silver reflective safety bands
+    for (const ry of [186, 268]) {
+      g.fillStyle = accentOverride ?? "#E8EFF7";
+      g.fillRect(0, ry, s, 34);
+      g.fillStyle = "#FFFFFF";
+      g.fillRect(0, ry + 11, s, 11);
+      ink(5);
+      g.strokeRect(0, ry, s, 34);
+    }
+    // Chest ID/role nameplate + pocket radio clip
+    g.fillStyle = "#14243B";
+    g.fillRect(280, 134, 72, 34);
+    ink(4);
+    g.strokeRect(280, 134, 72, 34);
+    g.fillStyle = "#FFD700";
+    g.font = "900 20px 'Segoe UI', Arial, sans-serif";
+    g.textAlign = "center";
+    g.textBaseline = "middle";
+    g.fillText("PPJ", 316, 152);
+    // Whistle lanyard loop + silver whistle resting cleanly at lower V-neck
+    g.strokeStyle = "#FACC15";
+    g.lineWidth = 5;
+    g.beginPath();
+    g.moveTo(216, 76);
+    g.quadraticCurveTo(256, 206, 296, 76);
+    g.stroke();
+    g.fillStyle = "#CBD5E1";
+    g.beginPath();
+    g.roundRect(243, 154, 26, 16, 6);
+    g.fill();
+    ink(3.5);
+    g.stroke();
+    // Heavy black utility belt + steel buckle
+    g.fillStyle = "#1B2028";
+    g.fillRect(0, 348, s, 34);
+    ink(5);
+    g.strokeRect(0, 348, s, 34);
+    g.fillStyle = "#CBD5E1";
+    g.fillRect(228, 345, 56, 40);
+    g.strokeRect(228, 345, 56, 40);
+    // Dark charcoal inspector trousers
+    g.fillStyle = "#202733";
+    g.fillRect(0, 382, s, 130);
   } else if (preset === "surveyor") {
     g.fillStyle = primaryOverride ?? "#F07022";
     g.fillRect(0, 0, s, 376);
@@ -738,6 +840,8 @@ export const HubzCharacter3D: React.FC<HubzCharacter3DProps> = ({
   hairStyle,
   mustache,
   holdCakeBox = false,
+  holdRock = false,
+  holdClipboard = false,
   hairColor,
   torsoPrimary,
   torsoAccent,
@@ -749,7 +853,6 @@ export const HubzCharacter3D: React.FC<HubzCharacter3DProps> = ({
   expr = "calm",
   action = "idle",
   talking = false,
-  talkRanges,
   talkBlend,
   lipOpen = 0,
   lipShape = 0,
@@ -773,48 +876,22 @@ export const HubzCharacter3D: React.FC<HubzCharacter3DProps> = ({
     hat ??
     (preset === "pak-joko" || preset === "ranger"
       ? "safari"
-      : preset === "surveyor"
+      : preset === "surveyor" || preset === "rail-officer"
         ? "hardhat"
         : preset === "cindy-crew"
           ? "stewardess"
           : "none");
-  const effMustache = mustache ?? (preset === "pak-joko" || preset === "ranger");
-  const effHair = hairColor ?? (preset === "pak-joko" || preset === "ranger" ? "#3A3940" : "#1D1B22");
+  const effMustache = mustache ?? (preset === "pak-joko" || preset === "ranger" || preset === "rail-officer");
+  const effHair = hairColor ?? (preset === "pak-joko" || preset === "ranger" || preset === "rail-officer" ? "#3A3940" : "#1D1B22");
 
   const blinkPhase = (sec + seed * 1.13) % 3.4;
   const rawBlink = blinkPhase > 3.18 ? Math.sin(((blinkPhase - 3.18) / 0.22) * Math.PI) : 0;
   const blinkBucket = Math.round(clamp(rawBlink) * 2) / 2;
 
-  // Smooth C1-continuous speaking gesture envelope: bridges short intra-sentence breaths (<0.42s)
-  // at a soft 0.52 readiness floor and eases smoothly across longer pauses so gestures never snap ("patah").
-  let autoBlend = talking ? 1 : 0;
-  if (talkBlend === undefined && talkRanges && talkRanges.length > 0) {
-    const fadeIn = 0.28;
-    const fadeOut = 0.34;
-    let best = 0;
-    for (let i = 0; i < talkRanges.length; i++) {
-      const [s, e] = talkRanges[i];
-      if (sec >= s - fadeIn && sec <= e + fadeOut) {
-        const rIn = sec < s ? smoothstep((sec - (s - fadeIn)) / fadeIn) : 1;
-        const rOut = sec > e ? smoothstep(1 - (sec - e) / fadeOut) : 1;
-        best = Math.max(best, Math.min(rIn, rOut));
-      }
-      if (i + 1 < talkRanges.length) {
-        const nextS = talkRanges[i + 1][0];
-        const gap = nextS - e;
-        if (gap > 0 && gap < 0.42 && sec > e && sec < nextS) {
-          const bridgeU = Math.sin(((sec - e) / gap) * Math.PI);
-          best = Math.max(best, 1 - 0.48 * bridgeU);
-        }
-      }
-    }
-    autoBlend = best;
-  }
-  const speakWeight = smoothstep(clamp(talkBlend !== undefined ? talkBlend : autoBlend));
+  const speakWeight = smoothstep(clamp(talkBlend !== undefined ? talkBlend : talking ? 1 : 0));
   const effLipOpen = talking ? Math.max(0, Math.min(3, Math.round(lipOpen))) : 0;
   const effLipShape = talking ? Math.max(0, Math.min(3, Math.round(lipShape))) : 0;
-  // Softly floor voiceEnergy while speaking so mid-sentence syllable pauses modulate gently without head/torso jerks
-  const effEnergy = speakWeight > 0.01 ? lerp(0.32, 1.0, clamp(voiceEnergy)) * speakWeight : 0;
+  const effEnergy = talking ? clamp(voiceEnergy) : 0;
 
   const faceTex = useMemo(
     () => makeFaceTexture(expr, effHair, effMustache, blinkBucket, effLipOpen, effLipShape, effGender),
@@ -868,19 +945,62 @@ export const HubzCharacter3D: React.FC<HubzCharacter3DProps> = ({
 
   const walkBob = isWalking ? Math.abs(Math.sin(walkPh)) * 0.048 : 0.008 * Math.sin(sec * 2.1 + seed);
   const sitDrop = action === "sit-calm" ? -0.32 : 0;
-  const squashY = 1 + (isWalking ? Math.cos(walkPh * 2) * 0.025 : breath * 0.7) - knockSquash * 0.045;
+
+  // Native S2-12 physical choreography envelopes (deterministic from shot-local dt)
+  let kickSwing = 0; // <0 wind-up back, >0 snap forward kick
+  if (action === "kick-stone") {
+    if (dt < 0.18) {
+      kickSwing = -0.78 * easeInOutCubic(dt / 0.18);
+    } else if (dt < 0.34) {
+      kickSwing = lerp(-0.78, 1.0, easeOutCubic((dt - 0.18) / 0.16));
+    } else if (dt < 0.78) {
+      kickSwing = lerp(1.0, 0.0, easeInOutCubic((dt - 0.34) / 0.44));
+    }
+  }
+  const kickShakeYaw =
+    action === "kick-stone" && dt > 0.85
+      ? Math.sin((dt - 0.85) * 8.2) * 0.28 * Math.exp(-(dt - 0.85) * 0.55)
+      : 0;
+
+  const stepPlant = action === "step-onto" ? easeInOutCubic(clamp(dt / 0.62)) : 0;
+  const stepLift = action === "step-onto" ? Math.sin(stepPlant * Math.PI) * 0.28 : 0;
+
+  const slipT = action === "slip-balance" ? easeOutCubic(clamp(dt / 0.36)) : 0;
+  const slipFlail = action === "slip-balance" ? Math.sin(dt * 15.5) * (0.45 + 0.55 * Math.exp(-dt * 0.6)) : 0;
+
+  let crouchAmt = 0;
+  if (action === "crouch-place") {
+    crouchAmt = dt < 0.45 ? easeInOutCubic(dt / 0.45) : dt < 1.35 ? 1.0 : lerp(1.0, 0.28, easeInOutCubic((dt - 1.35) / 0.7));
+  } else if (action === "crouch-pick") {
+    crouchAmt = dt < 0.55 ? easeInOutCubic(dt / 0.55) : dt < 1.25 ? 1.0 : lerp(1.0, 0.78, easeInOutCubic((dt - 1.25) / 0.7));
+  } else if (action === "crouch-put") {
+    crouchAmt = dt < 0.98 ? 1.0 : lerp(1.0, 0.0, easeInOutCubic((dt - 0.98) / 0.78));
+  }
+  const crouchDrop = -0.30 * crouchAmt - 0.12 * slipT;
+  const showHeldRock =
+    holdRock ||
+    (action === "crouch-place" && dt < 0.92) ||
+    (action === "crouch-pick" && dt >= 0.78) ||
+    (action === "crouch-put" && dt < 0.92);
+
+  const stepSquash = action === "step-onto" && dt > 0.56 ? Math.sin(clamp((dt - 0.56) / 0.22) * Math.PI) * 0.055 : 0;
+  const squashY = 1 + (isWalking ? Math.cos(walkPh * 2) * 0.025 : breath * 0.7) - knockSquash * 0.045 - stepSquash - slipT * 0.04;
   const squashXZ = 1 / Math.sqrt(squashY);
 
   const isPulling = action === "pull-stone";
   const pullEffort = isPulling ? 0.5 + 0.5 * Math.sin(dt * 8.5) : 0;
   const pullShake = isPulling ? Math.sin(sec * 36.0) * 0.018 * (0.4 + 0.6 * pullEffort) : 0;
 
-  const hipSway = (isWalking ? 0.058 * Math.sin(walkPh) : idleSway) + sweepWeight * 0.065 + pullShake + (tiltDeg * Math.PI) / 180;
+  const hipSway = (isWalking ? 0.058 * Math.sin(walkPh) : idleSway) + sweepWeight * 0.065 + pullShake - kickSwing * 0.09 + slipT * 0.18 + slipFlail * 0.08 + (action === "hold-waist" ? 0.085 : 0) + (tiltDeg * Math.PI) / 180;
   const hipPitch =
     (action === "knock-stone" ? 0.10 - knockRaise * 0.05 : 0) +
     (action === "sweep" ? 0.14 + Math.abs(sweepCycle) * 0.04 : 0) +
     (isPulling ? -0.14 - pullEffort * 0.12 : 0) +
-    (expr === "shock" && !isPulling ? -0.09 * easeOutCubic(dt / 0.25) : 0) +
+    (expr === "shock" && !isPulling && action !== "slip-balance" ? -0.09 * easeOutCubic(dt / 0.25) : 0) +
+    (action === "kick-stone" ? -kickSwing * 0.11 + (dt > 0.78 ? 0.14 * smoothstep((dt - 0.78) / 0.35) : 0) : 0) +
+    (action === "slip-balance" ? -0.34 * slipT + slipFlail * 0.04 : 0) +
+    (action === "hold-waist" ? -0.05 : 0) +
+    crouchAmt * 0.44 +
     effEnergy * 0.020 * speakWeight;
   const torsoYaw =
     (isWalking ? -0.09 * Math.sin(walkPh) : 0) +
@@ -896,12 +1016,20 @@ export const HubzCharacter3D: React.FC<HubzCharacter3DProps> = ({
   const headYaw =
     action === "shake-head"
       ? shakeYaw
+      : action === "kick-stone" && dt > 0.82
+        ? kickShakeYaw
       : action === "fly-drone"
         ? Math.sin(sec * 1.8) * 0.16
         : Math.sin(sec * 1.35 + seed + 0.8) * 0.065;
   const headPitch =
     (action === "hold-phone"
       ? 0.26
+      : crouchAmt > 0.1
+        ? 0.28 * crouchAmt
+      : action === "kick-stone"
+        ? 0.26 * smoothstep(dt / 0.3)
+      : action === "step-onto"
+        ? 0.20
       : action === "fly-drone"
         ? -0.22
         : expr === "nod"
@@ -998,6 +1126,42 @@ export const HubzCharacter3D: React.FC<HubzCharacter3DProps> = ({
     const rub = dt > 1.4 ? Math.sin((dt - 1.4) * 2.4) * 0.035 : 0;
     lCtrl = lerp3(lCtrl, [-0.46, 0.12 + rub * 0.4, 0.14], reachStone);
     lEnd = lerp3(lEnd, [-0.58, 0.16 + rub, 0.22], reachStone);
+  } else if (action === "kick-stone") {
+    lCtrl = [-0.46, 0.02 + Math.abs(kickSwing) * 0.12, -kickSwing * 0.12 + 0.06];
+    lEnd = [-0.50, 0.04 + Math.abs(kickSwing) * 0.18, -kickSwing * 0.22 + 0.10];
+    rCtrl = [0.44, -0.02 + Math.abs(kickSwing) * 0.10, kickSwing * 0.10 + 0.06];
+    rEnd = [0.42, -0.14 + Math.abs(kickSwing) * 0.16, kickSwing * 0.18 + 0.12];
+  } else if (action === "step-onto") {
+    lCtrl = [-0.44, -0.04 + stepLift * 0.25, 0.10];
+    lEnd = [-0.46, -0.02 + stepLift * 0.38, 0.18];
+    rCtrl = [0.44, -0.04 + stepLift * 0.22, -0.04];
+    rEnd = [0.46, -0.06 + stepLift * 0.32, 0.04];
+  } else if (action === "slip-balance") {
+    lCtrl = lerp3(lCtrl, [-0.52, 0.18 + slipFlail * 0.10, 0.16], slipT);
+    lEnd = lerp3(lEnd, [-0.62, 0.38 + slipFlail * 0.18, 0.24], slipT);
+    rCtrl = lerp3(rCtrl, [0.52, 0.20 - slipFlail * 0.10, 0.14], slipT);
+    rEnd = lerp3(rEnd, [0.62, 0.42 - slipFlail * 0.16, 0.22], slipT);
+  } else if (action === "hold-waist") {
+    const hw = easeOutCubic(clamp(dt / 0.28));
+    const rub = Math.sin(dt * 4.5) * 0.022;
+    // Left hand touches outer capsule edge (x = -0.30, capsule r = 0.275) -> zero torso penetration
+    lCtrl = lerp3(lCtrl, [-0.50, -0.10 + rub, 0.02], hw);
+    lEnd = lerp3(lEnd, [-0.305, -0.25 + rub, 0.06], hw);
+    rCtrl = lerp3(rCtrl, [0.44, -0.02, 0.16], hw);
+    rEnd = lerp3(rEnd, [0.42, 0.06 + Math.sin(dt * 2.8) * 0.03, 0.28], hw);
+  } else if (action === "crouch-place" || action === "crouch-pick" || action === "crouch-put") {
+    const reach =
+      action === "crouch-place"
+        ? crouchAmt
+        : action === "crouch-pick"
+          ? easeInOutCubic(clamp(dt / 0.72)) * (dt > 1.0 ? lerp(1.0, 0.62, easeOutCubic(clamp((dt - 1.0) / 0.7))) : 1.0)
+          : dt < 0.92
+            ? 1.0
+            : lerp(1.0, 0.0, easeInOutCubic(clamp((dt - 0.92) / 0.72)));
+    rCtrl = lerp3([0.38, -0.08, 0.08], [0.32, -0.24, 0.30], reach);
+    rEnd = lerp3([0.30, -0.26, 0.12], [0.12, -0.46, 0.48], reach);
+    lCtrl = lerp3([-0.38, -0.08, 0.08], [-0.36, -0.22, 0.24], crouchAmt * 0.85);
+    lEnd = lerp3([-0.32, -0.28, 0.12], [-0.22, -0.36, 0.34], crouchAmt * 0.85);
   } else if (isWalking) {
     const swL = Math.sin(walkPh);
     const swR = -swL;
@@ -1022,31 +1186,52 @@ export const HubzCharacter3D: React.FC<HubzCharacter3DProps> = ({
     lEnd = lerp3(lEnd, lEndTarget, speakWeight);
   }
 
+  if (holdClipboard && action !== "crouch-place" && action !== "slip-balance") {
+    lCtrl = [-0.42, -0.08, 0.18];
+    lEnd = [-0.34, -0.06 + Math.sin(sec * 1.9 + seed) * 0.015, 0.36];
+  }
+
   // Opuscar shoulder-girdle lift (`TECHNIQUE.md` §10): shoulders rise & shift subtly forward whenever arms lift above waist
   const lLift = clamp((lEnd[1] - 0.02) / 0.35);
   const rLift = clamp((rEnd[1] - 0.02) / 0.35);
   const lShDyn: [number, number, number] = [lSh[0] + lLift * 0.015, lSh[1] + lLift * 0.042, lSh[2] + lLift * 0.024];
   const rShDyn: [number, number, number] = [rSh[0] - rLift * 0.015, rSh[1] + rLift * 0.042, rSh[2] + rLift * 0.024];
 
-  const lHip: [number, number, number] = [-0.13, 0.62, 0];
-  const rHip: [number, number, number] = [0.13, 0.62, 0];
+  const hipY = 0.62 + crouchDrop;
+  const lHip: [number, number, number] = [-0.13, hipY, -crouchAmt * 0.10 - slipT * 0.08];
+  const rHip: [number, number, number] = [0.13, hipY, -crouchAmt * 0.10 - slipT * 0.08];
   const stepL = isWalking ? Math.sin(walkPh) : 0;
   const stepR = isWalking ? -stepL : 0;
   const liftL = isWalking ? Math.max(0, Math.cos(walkPh)) * 0.11 : 0;
   const liftR = isWalking ? Math.max(0, -Math.cos(walkPh)) * 0.11 : 0;
 
-  const lAnkle: [number, number, number] =
+  let lAnkle: [number, number, number] =
     action === "sit-calm" ? [-0.14, 0.12, 0.42] : [-0.13, 0.04 + liftL, stepL * 0.26];
-  const rAnkle: [number, number, number] =
+  let rAnkle: [number, number, number] =
     action === "sit-calm" ? [0.14, 0.12, 0.42] : [0.13, 0.04 + liftR, stepR * 0.26];
-  const lKnee: [number, number, number] =
+  let lKnee: [number, number, number] =
     action === "sit-calm"
       ? [-0.14, 0.56, 0.40]
-      : [-0.13, 0.33 + liftL * 0.7, stepL * 0.14 + (isWalking ? Math.max(0, Math.cos(walkPh)) * 0.16 : 0.03)];
-  const rKnee: [number, number, number] =
+      : [-0.13, 0.33 + liftL * 0.7 - crouchAmt * 0.08, stepL * 0.14 + (isWalking ? Math.max(0, Math.cos(walkPh)) * 0.16 : 0.03) + crouchAmt * 0.32];
+  let rKnee: [number, number, number] =
     action === "sit-calm"
       ? [0.14, 0.56, 0.40]
-      : [0.13, 0.33 + liftR * 0.7, stepR * 0.14 + (isWalking ? Math.max(0, -Math.cos(walkPh)) * 0.16 : 0.03)];
+      : [0.13, 0.33 + liftR * 0.7 - crouchAmt * 0.12, stepR * 0.14 + (isWalking ? Math.max(0, -Math.cos(walkPh)) * 0.16 : 0.03) + crouchAmt * 0.26];
+
+  if (action === "kick-stone") {
+    rAnkle = [0.14, 0.04 + Math.max(0, Math.abs(kickSwing)) * 0.14, kickSwing * 0.44];
+    rKnee = [0.14, 0.34 + Math.max(0, kickSwing) * 0.08, kickSwing * 0.18 + 0.08];
+  } else if (action === "step-onto") {
+    lAnkle = [-0.14, 0.04, -0.14 * stepPlant];
+    lKnee = [-0.14, 0.33, 0.04];
+    rAnkle = [0.14, 0.04 + stepLift + 0.13 * stepPlant, 0.36 * stepPlant];
+    rKnee = [0.14, 0.35 + stepLift * 0.8 + 0.10 * stepPlant, 0.30 * stepPlant + 0.06];
+  } else if (action === "slip-balance") {
+    lAnkle = [-0.18, 0.04, -0.18 * slipT];
+    lKnee = [-0.18, 0.27, 0.18 * slipT];
+    rAnkle = [0.22 + slipFlail * 0.04, 0.06 + 0.26 * slipT, 0.56 * slipT];
+    rKnee = [0.20, 0.32 + 0.12 * slipT, 0.34 * slipT];
+  }
 
   return (
     <group position={[position[0], position[1] + sitDrop + walkBob, position[2]]} rotation={[0, rotationY, 0]} scale={[scale, scale, scale]}>
@@ -1068,7 +1253,7 @@ export const HubzCharacter3D: React.FC<HubzCharacter3DProps> = ({
         <meshStandardMaterial color={LIMB_COLOR} roughness={0.7} />
       </mesh>
 
-      <group position={[0, 0.62, 0]} rotation={[hipPitch, torsoYaw, hipSway]} scale={[squashXZ, squashY, squashXZ]}>
+      <group position={[0, hipY, -crouchAmt * 0.10 - slipT * 0.08]} rotation={[hipPitch, torsoYaw, hipSway]} scale={[squashXZ, squashY, squashXZ]}>
         <group position={[0, 0.41 + breath, 0]}>
           <mesh rotation={[0, Math.PI, 0]} castShadow>
             <capsuleGeometry args={[0.275, 0.34, 16, 32]} />
@@ -1081,6 +1266,36 @@ export const HubzCharacter3D: React.FC<HubzCharacter3DProps> = ({
 
           <CurvedStickLimb start={lShDyn} ctrl={lCtrl} end={lEnd} radius={0.031} endCapRadius={0.052} />
           <CurvedStickLimb start={rShDyn} ctrl={rCtrl} end={rEnd} radius={0.031} endCapRadius={0.052} />
+
+          {showHeldRock && (
+            <group position={[rEnd[0], rEnd[1] - 0.03, rEnd[2] + 0.045]} rotation={[0.4, 0.7, 0.2]}>
+              <mesh castShadow scale={[1.2, 0.85, 1.0]}>
+                <dodecahedronGeometry args={[0.068, 0]} />
+                <meshStandardMaterial color="#5A6068" roughness={0.9} flatShading />
+              </mesh>
+              <mesh scale={[1.32, 0.94, 1.1]}>
+                <dodecahedronGeometry args={[0.068, 0]} />
+                <meshBasicMaterial color={OUTLINE_COLOR} side={THREE.BackSide} />
+              </mesh>
+            </group>
+          )}
+
+          {holdClipboard && action !== "crouch-place" && action !== "slip-balance" && (
+            <group position={[lEnd[0] - 0.02, lEnd[1] + 0.06, lEnd[2] + 0.04]} rotation={[-0.45, 0.32, 0.18]}>
+              <mesh castShadow>
+                <boxGeometry args={[0.20, 0.27, 0.018]} />
+                <meshStandardMaterial color="#7C4D2B" roughness={0.78} />
+              </mesh>
+              <mesh position={[0, -0.008, 0.011]}>
+                <boxGeometry args={[0.168, 0.225, 0.004]} />
+                <meshStandardMaterial color="#F8F6F0" roughness={0.9} />
+              </mesh>
+              <mesh position={[0, 0.11, 0.015]}>
+                <boxGeometry args={[0.075, 0.028, 0.016]} />
+                <meshStandardMaterial color="#CBD5E1" metalness={0.75} roughness={0.28} />
+              </mesh>
+            </group>
+          )}
 
           {action === "touch-stone" && dt < 1.35 && (
             /* Contractor yellow-and-black tape measure smoothly tucked into Aji's pocket! */
@@ -1278,6 +1493,22 @@ export const HubzCharacter3D: React.FC<HubzCharacter3DProps> = ({
                   <cylinderGeometry args={[0.385, 0.395, 0.038, 24]} />
                   <meshStandardMaterial color={effHat === "hardhat" ? "#E0AE1B" : "#1F2E4D"} roughness={0.38} />
                 </mesh>
+                {effHat === "hardhat" && (
+                  <>
+                    <mesh position={[0, 0.32, 0.0]} castShadow>
+                      <boxGeometry args={[0.11, 0.14, 0.54]} />
+                      <meshStandardMaterial color="#F7CF46" roughness={0.32} metalness={0.08} />
+                    </mesh>
+                    <mesh position={[0, 0.07, 0.0]}>
+                      <cylinderGeometry args={[0.391, 0.393, 0.032, 24]} />
+                      <meshStandardMaterial color="#F8FAFC" roughness={0.25} metalness={0.12} />
+                    </mesh>
+                    <mesh position={[0, 0.18, 0.365]} rotation={[-0.38, 0, 0]}>
+                      <boxGeometry args={[0.12, 0.055, 0.015]} />
+                      <meshStandardMaterial color="#F26B1D" roughness={0.35} />
+                    </mesh>
+                  </>
+                )}
               </group>
             )}
           </group>
