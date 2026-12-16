@@ -204,6 +204,11 @@ def call_gemini_tts(
                     turn_style = f"{style}, slightly higher warm conversational pitch, lively clear Indonesian dialogue delivery"
                 elif spk_voice == "id-id-tutor-1":
                     turn_style = f"{style}, warm gentle maternal Indonesian dialogue delivery"
+                elif spk_voice == "id-id-podcaster-1":
+                    turn_style = (
+                        f"{style}, expressive energetic young Jakarta Indonesian male, lively conversational banter, "
+                        "dynamic natural pitch shifts, clear studio delivery"
+                    )
                 else:
                     turn_style = style
                 turn_pcms.append(

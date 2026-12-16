@@ -32,9 +32,11 @@ export type HubzCharPreset =
   | "coral"
   | "teal"
   | "lab"
-  | "hoodie";
+  | "hoodie"
+  | "ming-general"
+  | "manchu-soldier";
 
-export type HubzCharHat = "none" | "safari" | "hardhat" | "cap" | "stewardess";
+export type HubzCharHat = "none" | "safari" | "hardhat" | "cap" | "stewardess" | "ming-helm" | "manchu-helm";
 export type HubzCharHairStyle = "short" | "bob" | "bun";
 export type HubzCharGender = "male" | "female";
 export type HubzCharExpr = "calm" | "sad" | "smug" | "laugh" | "shock" | "angry" | "nod" | "awe" | "proud";
@@ -755,6 +757,77 @@ function makeTorsoTexture(
     // Subtle dark denim bottom
     g.fillStyle = "#26344C";
     g.fillRect(0, 368, s, 144);
+  } else if (preset === "ming-general") {
+    // Crimson-scarlet Ming commander robe + bronze/gold lamellar breastplate + jade belt buckle
+    g.fillStyle = primaryOverride ?? "#8C2224";
+    g.fillRect(0, 0, s, 376);
+    g.fillStyle = accentOverride ?? "#6D5129";
+    g.fillRect(108, 66, 296, 266);
+    ink(6.5);
+    g.strokeRect(108, 66, 296, 266);
+    g.fillStyle = "#D8A438";
+    g.fillRect(184, 48, 144, 34);
+    ink(5);
+    g.strokeRect(184, 48, 144, 34);
+    for (let row = 0; row < 4; row++) {
+      const y0 = 104 + row * 52;
+      for (let col = 0; col < 5; col++) {
+        const x0 = 126 + col * 52;
+        g.fillStyle = (row + col) % 2 === 0 ? "#856634" : "#A68042";
+        g.fillRect(x0, y0, 42, 40);
+        ink(3.5);
+        g.strokeRect(x0, y0, 42, 40);
+      }
+    }
+    g.fillStyle = "#E8BC4A";
+    g.beginPath();
+    g.arc(256, 196, 42, 0, Math.PI * 2);
+    g.fill();
+    ink(6);
+    g.stroke();
+    g.fillStyle = "#2A1B14";
+    g.fillRect(0, 336, s, 40);
+    ink(6);
+    g.strokeRect(0, 336, s, 40);
+    g.fillStyle = "#E8BC4A";
+    g.fillRect(222, 330, 68, 50);
+    g.strokeRect(222, 330, 68, 50);
+    g.fillStyle = "#1E1C22";
+    g.fillRect(0, 376, s, 136);
+  } else if (preset === "manchu-soldier") {
+    // Deep Eight Banners indigo-slate iron-riveted brigandine armor + leather cross-strap
+    g.fillStyle = primaryOverride ?? "#26364D";
+    g.fillRect(0, 0, s, 376);
+    for (let row = 0; row < 5; row++) {
+      const y0 = 76 + row * 52;
+      for (let col = 0; col < 6; col++) {
+        const x0 = 116 + col * 56;
+        g.fillStyle = "#CBD5E1";
+        g.beginPath();
+        g.arc(x0, y0, 7.5, 0, Math.PI * 2);
+        g.fill();
+        ink(3);
+        g.stroke();
+      }
+    }
+    g.strokeStyle = "#5B3C22";
+    g.lineWidth = 28;
+    g.beginPath();
+    g.moveTo(118, 42);
+    g.lineTo(394, 342);
+    g.stroke();
+    g.fillStyle = accentOverride ?? "#C4843E";
+    g.beginPath();
+    g.arc(256, 188, 28, 0, Math.PI * 2);
+    g.fill();
+    ink(5);
+    g.stroke();
+    g.fillStyle = "#1E1A16";
+    g.fillRect(0, 342, s, 34);
+    ink(5.5);
+    g.strokeRect(0, 342, s, 34);
+    g.fillStyle = "#181C26";
+    g.fillRect(0, 376, s, 136);
   } else {
     const base = primaryOverride ?? (preset === "coral" ? "#DC5A62" : "#2D8E86");
     g.fillStyle = base;
@@ -880,8 +953,12 @@ export const HubzCharacter3D: React.FC<HubzCharacter3DProps> = ({
         ? "hardhat"
         : preset === "cindy-crew"
           ? "stewardess"
-          : "none");
-  const effMustache = mustache ?? (preset === "pak-joko" || preset === "ranger" || preset === "rail-officer");
+          : preset === "ming-general"
+            ? "ming-helm"
+            : preset === "manchu-soldier"
+              ? "manchu-helm"
+              : "none");
+  const effMustache = mustache ?? (preset === "pak-joko" || preset === "ranger" || preset === "rail-officer" || preset === "ming-general");
   const effHair = hairColor ?? (preset === "pak-joko" || preset === "ranger" || preset === "rail-officer" ? "#3A3940" : "#1D1B22");
 
   const blinkPhase = (sec + seed * 1.13) % 3.4;
@@ -1475,6 +1552,58 @@ export const HubzCharacter3D: React.FC<HubzCharacter3DProps> = ({
                 <mesh position={[0, -0.02, 0]}>
                   <cylinderGeometry args={[0.315, 0.315, 0.045, 24]} />
                   <meshStandardMaterial color="#3A2D1E" roughness={0.9} />
+                </mesh>
+              </group>
+            )}
+
+            {effHat === "ming-helm" && (
+              /* Sculpted Ming Commander Domed Helmet with Winged Rim, Gold Forehead Crest & Crimson Plume */
+              <group position={[0, 0.14, 0]}>
+                <mesh castShadow>
+                  <sphereGeometry args={[0.39, 24, 16, 0, Math.PI * 2, 0, Math.PI * 0.56]} />
+                  <meshStandardMaterial color="#8A6C38" metalness={0.55} roughness={0.34} />
+                </mesh>
+                <mesh scale={[1.06, 1.06, 1.06]}>
+                  <sphereGeometry args={[0.39, 20, 14, 0, Math.PI * 2, 0, Math.PI * 0.56]} />
+                  <meshBasicMaterial color={OUTLINE_COLOR} side={THREE.BackSide} />
+                </mesh>
+                <mesh position={[0, 0.01, -0.02]} rotation={[-0.08, 0, 0]} castShadow>
+                  <cylinderGeometry args={[0.42, 0.47, 0.055, 24]} />
+                  <meshStandardMaterial color="#4A3820" roughness={0.62} />
+                </mesh>
+                <mesh position={[0, 0.13, 0.385]} rotation={[-0.18, 0, 0]}>
+                  <boxGeometry args={[0.14, 0.09, 0.03]} />
+                  <meshStandardMaterial color="#E5B94C" metalness={0.7} roughness={0.28} />
+                </mesh>
+                <mesh position={[0, 0.41, 0]}>
+                  <cylinderGeometry args={[0.028, 0.042, 0.11, 12]} />
+                  <meshStandardMaterial color="#E5B94C" metalness={0.75} roughness={0.26} />
+                </mesh>
+                <mesh position={[0, 0.50, -0.03]} rotation={[0.25, 0, 0]} castShadow>
+                  <coneGeometry args={[0.085, 0.22, 12]} />
+                  <meshStandardMaterial color="#B91C1C" roughness={0.78} />
+                </mesh>
+              </group>
+            )}
+
+            {effHat === "manchu-helm" && (
+              /* Sculpted Manchu Conical Iron Helmet with Brass Spike & Dark Fur Ear Trim */
+              <group position={[0, 0.16, 0]}>
+                <mesh position={[0, 0.13, 0]} castShadow>
+                  <coneGeometry args={[0.40, 0.36, 16]} />
+                  <meshStandardMaterial color="#3B4859" metalness={0.58} roughness={0.38} />
+                </mesh>
+                <mesh position={[0, 0.13, 0]} scale={[1.07, 1.06, 1.07]}>
+                  <coneGeometry args={[0.40, 0.36, 14]} />
+                  <meshBasicMaterial color={OUTLINE_COLOR} side={THREE.BackSide} />
+                </mesh>
+                <mesh position={[0, -0.04, 0]} castShadow>
+                  <cylinderGeometry args={[0.41, 0.42, 0.10, 20]} />
+                  <meshStandardMaterial color="#3B2B1E" roughness={0.88} />
+                </mesh>
+                <mesh position={[0, 0.35, 0]}>
+                  <cylinderGeometry args={[0.015, 0.032, 0.14, 10]} />
+                  <meshStandardMaterial color="#C89B3C" metalness={0.72} roughness={0.28} />
                 </mesh>
               </group>
             )}
