@@ -470,6 +470,14 @@ export const HubzWhiteboardCard: React.FC<HubzWhiteboardCardProps> = ({
           {layout.kind === "custom" && children}
         </div>
 
+        {/* Opuscar-style corner push-pins / magnet anchors on physical whiteboard */}
+        {!frosted && (
+          <>
+            <div style={{ position: "absolute", top: 12, left: 16, width: 14, height: 14, borderRadius: 999, background: pal.accent, border: "2.5px solid #1E293B", opacity: 0.85, pointerEvents: "none" }} />
+            <div style={{ position: "absolute", top: 12, right: 16, width: 14, height: 14, borderRadius: 999, background: pal.accent, border: "2.5px solid #1E293B", opacity: 0.85, pointerEvents: "none" }} />
+          </>
+        )}
+
         {/* Footer Primary-Source Line (always above bottomSafePx subtitle band) */}
         {sourceNote && (
           <div
@@ -480,6 +488,7 @@ export const HubzWhiteboardCard: React.FC<HubzWhiteboardCardProps> = ({
               color: "#64748B",
               paddingTop: 6,
               flexShrink: 0,
+              opacity: interpolate(f, [6, 18], [0, 1], { extrapolateLeft: "clamp", extrapolateRight: "clamp" }),
             }}
           >
             {sourceNote}
@@ -487,5 +496,46 @@ export const HubzWhiteboardCard: React.FC<HubzWhiteboardCardProps> = ({
         )}
       </div>
     </div>
+  );
+};
+
+/**
+ * Opuscar-inspired animated SVG connector / underline stroke for whiteboard diagrams.
+ * Draws smoothly from 0% to 100% strokeDashoffset over `durationFrames` starting at `delayFrames`.
+ */
+export const WhiteboardStrokePath: React.FC<{
+  d: string;
+  stroke?: string;
+  strokeWidth?: number;
+  delayFrames?: number;
+  durationFrames?: number;
+  dashed?: boolean;
+}> = ({
+  d,
+  stroke = "#B45309",
+  strokeWidth = 5,
+  delayFrames = 4,
+  durationFrames = 24,
+  dashed = false,
+}) => {
+  const frame = useCurrentFrame();
+  const p = interpolate(frame, [delayFrames, delayFrames + durationFrames], [0, 1], {
+    extrapolateLeft: "clamp",
+    extrapolateRight: "clamp",
+  });
+  const eased = 1 - Math.pow(1 - p, 3);
+  const dashLen = 1200;
+  return (
+    <path
+      d={d}
+      fill="none"
+      stroke={stroke}
+      strokeWidth={strokeWidth}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      strokeDasharray={dashed ? "12 10" : `${dashLen}`}
+      strokeDashoffset={dashed ? 0 : dashLen * (1 - eased)}
+      opacity={p > 0 ? 1 : 0}
+    />
   );
 };

@@ -170,13 +170,19 @@ def call_gemini_tts(
                     turns.append((spk_voice, [txt]))
             turn_pcms: list[bytes] = []
             for ti, (spk_voice, txts) in enumerate(turns):
+                is_fem = spk_voice == female_voice
+                turn_style = (
+                    f"{style}, slightly higher warm conversational pitch, lively clear Indonesian dialogue delivery"
+                    if is_fem
+                    else style
+                )
                 turn_pcms.append(
                     call_gemini_tts(
                         api_keys,
                         " ".join(txts),
                         spk_voice,
                         retries=retries,
-                        style=style,
+                        style=turn_style,
                         female_voice=None,
                     )
                 )
