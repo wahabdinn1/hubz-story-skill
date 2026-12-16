@@ -29,7 +29,7 @@ STIFF_PATTERN = re.compile(
     re.IGNORECASE,
 )
 
-SPOKEN_LINE_RE = re.compile(r"^(\d+)\.\s+`(Host|Aji|Pak\s+Joko|Wanita|Cindy|Sari|Ibu):`\s+(.+)$", re.IGNORECASE)
+SPOKEN_LINE_RE = re.compile(r"^(\d+)\.\s+`(Host|Aji|Pak\s+Joko|Pria2|Petugas|Wanita|Cindy|Sari|Ibu):`\s+(.+)$", re.IGNORECASE)
 FEMALE_SPEAKERS = {"wanita", "cindy", "sari", "ibu"}
 CHAPTER_RE = re.compile(r"^###\s+`(\d{2}:\d{2})`", re.MULTILINE)
 

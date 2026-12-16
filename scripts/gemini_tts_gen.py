@@ -5,8 +5,10 @@ Channel standard:
   - Model: `gemini-3.8-flash-tts` via Interactions API (`v1beta`) with `speech_metadata` styling.
   - Presets:
       * `hubz-id-male` (default): `id-id-assistant-1` (main Indonesian male narrator)
+      * `hubz-id-male-young`: `id-id-podcaster-1` (28yo Jakarta neutral Indonesian male)
       * `hubz-id-female`: `id-id-storyteller-1` (Indonesian female narrator / dialogue voice)
       * `hubz-id-duet`: native dual-speaker dialogue (`Host:` -> `id-id-assistant-1`, `Wanita:` -> `id-id-storyteller-1`)
+      * `hubz-id-cast`: 4-voice cast (`Host`/`Pak Joko`/`Petugas` -> `id-id-assistant-1`, `Aji`/`Pria2` -> `id-id-podcaster-1`, `Wanita`/`Cindy`/`Sari` -> `id-id-storyteller-1`, `Ibu` -> `id-id-tutor-1`)
   - Mastering: natural breaths preserved (`trim_pause_s=0.0`), optional `--pause-after "2:1.2,10:1.8"`,
     `-14 LUFS` loudnorm.
   - Supports Season 2 pillars (`--pillar sejarah|sains`) with zero hardcoded OS paths.
@@ -91,6 +93,12 @@ PRESETS = {
         "atempo": 1.0,
         "trim_pause_s": 0.0,
     },
+    "hubz-id-male-young": {
+        "voice": "id-id-podcaster-1",
+        "style": "calm, warm, natural Indonesian documentary storytelling narrator, steady relaxed pace, clear studio voice",
+        "atempo": 1.0,
+        "trim_pause_s": 0.0,
+    },
     "hubz-id-female": {
         "voice": "id-id-storyteller-1",
         "style": "calm, warm, natural Indonesian documentary storytelling narrator, steady relaxed pace, clear studio voice",
@@ -100,6 +108,23 @@ PRESETS = {
     "hubz-id-duet": {
         "voice": "id-id-assistant-1",
         "female_voice": "id-id-storyteller-1",
+        "style": "calm, warm, natural Indonesian documentary storytelling narrator, steady relaxed pace, clear studio voice",
+        "atempo": 1.0,
+        "trim_pause_s": 0.0,
+    },
+    "hubz-id-cast": {
+        "voice": "id-id-assistant-1",
+        "speaker_voices": {
+            "host": "id-id-assistant-1",
+            "pak joko": "id-id-assistant-1",
+            "petugas": "id-id-assistant-1",
+            "aji": "id-id-podcaster-1",
+            "pria2": "id-id-podcaster-1",
+            "wanita": "id-id-storyteller-1",
+            "cindy": "id-id-storyteller-1",
+            "sari": "id-id-storyteller-1",
+            "ibu": "id-id-tutor-1",
+        },
         "style": "calm, warm, natural Indonesian documentary storytelling narrator, steady relaxed pace, clear studio voice",
         "atempo": 1.0,
         "trim_pause_s": 0.0,
@@ -147,20 +172,25 @@ def call_gemini_tts(
     retries: int = 2,
     style: str = "",
     female_voice: str | None = None,
+    speaker_voices: dict[str, str] | None = None,
 ) -> bytes:
     if MODEL_ID.startswith("gemini-3.8"):
-        if female_voice:
+        if female_voice or speaker_voices:
             # Synthesize each speaker turn via single-speaker Interactions API so extended
-            # locale voices (e.g. id-id-assistant-1, id-id-storyteller-1) keep 100% locked
-            # timbre without multi-speaker prebuilt-voice fallback.
+            # locale voices (e.g. id-id-assistant-1, id-id-podcaster-1, id-id-storyteller-1,
+            # id-id-tutor-1) keep 100% locked timbre without multi-speaker fallback.
             turns: list[tuple[str, list[str]]] = []
             for raw_ln in prompt.splitlines():
                 ln = raw_ln.strip()
                 if not ln:
                     continue
-                m = re.match(r"^(Wanita|Cindy|Sari|Ibu|Host|Aji|Pak\s+Joko)\s*:\s*(.+)$", ln, flags=re.IGNORECASE)
+                m = re.match(r"^(Wanita|Cindy|Sari|Ibu|Host|Aji|Pak\s+Joko|Pria2|Petugas)\s*:\s*(.+)$", ln, flags=re.IGNORECASE)
                 if m:
-                    spk_voice = female_voice if m.group(1).lower() in ("wanita", "cindy", "sari", "ibu") else voice_name
+                    spk_key = " ".join(m.group(1).lower().split())
+                    if speaker_voices:
+                        spk_voice = speaker_voices.get(spk_key, voice_name)
+                    else:
+                        spk_voice = female_voice if spk_key in ("wanita", "cindy", "sari", "ibu") else voice_name  # type: ignore[assignment]
                     txt = m.group(2).strip()
                 else:
                     spk_voice, txt = voice_name, ln
@@ -170,12 +200,12 @@ def call_gemini_tts(
                     turns.append((spk_voice, [txt]))
             turn_pcms: list[bytes] = []
             for ti, (spk_voice, txts) in enumerate(turns):
-                is_fem = spk_voice == female_voice
-                turn_style = (
-                    f"{style}, slightly higher warm conversational pitch, lively clear Indonesian dialogue delivery"
-                    if is_fem
-                    else style
-                )
+                if (female_voice and spk_voice == female_voice) or spk_voice == "id-id-storyteller-1":
+                    turn_style = f"{style}, slightly higher warm conversational pitch, lively clear Indonesian dialogue delivery"
+                elif spk_voice == "id-id-tutor-1":
+                    turn_style = f"{style}, warm gentle maternal Indonesian dialogue delivery"
+                else:
+                    turn_style = style
                 turn_pcms.append(
                     call_gemini_tts(
                         api_keys,
@@ -184,6 +214,7 @@ def call_gemini_tts(
                         retries=retries,
                         style=turn_style,
                         female_voice=None,
+                        speaker_voices=None,
                     )
                 )
                 if ti < len(turns) - 1:
@@ -194,7 +225,7 @@ def call_gemini_tts(
         # Strip dialogue speaker prefixes (e.g. "Aji:", "Pak Joko:", "Host:") in single-speaker mode
         # so Gemini 3.8 TTS never reads character labels aloud while script.txt keeps them for lip-sync.
         spk_strip_re = re.compile(
-            r"^(?:Wanita|Cindy|Sari|Ibu|Host|Aji|Pak\s+Joko|Kakek|Kenji|[A-Z][A-Za-z]{1,14}(?:\s+[A-Z][A-Za-z]{1,14})?)\s*:\s*"
+            r"^(?:Wanita|Cindy|Sari|Ibu|Host|Aji|Pak\s+Joko|Pria2|Petugas|Kakek|Kenji|[A-Z][A-Za-z]{1,14}(?:\s+[A-Z][A-Za-z]{1,14})?)\s*:\s*"
         )
         clean_prompt = "\n".join(spk_strip_re.sub("", ln.strip()) for ln in prompt.splitlines() if ln.strip())
         ann = {"type": "speech_metadata"}
@@ -394,6 +425,7 @@ def main() -> int:
                 cfg["voice"],
                 style=style_str,
                 female_voice=cfg.get("female_voice"),
+                speaker_voices=cfg.get("speaker_voices"),
             )
         )
         if gap_s > 0:

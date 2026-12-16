@@ -7,7 +7,7 @@ Usage:
 
 Manifest JSON schema:
 {
-  "project_title": "Ep11-Nabi-Zakaria-B6Plus-v4",
+  "project_title": "Ep01-Contoh-Sejarah-v1",
   "out_dir": "c:/Users/.../projects/ep11-.../art_raw",
   "assets": [
     {"name": "bg_ep11_mihrab", "mode": "t2i", "aspect": "16:9", "prompt": "..."},

@@ -99,7 +99,7 @@ def main() -> int:
     ap.add_argument("--max-words-per-sec", type=float, default=2.65)
     args = ap.parse_args()
 
-    speaker_prefix_re = re.compile(r"^(?:Wanita|Cindy|Sari|Host|Aji|Pak\s+Joko)\s*:\s*", re.I)
+    speaker_prefix_re = re.compile(r"^(?:Wanita|Cindy|Sari|Ibu|Host|Aji|Pak\s+Joko|Pria2|Petugas|Kakek|Kenji)\s*:\s*", re.I)
     clean_script_text = "\n".join(
         speaker_prefix_re.sub("", ln.strip())
         for ln in args.script.read_text(encoding="utf-8").splitlines()

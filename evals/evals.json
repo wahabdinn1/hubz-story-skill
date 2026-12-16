@@ -19,7 +19,7 @@
       "id": 3,
       "profile": "sains",
       "prompt": "Siapkan paket Gate 2 metadata 4 platform dan konsep thumbnail untuk episode Sains Populer tentang kenapa abu vulkanik bisa mematikan mesin jet pesawat.",
-      "expected_output": "Loads references/profiles/sains.md and references/PUBLISHING.md, builds a 4-platform Keyword Mapping Table, writes distinct short-form 2026 caption formulas per platform (YT 150-300c SEO, IG 80-200c DM share CTA, FB <=200c with 0 episode label/0 tags/0 URLs, TikTok <=110c with lowercase tags), includes an Objection-Killer Pinned Comment as a Markdown `>` blockquote, pairs a <=45-char 100/100 curiosity title with a 2-3 word non-overlapping --clean thumbnail, and validates with bundled linters.",
+      "expected_output": "Loads references/profiles/sains.md and references/PUBLISHING.md, builds a 4-platform Keyword Mapping Table, writes distinct short-form 2026 caption formulas per platform (YT 150-300c SEO, IG 80-200c DM share CTA, FB <=200c with 0 episode label/0 tags/0 URLs, TikTok <=110c with lowercase tags), includes an Objection-Killer Pinned Comment as a Markdown `>` blockquote, pairs a <=45-char 100/100 curiosity title with a 2-3 word non-overlapping --shorts-card (or Smart Hybrid --clean) thumbnail across 3 Bets, and validates with bundled linters.",
       "files": []
     },
     {
@@ -27,6 +27,27 @@
       "profile": "longform",
       "prompt": "Buat rencana Gate 1 PRODUCTION_BLUEPRINT.md untuk video long-form 16:9 berdurasi 12 menit tentang apa yang terjadi jika jalan kaki 30 menit setiap hari selama 1 tahun.",
       "expected_output": "Loads references/profiles/longform.md (v2.0 standard), verifies primary institutional sources (Kemkes SKI, WHO, Harvard, Lancet/Nature) with live URLs for ProofClipCard captures via chrome --headless=new, plans 8 chapters (1,350-1,650 words @ 122-134 WPM, 0 raw digits, 0 em-dashes, 27-33s spoiler-free cold-open naming the exact challenge), specifies Hybrid 16:9 layers (HubzCharacter3D reusable Indonesian room sets + HubzWhiteboardCard + ProofClipCard) and gemini-3.8-flash-tts (--pillar longform, hubz-id-male or hubz-id-duet with Wanita: 7-8 lines), mirrors blueprint to Obsidian Hubz/Ngonten/Script/Longform/, and stops at Gate 1.",
+      "files": []
+    },
+    {
+      "id": 5,
+      "profile": "sains",
+      "prompt": "Lanjutkan Phase 3 Full-3D Parable untuk episode Shorts Sains Populer tentang kenapa rel kereta api diberi jarak dan batu kerikil di samping rel.",
+      "expected_output": "Writes 5-column `## Spesifikasi Detail Visual Per Shot` before coding 3D stages, uses native `HubzCharacter3D` presets (`aji`, `rail-officer`, `pak-joko`) with explicit `HubzCharAction` gestures and gender/role distinction, preserves Quality-First Visual Budget (Full Cinema Quality with motivated key light and <=0.35 ambient ceiling), runs `scripts/qc_pixel_scan.py --audit-3d`, `scripts/visual_cost_manifest.py`, and `scripts/calibrate_stills.py --keep-stills` inspecting 100% of VO lines and all 4 high-risk 3D zones before full MP4 render.",
+      "files": []
+    },
+    {
+      "id": 6,
+      "profile": "sejarah",
+      "prompt": "Jalankan Phase 4 audio mix, mastering, dan audit visual 100% baris VO untuk episode Shorts Sejarah Dunia sebelum masuk Gate 2.",
+      "expected_output": "Mixes VO, 48 kHz music, and SFX strictly via `scripts/addmusic.py --speech audio/narration.mp3 -m audio/music.wav --duck --voice-pocket --low-end-guard --events audio/sfx_events.json -o audio/final_mix.wav`, verifies `vo_env_corr >= 0.45` and `music_env_corr <= 0.70` via `scripts/prerender_audit.py`, masters via `scripts/master_mux.py` (-14.0 LUFS, <= -1.0 dBTP, latency=1), runs read-only `qc_pixel_scan.py --video` and `qc.py --render`, and generates 100% line-by-line `contact_sheet.py --vo-audit --beats remotion/src/beats.json` plus safe-zone sheets.",
+      "files": []
+    },
+    {
+      "id": 7,
+      "profile": "longform",
+      "prompt": "Rakit Phase 3-4 Long-Form 16:9 untuk episode simulasi kebiasaan dengan dialog Host, Aji, Sari, dan Ibu.",
+      "expected_output": "Uses `gemini_tts_gen.py --pillar longform --preset hubz-id-cast` (locking `id-id-assistant-1`, `id-id-podcaster-1`, `id-id-storyteller-1`, `id-id-tutor-1`), keeps Quality-First 3D visuals on hooks/hero/climax while unmounting `<ThreeCanvas>` during pure-2D `<HubzWhiteboardCard />` beats (with `WhiteboardStrokePath`, push-pins, frame-0 visibility, and `checkWhiteboardReadTime`), renders Opsi A calm documentary captions (`buildIndonesianLongformChunks` + `<HubzCaptionLongformID />`, 6-10 words, zero karaoke bounce), and runs `calibrate_stills.py --keep-stills` before full render.",
       "files": []
     }
   ]

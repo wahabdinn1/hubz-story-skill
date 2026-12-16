@@ -17,6 +17,10 @@ Score = mode base (3d 3 / 2.5d 2 / card 1 / stock 0) + 1 if >=3 assets
 + 1 if >=3 fx + 3 if new_assets >= 1 + 1 more if new_assets >= 2.
 Tier: high >= 6, mid >= 3, low below 3.
 
+Note: High-tier scores track new-asset build effort and stage-reuse planning
+only. Never strip 3D shaders, lighting, or Full Cinema Quality to lower this score
+(STYLE.md Quality-First Visual Budget always takes precedence).
+
 Usage:
   python scripts/visual_cost_manifest.py --ep-dir projects/season-<N>/<ep>
   python scripts/visual_cost_manifest.py --ep-dir projects/season-<N>/<ep> --write-skeleton
@@ -115,7 +119,8 @@ def build_summary(beats: dict, rows: list[dict]) -> tuple[dict, list[str]]:
     warnings = []
     if duration > 0 and high_sec / duration > HIGH_TIER_BUDGET:
         warnings.append(
-            f"high-tier lines = {high_sec:.1f}s ({high_sec / duration * 100:.0f}% of runtime > {HIGH_TIER_BUDGET * 100:.0f}%)"
+            f"high-workload lines (new-asset/FX density, reuse planning only; never downgrade 3D lighting/shaders) = "
+            f"{high_sec:.1f}s ({high_sec / duration * 100:.0f}% of runtime > {HIGH_TIER_BUDGET * 100:.0f}%)"
         )
     summary = {
         "lines": len(rows),
