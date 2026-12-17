@@ -18,3 +18,6 @@ numba>=0.59
 # torch>=2.2
 # transformers>=4.40
 # safetensors>=0.4
+
+# Optional: local 48 kHz realistic foley/SFX & CLAP/AudioSet audio audit (install via uv):
+# uv pip install --python .venv/Scripts/python.exe "earshot[listen,images] @ git+https://github.com/Leonxlnx/earshot"

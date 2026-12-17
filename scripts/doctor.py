@@ -48,6 +48,7 @@ PYTHON_MODULES = [
     ("numba", "numba", False),
     ("torch", "torch", False),
     ("transformers", "transformers", False),
+    ("earshot", "earshot", False),
 ]
 
 
@@ -94,6 +95,15 @@ def _find_chrome() -> str | None:
         if cand.is_file():
             return str(cand)
     return None
+
+
+def _find_earshot(py_exe: Path | None) -> str | None:
+    if py_exe is not None:
+        for cand in [py_exe.parent / "earshot.exe", py_exe.parent / "earshot"]:
+            if cand.is_file():
+                return str(cand)
+    found = shutil.which("earshot")
+    return found if found else None
 
 
 def _detect_venv_python(workspace: Path) -> Path | None:
@@ -182,6 +192,7 @@ def _fix_hint_cli(tool: str) -> str:
         "yt-dlp": "scoop install yt-dlp" if is_win else "brew install yt-dlp",
         "gflow": "install gflow-cli and place gflow on PATH (or set GFLOW_EXE in .env)",
         "chrome": "install Google Chrome for ProofClipCard headless webpage captures",
+        "earshot": "uv pip install --python <venv> \"earshot[listen,images] @ git+https://github.com/Leonxlnx/earshot\"",
     }
     return hints.get(tool, f"install {tool} and add it to PATH")
 
@@ -200,6 +211,7 @@ def collect_audit() -> dict:
     ytdlp_exe = shutil.which("yt-dlp")
     gflow_exe = _find_gflow()
     chrome_exe = _find_chrome()
+    earshot_exe = _find_earshot(active_py)
 
     cli = [
         {"name": "python", "required": True, "ok": True, "detail": f"{py_ver} ({active_py})", "fix": ""},
@@ -210,6 +222,7 @@ def collect_audit() -> dict:
         {"name": "chrome", "required": False, "ok": bool(chrome_exe), "detail": chrome_exe or "missing (long-form ProofClipCard)", "fix": _fix_hint_cli("chrome")},
         {"name": "yt-dlp", "required": False, "ok": bool(ytdlp_exe), "detail": _run_ver(ytdlp_exe, ["--version"]) if ytdlp_exe else "missing (last30days YouTube)", "fix": _fix_hint_cli("yt-dlp")},
         {"name": "uv", "required": False, "ok": bool(uv_exe), "detail": _run_ver(uv_exe, ["--version"]) if uv_exe else "missing (fast venv helper)", "fix": _fix_hint_cli("uv")},
+        {"name": "earshot", "required": False, "ok": bool(earshot_exe), "detail": _run_ver(earshot_exe, ["--version"]) if earshot_exe else "missing (optional local 48 kHz foley/SFX gen & audio audit)", "fix": _fix_hint_cli("earshot")},
     ]
 
     mod_status = _check_python_modules(active_py)
