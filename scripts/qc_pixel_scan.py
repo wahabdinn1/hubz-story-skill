@@ -80,7 +80,8 @@ TEXTBOOK_TELLS_RE = re.compile(
     r"menyesap|menyeruput|meneguk|berkapasitas|bermigrasi|"
     r"memancarkan\s+pijar|merontokkan|menyandarkan\s+punggung|"
     r"terlindungi|membentang|mengernyit(?:kan)?|"
-    r"mengerutkan\s+(?:kening|dahi)|gawai|membeku"
+    r"mengerutkan\s+(?:kening|dahi)|gawai|membeku|"
+    r"ponsel|pindai|memindai|pengisi\s+daya|mengklik|keanggotaan"
     r")\b",
     re.I,
 )
