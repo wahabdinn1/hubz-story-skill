@@ -15,20 +15,24 @@
 import React, { useEffect, useLayoutEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
 
-export type AmbienceMood = "day" | "afternoon" | "night" | "boardroom" | "studio";
+export type AmbienceMood = "day" | "afternoon" | "night" | "boardroom" | "studio" | "horror" | "comedy";
 
 /** 1. Soft sky-to-floor bounce lighting (warm interior bounce, prevents muddy grey shadows). */
 export const RoomHemisphereBounce: React.FC<{ mood: AmbienceMood }> = ({ mood }) => {
   const [sky, ground, intensity] =
-    mood === "night"
-      ? ["#4B6FA8", "#1E293B", 0.52]
-      : mood === "afternoon"
-        ? ["#FFF3D1", "#9C7350", 0.62]
-        : mood === "boardroom"
-          ? ["#E8F1FA", "#9A8774", 0.55]
-          : mood === "studio"
-            ? ["#FFFFFF", "#C4B49A", 0.58]
-            : ["#E0F2FE", "#A88A6B", 0.58];
+    mood === "horror"
+      ? ["#1E3B42", "#090B0E", 0.28]
+      : mood === "comedy"
+        ? ["#E0F2FE", "#B89A78", 0.72]
+        : mood === "night"
+          ? ["#4B6FA8", "#1E293B", 0.52]
+          : mood === "afternoon"
+            ? ["#FFF3D1", "#9C7350", 0.62]
+            : mood === "boardroom"
+              ? ["#E8F1FA", "#9A8774", 0.55]
+              : mood === "studio"
+                ? ["#FFFFFF", "#C4B49A", 0.58]
+                : ["#E0F2FE", "#A88A6B", 0.58];
   return <hemisphereLight args={[sky, ground, intensity]} />;
 };
 
@@ -67,7 +71,14 @@ export const WindowSunbeams3D: React.FC<{
   length?: number;
   opacity?: number;
 }> = ({ position = [-1.4, 2.0, -2.55], mood, sec, width = 2.4, length = 3.8, opacity = 0.42 }) => {
-  const hex = mood === "night" ? "#60A5FA" : mood === "afternoon" ? "#FDBA74" : "#FEF3C7";
+  const hex =
+    mood === "horror"
+      ? "#5EEAD4"
+      : mood === "night"
+        ? "#60A5FA"
+        : mood === "afternoon"
+          ? "#FDBA74"
+          : "#FEF3C7";
   const tex = useBeamGradientTexture(hex);
   const pulse = 0.92 + 0.08 * Math.sin(sec * 0.6);
 
@@ -293,7 +304,17 @@ export const SteamWisps3D: React.FC<{
 /** 6. Time-of-day 2D CSS mood grade wash giving 3D rooms unmistakable Siang / Sore / Malam cinematic atmosphere. */
 export const AmbienceGradeOverlay: React.FC<{ mood: AmbienceMood }> = ({ mood }) => {
   const cfg =
-    mood === "day"
+    mood === "horror"
+      ? {
+          wash: "linear-gradient(180deg, rgba(6,22,28,0.38) 0%, rgba(15,38,44,0.22) 50%, rgba(2,5,8,0.58) 100%)",
+          vignette: "radial-gradient(ellipse at 50% 42%, rgba(217,168,78,0.06) 0%, rgba(2,4,8,0.68) 100%)",
+        }
+      : mood === "comedy"
+        ? {
+            wash: "linear-gradient(155deg, rgba(224,242,254,0.16) 0%, rgba(254,249,195,0.10) 52%, rgba(15,23,42,0.06) 100%)",
+            vignette: "radial-gradient(ellipse at 50% 35%, rgba(255,255,255,0.12) 0%, rgba(15,23,42,0.09) 100%)",
+          }
+        : mood === "day"
       ? {
           wash: "linear-gradient(155deg, rgba(224,242,254,0.14) 0%, rgba(255,251,235,0.08) 46%, rgba(15,23,42,0.12) 100%)",
           vignette: "radial-gradient(ellipse at 32% 22%, rgba(255,253,240,0.10) 0%, rgba(15,23,42,0.14) 100%)",

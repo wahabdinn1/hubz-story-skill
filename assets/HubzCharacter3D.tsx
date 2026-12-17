@@ -21,6 +21,11 @@ import * as THREE from "three";
 export type HubzCharPreset =
   | "aji"
   | "pak-joko"
+  | "bos-joko"
+  | "ibu"
+  | "satpam"
+  | "driver"
+  | "tetangga"
   | "rail-officer"
   | "cindy"
   | "cindy-crew"
@@ -36,10 +41,35 @@ export type HubzCharPreset =
   | "ming-general"
   | "manchu-soldier";
 
-export type HubzCharHat = "none" | "safari" | "hardhat" | "cap" | "stewardess" | "ming-helm" | "manchu-helm";
-export type HubzCharHairStyle = "short" | "bob" | "bun";
+export type HubzCharHat =
+  | "none"
+  | "safari"
+  | "hardhat"
+  | "cap"
+  | "stewardess"
+  | "ming-helm"
+  | "manchu-helm"
+  | "peci"
+  | "helmet"
+  | "headset";
+export type HubzCharHairStyle = "short" | "bob" | "bun" | "hijab";
 export type HubzCharGender = "male" | "female";
-export type HubzCharExpr = "calm" | "sad" | "smug" | "laugh" | "shock" | "angry" | "nod" | "awe" | "proud";
+export type HubzCharExpr =
+  | "calm"
+  | "sad"
+  | "smug"
+  | "laugh"
+  | "shock"
+  | "angry"
+  | "nod"
+  | "awe"
+  | "proud"
+  | "deadpan"
+  | "scared"
+  | "scream"
+  | "cry"
+  | "suspicious"
+  | "sleepy";
 export type HubzCharAction =
   | "idle"
   | "shake-head"
@@ -64,7 +94,15 @@ export type HubzCharAction =
   | "hold-waist"
   | "crouch-place"
   | "crouch-pick"
-  | "crouch-put";
+  | "crouch-put"
+  | "listen-wall"
+  | "grab-door"
+  | "trip-back"
+  | "peek-door"
+  | "cross-arms"
+  | "point-accuse"
+  | "slump-sad"
+  | "check-watch";
 
 export type HubzCharGag = "none" | "exclaim" | "question" | "sweat" | "sparkle";
 
@@ -78,6 +116,9 @@ export interface HubzCharacter3DProps {
   holdCakeBox?: boolean;
   holdRock?: boolean;
   holdClipboard?: boolean;
+  holdMug?: boolean;
+  holdFlashlight?: boolean;
+  phoneScreenColor?: string;
   hairColor?: string;
   torsoPrimary?: string;
   torsoAccent?: string;
@@ -249,17 +290,63 @@ function makeFaceTexture(
         g.lineTo(ex + 13, eyeY);
       }
       g.stroke();
-    } else if (expr === "shock" || expr === "awe") {
+    } else if (expr === "shock" || expr === "awe" || expr === "scared") {
       g.fillStyle = "#FFFFFF";
       g.lineWidth = 6.0;
       g.beginPath();
-      g.ellipse(ex, eyeY, 16, 20 * (1 - blinkAmt * 0.7), 0, 0, Math.PI * 2);
+      g.ellipse(ex, eyeY, expr === "scared" ? 18 : 16, (expr === "scared" ? 22 : 20) * (1 - blinkAmt * 0.7), 0, 0, Math.PI * 2);
       g.fill();
       g.stroke();
       g.fillStyle = OUTLINE_COLOR;
       g.beginPath();
-      g.arc(ex, eyeY, 5.4, 0, Math.PI * 2);
+      g.arc(ex, eyeY + (expr === "scared" ? 1 : 0), expr === "scared" ? 3.2 : 5.4, 0, Math.PI * 2);
       g.fill();
+    } else if (expr === "scream") {
+      // Squeezed comic-scrunch eyes during Tekotok shark-teeth yelling
+      g.lineWidth = 7.0;
+      g.beginPath();
+      g.moveTo(ex - side * 14, eyeY - 9);
+      g.lineTo(ex + side * 6, eyeY);
+      g.lineTo(ex - side * 14, eyeY + 9);
+      g.stroke();
+    } else if (expr === "cry") {
+      g.lineWidth = 6.8;
+      g.beginPath();
+      g.arc(ex, eyeY + 5, 12, Math.PI * 1.14, Math.PI * 1.86);
+      g.stroke();
+      g.fillStyle = "#5CC8FF";
+      g.fillRect(ex - 8, eyeY + 6, 16, 42);
+      g.beginPath();
+      g.ellipse(ex, eyeY + 50, 9.5, 6.5, 0, 0, Math.PI * 2);
+      g.fill();
+    } else if (expr === "deadpan") {
+      // Iconic Tekotok komuk santuy: small wide dots under flat half-lids
+      g.beginPath();
+      g.arc(ex + side * 4, eyeY + 2, 5.8, 0, Math.PI * 2);
+      g.fill();
+      g.lineWidth = 5.5;
+      g.beginPath();
+      g.moveTo(ex + side * 4 - 11, eyeY - 5);
+      g.lineTo(ex + side * 4 + 11, eyeY - 5);
+      g.stroke();
+    } else if (expr === "suspicious" || expr === "sleepy") {
+      g.lineWidth = 5.8;
+      g.beginPath();
+      g.ellipse(ex, eyeY + 2, 12, expr === "sleepy" ? 4.5 : 5.5, 0, 0, Math.PI * 2);
+      g.fill();
+      g.fillStyle = CREAM_SKIN;
+      g.fillRect(ex - 14, eyeY - 12, 28, expr === "sleepy" ? 13 : 11);
+      g.fillStyle = OUTLINE_COLOR;
+      g.beginPath();
+      g.moveTo(ex - 14, eyeY + (expr === "sleepy" ? 1 : -1));
+      g.lineTo(ex + 14, eyeY + (expr === "sleepy" ? 1 : -1));
+      g.stroke();
+      if (expr === "sleepy") {
+        g.lineWidth = 3.2;
+        g.beginPath();
+        g.arc(ex, eyeY + 9, 10, 0.1 * Math.PI, 0.9 * Math.PI);
+        g.stroke();
+      }
     } else if (expr === "smug") {
       g.lineWidth = 6.0;
       g.beginPath();
@@ -283,7 +370,7 @@ function makeFaceTexture(
     }
 
     // Delicate curved outer eyelashes for female characters (clean instant gender readability)
-    if (gender === "female" && blinkAmt < 0.65) {
+    if (gender === "female" && blinkAmt < 0.65 && expr !== "scream") {
       g.strokeStyle = OUTLINE_COLOR;
       g.lineWidth = 4.4;
       g.beginPath();
@@ -297,26 +384,39 @@ function makeFaceTexture(
     g.strokeStyle = OUTLINE_COLOR;
     g.lineWidth = gender === "female" ? 6.2 : 8.2;
     g.beginPath();
-    if (expr === "angry") {
-      g.moveTo(ex - side * 17, eyeY - 22);
-      g.lineTo(ex + side * 15, eyeY - 32);
-    } else if (expr === "sad") {
+    if (expr === "angry" || expr === "scream" || expr === "suspicious") {
+      g.moveTo(ex - side * 17, eyeY - 20);
+      g.lineTo(ex + side * 15, eyeY - 31);
+    } else if (expr === "sad" || expr === "cry") {
       g.moveTo(ex - side * 15, eyeY - 30);
       g.lineTo(ex + side * 16, eyeY - 21);
-    } else if (expr === "shock" || expr === "awe") {
+    } else if (expr === "shock" || expr === "awe" || expr === "scared") {
       g.moveTo(ex - 15, eyeY - 34);
-      g.quadraticCurveTo(ex, eyeY - 42, ex + 15, eyeY - 34);
+      g.quadraticCurveTo(ex, eyeY - 43, ex + 15, eyeY - 34);
     } else if (expr === "smug") {
       g.moveTo(ex - 16, eyeY - 20 + (side === 1 ? -7 : 2));
       g.lineTo(ex + 16, eyeY - 22 + (side === 1 ? -2 : 0));
     } else if (expr === "proud") {
       g.moveTo(ex - 15, eyeY - 25);
       g.quadraticCurveTo(ex, eyeY - 30, ex + 15, eyeY - 25);
+    } else if (expr === "deadpan") {
+      g.moveTo(ex - 14, eyeY - 22);
+      g.lineTo(ex + 14, eyeY - 22);
     } else {
       g.moveTo(ex - 16, eyeY - 23);
       g.lineTo(ex + 16, eyeY - 23);
     }
     g.stroke();
+  }
+
+  if (expr === "scared") {
+    // Pale nervous brow highlight + stylized temple sweat streak
+    g.fillStyle = "rgba(104, 152, 224, 0.28)";
+    g.fillRect(cx - 88, 66, 176, 46);
+    g.fillStyle = "#62D4FF";
+    g.beginPath();
+    g.ellipse(cx + 68, eyeY - 12, 5.5, 11, 0.2, 0, Math.PI * 2);
+    g.fill();
   }
 
   if (mustache) {
@@ -331,7 +431,31 @@ function makeFaceTexture(
   g.strokeStyle = OUTLINE_COLOR;
   g.fillStyle = OUTLINE_COLOR;
   g.lineWidth = 6.0;
-  if (lipOpen > 0 && expr !== "shock") {
+  if (expr === "scream") {
+    // Tekotok iconic wide shark-teeth screaming mouth
+    g.fillStyle = "#5B1822";
+    g.beginPath();
+    g.roundRect(cx - 28, my - 13, 56, 30, 12);
+    g.fill();
+    g.lineWidth = 5.0;
+    g.stroke();
+    g.fillStyle = "#FFFFFF";
+    for (let ti = 0; ti < 4; ti++) {
+      const tx = cx - 20 + ti * 13;
+      g.beginPath();
+      g.moveTo(tx - 5, my - 12);
+      g.lineTo(tx, my - 1);
+      g.lineTo(tx + 5, my - 12);
+      g.closePath();
+      g.fill();
+      g.beginPath();
+      g.moveTo(tx - 5, my + 16);
+      g.lineTo(tx, my + 5);
+      g.lineTo(tx + 5, my + 16);
+      g.closePath();
+      g.fill();
+    }
+  } else if (lipOpen > 0 && expr !== "shock") {
     const amp = lipOpen / 3.0;
     if (lipShape === 2) {
       const rx = 7.5 + amp * 4.5;
@@ -373,6 +497,13 @@ function makeFaceTexture(
     g.fill();
     g.fillStyle = "#FFFFFF";
     g.fillRect(cx - 8.5, my - 10.5, 17, 5.5);
+  } else if (expr === "scared") {
+    g.lineWidth = 5.5;
+    g.beginPath();
+    g.moveTo(cx - 18, my + 3);
+    g.quadraticCurveTo(cx - 9, my - 5, cx, my + 3);
+    g.quadraticCurveTo(cx + 9, my + 10, cx + 18, my + 2);
+    g.stroke();
   } else if (expr === "laugh" || expr === "proud") {
     g.beginPath();
     g.arc(cx, my - 4, 17, 0.14 * Math.PI, 0.86 * Math.PI);
@@ -382,13 +513,18 @@ function makeFaceTexture(
     g.moveTo(cx - 12, my + 2);
     g.quadraticCurveTo(cx + 4, my + 5, cx + 17, my - 7);
     g.stroke();
-  } else if (expr === "angry") {
+  } else if (expr === "angry" || expr === "cry") {
     g.beginPath();
-    g.arc(cx, my + 11, 14, 1.15 * Math.PI, 1.85 * Math.PI);
+    g.arc(cx, my + 12, 14, 1.15 * Math.PI, 1.85 * Math.PI);
     g.stroke();
   } else if (expr === "sad") {
     g.beginPath();
     g.arc(cx, my + 13, 13, 1.22 * Math.PI, 1.78 * Math.PI);
+    g.stroke();
+  } else if (expr === "deadpan" || expr === "suspicious" || expr === "sleepy") {
+    g.beginPath();
+    g.moveTo(cx - 9, my + 1);
+    g.lineTo(cx + 9, my + (expr === "suspicious" ? -2 : 1));
     g.stroke();
   } else {
     g.beginPath();
@@ -828,6 +964,109 @@ function makeTorsoTexture(
     g.strokeRect(0, 342, s, 34);
     g.fillStyle = "#181C26";
     g.fillRect(0, 376, s, 136);
+  } else if (preset === "ibu") {
+    // Warm Indonesian floral-terracotta daster/blouse + soft shoulder shawl
+    g.fillStyle = primaryOverride ?? "#B85D43";
+    g.fillRect(0, 0, s, 376);
+    g.fillStyle = accentOverride ?? "#F4D092";
+    for (let y = 78; y < 350; y += 64) {
+      for (let x = 132; x < 390; x += 68) {
+        g.beginPath();
+        g.arc(x + ((y / 64) % 2) * 28, y, 9, 0, Math.PI * 2);
+        g.fill();
+      }
+    }
+    g.fillStyle = "#F5EFE6";
+    g.beginPath();
+    g.moveTo(212, 46);
+    g.lineTo(256, 128);
+    g.lineTo(300, 46);
+    g.closePath();
+    g.fill();
+    ink(5);
+    g.stroke();
+    g.fillStyle = "#3A2622";
+    g.fillRect(0, 376, s, 136);
+  } else if (preset === "bos-joko") {
+    // Tailored dark charcoal office blazer + crisp white shirt + crimson tie
+    g.fillStyle = primaryOverride ?? "#262B38";
+    g.fillRect(0, 0, s, 376);
+    g.fillStyle = "#F8FAFC";
+    g.beginPath();
+    g.moveTo(208, 44);
+    g.lineTo(256, 186);
+    g.lineTo(304, 44);
+    g.closePath();
+    g.fill();
+    ink(6);
+    g.stroke();
+    g.fillStyle = accentOverride ?? "#B91C1C";
+    g.beginPath();
+    g.moveTo(246, 86);
+    g.lineTo(266, 86);
+    g.lineTo(272, 238);
+    g.lineTo(256, 268);
+    g.lineTo(240, 238);
+    g.closePath();
+    g.fill();
+    ink(4.5);
+    g.stroke();
+    g.fillStyle = "#191D28";
+    g.fillRect(0, 376, s, 136);
+  } else if (preset === "satpam") {
+    // Indonesian security guard crisp cream-white top + navy trousers + lanyard & badge
+    g.fillStyle = primaryOverride ?? "#ECECE6";
+    g.fillRect(0, 0, s, 354);
+    g.fillStyle = accentOverride ?? "#1E2F4F";
+    g.fillRect(184, 44, 144, 24);
+    g.strokeStyle = "#FACC15";
+    g.lineWidth = 5;
+    g.beginPath();
+    g.moveTo(222, 68);
+    g.quadraticCurveTo(256, 210, 290, 68);
+    g.stroke();
+    g.fillStyle = "#1E2F4F";
+    g.fillRect(284, 132, 68, 34);
+    ink(4);
+    g.strokeRect(284, 132, 68, 34);
+    g.fillStyle = "#1B2028";
+    g.fillRect(0, 350, s, 30);
+    g.fillStyle = "#1A253D";
+    g.fillRect(0, 380, s, 132);
+  } else if (preset === "driver") {
+    // Indonesian emerald-black ojol/rider zip jacket with neon safety piping
+    g.fillStyle = primaryOverride ?? "#168049";
+    g.fillRect(0, 0, s, 376);
+    g.fillStyle = "#171B22";
+    g.fillRect(188, 46, 136, 330);
+    g.fillStyle = accentOverride ?? "#A3E635";
+    g.fillRect(174, 46, 14, 330);
+    g.fillRect(324, 46, 14, 330);
+    ink(5.5);
+    g.beginPath();
+    g.moveTo(256, 62);
+    g.lineTo(256, 376);
+    g.stroke();
+    g.fillStyle = "#191E29";
+    g.fillRect(0, 376, s, 136);
+  } else if (preset === "tetangga") {
+    // Casual Indonesian polo/batik motif shirt for recurring kos/neighborhood friends
+    g.fillStyle = primaryOverride ?? "#D97736";
+    g.fillRect(0, 0, s, 376);
+    g.fillStyle = accentOverride ?? "#FEF3C7";
+    g.fillRect(0, 176, s, 26);
+    g.fillRect(0, 224, s, 14);
+    g.fillStyle = "#3B281E";
+    g.beginPath();
+    g.moveTo(212, 48);
+    g.lineTo(256, 124);
+    g.lineTo(300, 48);
+    g.closePath();
+    g.fill();
+    ink(5);
+    g.stroke();
+    g.fillStyle = "#222938";
+    g.fillRect(0, 376, s, 136);
   } else {
     const base = primaryOverride ?? (preset === "coral" ? "#DC5A62" : "#2D8E86");
     g.fillStyle = base;
@@ -915,6 +1154,9 @@ export const HubzCharacter3D: React.FC<HubzCharacter3DProps> = ({
   holdCakeBox = false,
   holdRock = false,
   holdClipboard = false,
+  holdMug = false,
+  holdFlashlight = false,
+  phoneScreenColor = "#6CE0FF",
   hairColor,
   torsoPrimary,
   torsoAccent,
@@ -937,14 +1179,19 @@ export const HubzCharacter3D: React.FC<HubzCharacter3DProps> = ({
 }) => {
   const dt = Math.max(0, sec - shotStart);
   const effGender: HubzCharGender =
-    gender ?? (preset === "sari" || preset === "cindy" || preset === "cindy-crew" || preset === "coral" ? "female" : "male");
+    gender ??
+    (preset === "sari" || preset === "cindy" || preset === "cindy-crew" || preset === "coral" || preset === "ibu"
+      ? "female"
+      : "male");
   const effHairStyle: HubzCharHairStyle =
     hairStyle ??
-    (preset === "sari" || preset === "coral"
-      ? "bob"
-      : preset === "cindy" || preset === "cindy-crew"
-        ? "bun"
-        : "short");
+    (preset === "ibu"
+      ? "hijab"
+      : preset === "sari" || preset === "coral"
+        ? "bob"
+        : preset === "cindy" || preset === "cindy-crew"
+          ? "bun"
+          : "short");
   const effHat: HubzCharHat =
     hat ??
     (preset === "pak-joko" || preset === "ranger"
@@ -953,13 +1200,28 @@ export const HubzCharacter3D: React.FC<HubzCharacter3DProps> = ({
         ? "hardhat"
         : preset === "cindy-crew"
           ? "stewardess"
-          : preset === "ming-general"
-            ? "ming-helm"
-            : preset === "manchu-soldier"
-              ? "manchu-helm"
-              : "none");
-  const effMustache = mustache ?? (preset === "pak-joko" || preset === "ranger" || preset === "rail-officer" || preset === "ming-general");
-  const effHair = hairColor ?? (preset === "pak-joko" || preset === "ranger" || preset === "rail-officer" ? "#3A3940" : "#1D1B22");
+          : preset === "satpam"
+            ? "cap"
+            : preset === "driver"
+              ? "helmet"
+              : preset === "ming-general"
+                ? "ming-helm"
+                : preset === "manchu-soldier"
+                  ? "manchu-helm"
+                  : "none");
+  const effMustache =
+    mustache ??
+    (preset === "pak-joko" ||
+      preset === "bos-joko" ||
+      preset === "satpam" ||
+      preset === "ranger" ||
+      preset === "rail-officer" ||
+      preset === "ming-general");
+  const effHair =
+    hairColor ??
+    (preset === "pak-joko" || preset === "bos-joko" || preset === "ibu" || preset === "ranger" || preset === "rail-officer"
+      ? "#3A3940"
+      : "#1D1B22");
 
   const blinkPhase = (sec + seed * 1.13) % 3.4;
   const rawBlink = blinkPhase > 3.18 ? Math.sin(((blinkPhase - 3.18) / 0.22) * Math.PI) : 0;
@@ -1068,7 +1330,18 @@ export const HubzCharacter3D: React.FC<HubzCharacter3DProps> = ({
   const pullEffort = isPulling ? 0.5 + 0.5 * Math.sin(dt * 8.5) : 0;
   const pullShake = isPulling ? Math.sin(sec * 36.0) * 0.018 * (0.4 + 0.6 * pullEffort) : 0;
 
-  const hipSway = (isWalking ? 0.058 * Math.sin(walkPh) : idleSway) + sweepWeight * 0.065 + pullShake - kickSwing * 0.09 + slipT * 0.18 + slipFlail * 0.08 + (action === "hold-waist" ? 0.085 : 0) + (tiltDeg * Math.PI) / 180;
+  const hipSway =
+    (isWalking ? 0.058 * Math.sin(walkPh) : idleSway) +
+    sweepWeight * 0.065 +
+    pullShake -
+    kickSwing * 0.09 +
+    slipT * 0.18 +
+    slipFlail * 0.08 +
+    (action === "hold-waist" ? 0.085 : 0) +
+    (action === "listen-wall" ? 0.22 : 0) +
+    (action === "peek-door" ? 0.26 : 0) +
+    (action === "trip-back" ? -0.22 * easeOutCubic(clamp(dt / 0.35)) : 0) +
+    (tiltDeg * Math.PI) / 180;
   const hipPitch =
     (action === "knock-stone" ? 0.10 - knockRaise * 0.05 : 0) +
     (action === "sweep" ? 0.14 + Math.abs(sweepCycle) * 0.04 : 0) +
@@ -1076,11 +1349,17 @@ export const HubzCharacter3D: React.FC<HubzCharacter3DProps> = ({
     (expr === "shock" && !isPulling && action !== "slip-balance" ? -0.09 * easeOutCubic(dt / 0.25) : 0) +
     (action === "kick-stone" ? -kickSwing * 0.11 + (dt > 0.78 ? 0.14 * smoothstep((dt - 0.78) / 0.35) : 0) : 0) +
     (action === "slip-balance" ? -0.34 * slipT + slipFlail * 0.04 : 0) +
+    (action === "trip-back" ? -0.26 * easeOutCubic(clamp(dt / 0.32)) : 0) +
+    (action === "slump-sad" ? 0.20 : 0) +
+    (action === "point-accuse" ? 0.11 : 0) +
+    (action === "grab-door" ? 0.08 : 0) +
     (action === "hold-waist" ? -0.05 : 0) +
     crouchAmt * 0.44 +
     effEnergy * 0.020 * speakWeight;
   const torsoYaw =
     (isWalking ? -0.09 * Math.sin(walkPh) : 0) +
+    (action === "listen-wall" ? -0.38 : 0) +
+    (action === "peek-door" ? -0.24 : 0) +
     sweepCycle * 0.16 +
     lerp(
       Math.sin(sec * 0.95 + seed) * 0.03,
@@ -1089,18 +1368,24 @@ export const HubzCharacter3D: React.FC<HubzCharacter3DProps> = ({
     );
 
   const headBob = 0.009 * Math.sin(sec * 2.1 + seed + 1.0) + effEnergy * 0.007 * speakWeight;
-  const headRoll = 0.045 * Math.sin(sec * 1.25 + seed + 1.0) - shakeYaw * 0.16;
+  const headRoll = 0.045 * Math.sin(sec * 1.25 + seed + 1.0) - shakeYaw * 0.16 + (action === "listen-wall" ? 0.24 : 0);
   const headYaw =
     action === "shake-head"
       ? shakeYaw
+      : action === "listen-wall"
+        ? 0.22
+      : action === "peek-door"
+        ? 0.28
       : action === "kick-stone" && dt > 0.82
         ? kickShakeYaw
       : action === "fly-drone"
         ? Math.sin(sec * 1.8) * 0.16
         : Math.sin(sec * 1.35 + seed + 0.8) * 0.065;
   const headPitch =
-    (action === "hold-phone"
-      ? 0.26
+    (action === "hold-phone" || action === "check-watch"
+      ? 0.28
+      : action === "slump-sad"
+        ? 0.34
       : crouchAmt > 0.1
         ? 0.28 * crouchAmt
       : action === "kick-stone"
@@ -1239,6 +1524,55 @@ export const HubzCharacter3D: React.FC<HubzCharacter3DProps> = ({
     rEnd = lerp3([0.30, -0.26, 0.12], [0.12, -0.46, 0.48], reach);
     lCtrl = lerp3([-0.38, -0.08, 0.08], [-0.36, -0.22, 0.24], crouchAmt * 0.85);
     lEnd = lerp3([-0.32, -0.28, 0.12], [-0.22, -0.36, 0.34], crouchAmt * 0.85);
+  } else if (action === "listen-wall") {
+    const lean = easeOutCubic(clamp(dt / 0.32));
+    lCtrl = lerp3(lCtrl, [-0.46, 0.04, 0.14], lean);
+    lEnd = lerp3(lEnd, [-0.44, 0.26, 0.16], lean);
+    rCtrl = lerp3(rCtrl, [0.44, 0.14, 0.10], lean);
+    rEnd = lerp3(rEnd, [0.36, 0.44, 0.14], lean);
+  } else if (action === "grab-door") {
+    const reach = easeOutCubic(clamp(dt / 0.28));
+    rCtrl = lerp3(rCtrl, [0.38, -0.02, 0.24], reach);
+    rEnd = lerp3(rEnd, [0.24, -0.06, 0.48], reach);
+    lCtrl = [-0.36, -0.10, 0.08];
+    lEnd = [-0.31, -0.28, 0.12];
+  } else if (action === "trip-back") {
+    const tr = easeOutCubic(clamp(dt / 0.32));
+    const wobble = Math.sin(dt * 13.0) * 0.06;
+    lCtrl = lerp3(lCtrl, [-0.52, 0.12 + wobble, 0.14], tr);
+    lEnd = lerp3(lEnd, [-0.62, 0.34 + wobble, 0.24], tr);
+    rCtrl = lerp3(rCtrl, [0.52, 0.14 - wobble, 0.14], tr);
+    rEnd = lerp3(rEnd, [0.60, 0.38 - wobble, 0.22], tr);
+  } else if (action === "peek-door") {
+    const pk = easeOutCubic(clamp(dt / 0.32));
+    rCtrl = lerp3(rCtrl, [0.44, 0.04, 0.18], pk);
+    rEnd = lerp3(rEnd, [0.40, 0.24, 0.34], pk);
+    lCtrl = lerp3(lCtrl, [-0.38, -0.06, 0.10], pk);
+    lEnd = lerp3(lEnd, [-0.34, -0.22, 0.16], pk);
+  } else if (action === "cross-arms") {
+    // Clear forward-chest folded stance (z = 0.34, outside r = 0.275 capsule so 0 clipping)
+    const cr = easeOutCubic(clamp(dt / 0.30));
+    lCtrl = lerp3(lCtrl, [-0.42, -0.04, 0.28], cr);
+    lEnd = lerp3(lEnd, [0.16, -0.08, 0.34], cr);
+    rCtrl = lerp3(rCtrl, [0.42, -0.02, 0.31], cr);
+    rEnd = lerp3(rEnd, [-0.16, -0.04, 0.36], cr);
+  } else if (action === "point-accuse") {
+    const pa = easeOutCubic(clamp(dt / 0.26));
+    rCtrl = lerp3(rCtrl, [0.36, 0.04, 0.24], pa);
+    rEnd = lerp3(rEnd, [0.18, 0.14 + Math.sin(sec * 5.0) * 0.02, 0.56], pa);
+    lCtrl = [-0.38, -0.10, 0.08];
+    lEnd = [-0.32, -0.28, 0.12];
+  } else if (action === "slump-sad") {
+    lCtrl = [-0.35, -0.16, 0.05];
+    lEnd = [-0.28, -0.42, 0.10];
+    rCtrl = [0.35, -0.16, 0.05];
+    rEnd = [0.28, -0.42, 0.10];
+  } else if (action === "check-watch") {
+    const cw = easeOutCubic(clamp(dt / 0.30));
+    lCtrl = lerp3(lCtrl, [-0.38, -0.04, 0.22], cw);
+    lEnd = lerp3(lEnd, [-0.12, 0.08, 0.38], cw);
+    rCtrl = [0.36, -0.12, 0.06];
+    rEnd = [0.30, -0.32, 0.10];
   } else if (isWalking) {
     const swL = Math.sin(walkPh);
     const swR = -swL;
@@ -1308,6 +1642,12 @@ export const HubzCharacter3D: React.FC<HubzCharacter3DProps> = ({
     lKnee = [-0.18, 0.27, 0.18 * slipT];
     rAnkle = [0.22 + slipFlail * 0.04, 0.06 + 0.26 * slipT, 0.56 * slipT];
     rKnee = [0.20, 0.32 + 0.12 * slipT, 0.34 * slipT];
+  } else if (action === "trip-back") {
+    const tb = easeOutCubic(clamp(dt / 0.32));
+    lAnkle = [-0.15, 0.04, -0.22 * tb];
+    lKnee = [-0.15, 0.30, -0.04 * tb];
+    rAnkle = [0.16, 0.04 + 0.22 * tb, 0.32 * tb];
+    rKnee = [0.16, 0.36 + 0.10 * tb, 0.24 * tb];
   }
 
   return (
@@ -1438,7 +1778,37 @@ export const HubzCharacter3D: React.FC<HubzCharacter3DProps> = ({
               </mesh>
               <mesh position={[0, 0, 0.016]}>
                 <planeGeometry args={[0.125, 0.22]} />
-                <meshBasicMaterial color="#6CE0FF" toneMapped={false} />
+                <meshBasicMaterial color={phoneScreenColor} toneMapped={false} />
+              </mesh>
+            </group>
+          )}
+
+          {holdMug && (
+            <group position={[rEnd[0], rEnd[1] + 0.03, rEnd[2] + 0.04]}>
+              <mesh castShadow>
+                <cylinderGeometry args={[0.075, 0.068, 0.13, 18]} />
+                <meshStandardMaterial color="#F7F2E8" roughness={0.35} />
+              </mesh>
+              <mesh position={[0, 0.055, 0]}>
+                <cylinderGeometry args={[0.066, 0.066, 0.022, 16]} />
+                <meshStandardMaterial color="#3B2314" roughness={0.22} />
+              </mesh>
+            </group>
+          )}
+
+          {holdFlashlight && (
+            <group position={[rEnd[0], rEnd[1], rEnd[2] + 0.05]} rotation={[Math.PI / 2, 0, 0]}>
+              <mesh castShadow>
+                <cylinderGeometry args={[0.042, 0.034, 0.22, 16]} />
+                <meshStandardMaterial color="#27272A" metalness={0.65} roughness={0.3} />
+              </mesh>
+              <mesh position={[0, 0.115, 0]}>
+                <cylinderGeometry args={[0.052, 0.044, 0.035, 16]} />
+                <meshBasicMaterial color="#FFFBEB" toneMapped={false} />
+              </mesh>
+              <mesh position={[0, 0.92, 0]}>
+                <coneGeometry args={[0.45, 1.6, 18, 1, true]} />
+                <meshBasicMaterial color="#FEF3C7" transparent opacity={0.14} depthWrite={false} side={THREE.DoubleSide} />
               </mesh>
             </group>
           )}
@@ -1504,6 +1874,70 @@ export const HubzCharacter3D: React.FC<HubzCharacter3DProps> = ({
                   <mesh key={side} position={[side * 0.34, 0.02, -0.06]} rotation={[0, 0, side * 0.18]}>
                     <capsuleGeometry args={[0.068, 0.18, 6, 12]} />
                     <meshStandardMaterial color={effHair} roughness={0.66} />
+                  </mesh>
+                ))}
+              </group>
+            )}
+
+            {effHairStyle === "hijab" && (
+              /* Clean Indonesian wrapped hijab framing the oval cream face with subtle chin drape */
+              <group>
+                <mesh position={[0, 0.02, -0.05]} castShadow>
+                  <sphereGeometry args={[0.392, 26, 20, Math.PI * 0.72, Math.PI * 1.56]} />
+                  <meshStandardMaterial color="#5E456B" roughness={0.78} side={THREE.DoubleSide} />
+                </mesh>
+                <mesh position={[0, 0.02, -0.05]} scale={[1.055, 1.055, 1.055]}>
+                  <sphereGeometry args={[0.392, 22, 16, Math.PI * 0.72, Math.PI * 1.56]} />
+                  <meshBasicMaterial color={OUTLINE_COLOR} side={THREE.BackSide} />
+                </mesh>
+                <mesh position={[0, -0.24, 0.08]} rotation={[0.18, 0, 0]} castShadow>
+                  <cylinderGeometry args={[0.26, 0.34, 0.26, 22]} />
+                  <meshStandardMaterial color="#5E456B" roughness={0.78} />
+                </mesh>
+              </group>
+            )}
+
+            {effHat === "peci" && (
+              <group position={[0, 0.24, -0.01]} rotation={[-0.06, 0, 0]}>
+                <mesh castShadow>
+                  <cylinderGeometry args={[0.26, 0.30, 0.16, 24]} />
+                  <meshStandardMaterial color="#18181F" roughness={0.88} />
+                </mesh>
+                <mesh scale={[1.07, 1.08, 1.07]}>
+                  <cylinderGeometry args={[0.26, 0.30, 0.16, 20]} />
+                  <meshBasicMaterial color={OUTLINE_COLOR} side={THREE.BackSide} />
+                </mesh>
+              </group>
+            )}
+
+            {effHat === "helmet" && (
+              /* Half-face stylized motorcycle helmet with dark visor band */
+              <group position={[0, 0.06, -0.02]}>
+                <mesh castShadow>
+                  <sphereGeometry args={[0.41, 26, 18, 0, Math.PI * 2, 0, Math.PI * 0.62]} />
+                  <meshStandardMaterial color="#168049" roughness={0.28} metalness={0.18} />
+                </mesh>
+                <mesh scale={[1.055, 1.055, 1.055]}>
+                  <sphereGeometry args={[0.41, 22, 14, 0, Math.PI * 2, 0, Math.PI * 0.62]} />
+                  <meshBasicMaterial color={OUTLINE_COLOR} side={THREE.BackSide} />
+                </mesh>
+                <mesh position={[0, 0.02, 0.21]} rotation={[0.08, 0, 0]}>
+                  <cylinderGeometry args={[0.38, 0.39, 0.15, 24, 1, true, -Math.PI * 0.38, Math.PI * 0.76]} />
+                  <meshStandardMaterial color="#0F172A" transparent opacity={0.62} roughness={0.14} metalness={0.35} side={THREE.DoubleSide} />
+                </mesh>
+              </group>
+            )}
+
+            {effHat === "headset" && (
+              <group position={[0, 0.04, 0]}>
+                <mesh rotation={[0, Math.PI / 2, 0]}>
+                  <torusGeometry args={[0.38, 0.022, 10, 24, Math.PI]} />
+                  <meshStandardMaterial color="#27272A" metalness={0.4} roughness={0.4} />
+                </mesh>
+                {[-1, 1].map((side) => (
+                  <mesh key={side} position={[side * 0.38, -0.02, 0]} rotation={[0, 0, Math.PI / 2]}>
+                    <cylinderGeometry args={[0.085, 0.085, 0.06, 16]} />
+                    <meshStandardMaterial color="#1F2937" roughness={0.5} />
                   </mesh>
                 ))}
               </group>

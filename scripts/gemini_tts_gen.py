@@ -84,6 +84,11 @@ PILLAR_TONE = {
         "akrab, dan nyaman didengar selama 13 hingga 15 menit (~122-134 WPM). Jaga ritme santai bercerita, jeda napas alami "
         "antar gagasan, dan artikulasi jernih untuk angka, istilah medis, serta nama lembaga riset."
     ),
+    "story": (
+        "Perankan naskah cerita pendek berbahasa Indonesia lisan (komedi, drama moral, horor, atau misteri harian) secara ekspresif, "
+        "alami seperti percakapan nyata antar penghuni kos dan kantor (~130-160 WPM sesuai suasana adegan), ikuti perubahan emosi "
+        "secara drastis antara santai, panik, bisikan tegang, dan keheningan mendadak."
+    ),
 }
 
 PRESETS = {
@@ -126,6 +131,23 @@ PRESETS = {
             "ibu": "id-id-tutor-1",
         },
         "style": "calm, warm, natural Indonesian documentary storytelling narrator, steady relaxed pace, clear studio voice",
+        "atempo": 1.0,
+        "trim_pause_s": 0.0,
+    },
+    "hubz-id-story": {
+        "voice": "id-id-assistant-1",
+        "speaker_voices": {
+            "host": "id-id-assistant-1",
+            "pak joko": "id-id-assistant-1",
+            "petugas": "id-id-assistant-1",
+            "aji": "id-id-podcaster-1",
+            "pria2": "id-id-podcaster-1",
+            "wanita": "id-id-storyteller-1",
+            "cindy": "id-id-storyteller-1",
+            "sari": "id-id-storyteller-1",
+            "ibu": "id-id-tutor-1",
+        },
+        "style": "clear studio Indonesian voice acting, natural conversational rhythm",
         "atempo": 1.0,
         "trim_pause_s": 0.0,
     },
@@ -184,6 +206,7 @@ def call_gemini_tts(
     style: str = "",
     female_voice: str | None = None,
     speaker_voices: dict[str, str] | None = None,
+    director_note: str = "",
 ) -> bytes:
     if MODEL_ID.startswith("gemini-3.8"):
         if female_voice or speaker_voices:
@@ -211,13 +234,14 @@ def call_gemini_tts(
                 else:
                     turns.append((spk_voice, cue, [txt]))
             turn_pcms: list[bytes] = []
+            clean_dir = director_note.strip()
             for ti, (spk_voice, cue, txts) in enumerate(turns):
                 if cue:
-                    turn_style = (
-                        f"{style}, {cue}, natural Indonesian spoken delivery"
-                        if style
-                        else f"{cue}, natural Indonesian spoken delivery"
-                    )
+                    parts = [cue]
+                    if clean_dir:
+                        parts.append(clean_dir)
+                    parts.append("natural Indonesian spoken voice acting, clear studio audio")
+                    turn_style = ", ".join(parts)
                 elif (female_voice and spk_voice == female_voice) or spk_voice == "id-id-storyteller-1":
                     turn_style = f"{style}, slightly higher warm conversational pitch, lively clear Indonesian dialogue delivery"
                 elif spk_voice == "id-id-tutor-1":
@@ -238,6 +262,7 @@ def call_gemini_tts(
                         style=turn_style,
                         female_voice=None,
                         speaker_voices=None,
+                        director_note="",
                     )
                 )
                 if ti < len(turns) - 1:
@@ -450,6 +475,7 @@ def main() -> int:
                 style=style_str,
                 female_voice=cfg.get("female_voice"),
                 speaker_voices=cfg.get("speaker_voices"),
+                director_note=args.director_note.strip(),
             )
         )
         if gap_s > 0:
