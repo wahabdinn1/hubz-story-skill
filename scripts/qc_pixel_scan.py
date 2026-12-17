@@ -289,7 +289,7 @@ def lint_kit_json(kit_path: Path) -> bool:
     return len(errors) == 0
 
 
-def lint_gate1_short(ep_dir: Path, tone: str = "casual") -> bool:
+def lint_gate1_short(ep_dir: Path, tone: str = "casual", mode: str = "doc") -> bool:
     """Deterministic Gate 1 validator for Shorts 9:16 (script.txt + TREATMENT.md)."""
     errors: list[str] = []
     script_path = ep_dir / "script.txt"
@@ -300,7 +300,7 @@ def lint_gate1_short(ep_dir: Path, tone: str = "casual") -> bool:
     if not treat_path.is_file():
         errors.append("missing_TREATMENT.md")
     if errors:
-        print(f"GATE1_SHORT_LINT dir={ep_dir.name} errors={errors}")
+        print(f"GATE1_SHORT_LINT dir={ep_dir.name} mode={mode} errors={errors}")
         return False
 
     script_raw = script_path.read_text(encoding="utf-8")
@@ -308,7 +308,8 @@ def lint_gate1_short(ep_dir: Path, tone: str = "casual") -> bool:
     lines = [l.strip() for l in script_raw.splitlines() if l.strip()]
     words = re.findall(r"[A-Za-zÀ-ÿ0-9'-]+", script_raw)
 
-    errors.extend(lint_script_text(script_raw, tone=tone, word_bounds=(190, 290)))
+    word_bounds = (180, 390) if mode == "story" else (190, 290)
+    errors.extend(lint_script_text(script_raw, tone=tone, word_bounds=word_bounds))
     if re.search(r"[\u2014\u2013]| -- ", treat_raw):
         errors.append("treatment_has_forbidden_dash")
 
@@ -319,7 +320,7 @@ def lint_gate1_short(ep_dir: Path, tone: str = "casual") -> bool:
         errors.append("treatment_missing_benchmark_section")
     if not re.search(r"one native move|native move|signature", treat_raw, re.I):
         errors.append("treatment_missing_one_native_move")
-    if not re.search(r"https?://", treat_raw):
+    if mode != "story" and not re.search(r"https?://", treat_raw):
         errors.append("treatment_missing_live_source_urls")
     if not re.search(r"spesifikasi\s+detail\s+visual", treat_raw, re.I):
         errors.append("treatment_missing_visual_detail_spec")
@@ -338,7 +339,7 @@ def lint_gate1_short(ep_dir: Path, tone: str = "casual") -> bool:
         errors.append(f"treatment_shots={len(shot_rows)}<18")
 
     print(
-        f"GATE1_SHORT_LINT dir={ep_dir.name} lines={len(lines)} words={len(words)} "
+        f"GATE1_SHORT_LINT dir={ep_dir.name} mode={mode} lines={len(lines)} words={len(words)} "
         f"shots={len(shot_rows)} errors={errors}"
     )
     return len(errors) == 0
@@ -509,6 +510,12 @@ def main():
     ap.add_argument("--gate1-short", help="Path to Shorts episode dir (checks script.txt & TREATMENT.md before Gate 1)")
     ap.add_argument("--script", help="Path to any script.txt file for Gate 1 voice/diction/dash preflight")
     ap.add_argument("--tone", choices=["casual", "solemn"], default="casual", help="Register check mode (default casual)")
+    ap.add_argument(
+        "--mode",
+        choices=["doc", "story"],
+        default="doc",
+        help="Short Gate 1 mode: doc (190-290w + live source URLs) or story (180-390w freeform fiction)",
+    )
     ap.add_argument("--audit-3d", help="Path to episode remotion/src dir (checks 3D asset craft & PBR hygiene before calibration)")
     ap.add_argument(
         "--ignore-sec",
@@ -530,7 +537,7 @@ def main():
     if args.kit:
         ok = lint_kit_json(Path(args.kit)) and ok
     if args.gate1_short:
-        ok = lint_gate1_short(Path(args.gate1_short), tone=args.tone) and ok
+        ok = lint_gate1_short(Path(args.gate1_short), tone=args.tone, mode=args.mode) and ok
     if args.script:
         ok = lint_script_file(Path(args.script), tone=args.tone) and ok
     if args.audit_3d:
