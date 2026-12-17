@@ -165,6 +165,17 @@ def _wav_bytes_to_pcm24k(audio_bytes: bytes) -> bytes:
     return audio_bytes
 
 
+INLINE_CUE_RE = re.compile(r"^\[([^\]]+)\]\s*(.+)$")
+
+
+def _parse_inline_cue(text: str) -> tuple[str, str]:
+    """Split optional leading '[delivery cue] spoken text' from a script line."""
+    m = INLINE_CUE_RE.match(text.strip())
+    if m:
+        return m.group(1).strip(), m.group(2).strip()
+    return "", text.strip()
+
+
 def call_gemini_tts(
     api_keys: list[tuple[str, str]],
     prompt: str,
@@ -179,7 +190,7 @@ def call_gemini_tts(
             # Synthesize each speaker turn via single-speaker Interactions API so extended
             # locale voices (e.g. id-id-assistant-1, id-id-podcaster-1, id-id-storyteller-1,
             # id-id-tutor-1) keep 100% locked timbre without multi-speaker fallback.
-            turns: list[tuple[str, list[str]]] = []
+            turns: list[tuple[str, str, list[str]]] = []
             for raw_ln in prompt.splitlines():
                 ln = raw_ln.strip()
                 if not ln:
@@ -194,13 +205,20 @@ def call_gemini_tts(
                     txt = m.group(2).strip()
                 else:
                     spk_voice, txt = voice_name, ln
-                if turns and turns[-1][0] == spk_voice:
-                    turns[-1][1].append(txt)
+                cue, txt = _parse_inline_cue(txt)
+                if turns and turns[-1][0] == spk_voice and turns[-1][1] == cue:
+                    turns[-1][2].append(txt)
                 else:
-                    turns.append((spk_voice, [txt]))
+                    turns.append((spk_voice, cue, [txt]))
             turn_pcms: list[bytes] = []
-            for ti, (spk_voice, txts) in enumerate(turns):
-                if (female_voice and spk_voice == female_voice) or spk_voice == "id-id-storyteller-1":
+            for ti, (spk_voice, cue, txts) in enumerate(turns):
+                if cue:
+                    turn_style = (
+                        f"{style}, {cue}, natural Indonesian spoken delivery"
+                        if style
+                        else f"{cue}, natural Indonesian spoken delivery"
+                    )
+                elif (female_voice and spk_voice == female_voice) or spk_voice == "id-id-storyteller-1":
                     turn_style = f"{style}, slightly higher warm conversational pitch, lively clear Indonesian dialogue delivery"
                 elif spk_voice == "id-id-tutor-1":
                     turn_style = f"{style}, warm gentle maternal Indonesian dialogue delivery"
@@ -227,12 +245,13 @@ def call_gemini_tts(
                     time.sleep(0.5)
             return b"".join(turn_pcms)
 
-        # Strip dialogue speaker prefixes (e.g. "Aji:", "Pak Joko:", "Host:") in single-speaker mode
-        # so Gemini 3.8 TTS never reads character labels aloud while script.txt keeps them for lip-sync.
+        # Strip dialogue speaker prefixes (e.g. "Aji:", "Pak Joko:", "Host:") and inline [cue] tags
+        # in single-speaker mode so Gemini 3.8 TTS never reads annotations aloud.
         spk_strip_re = re.compile(
             r"^(?:Wanita|Cindy|Sari|Ibu|Host|Aji|Pak\s+Joko|Pria2|Petugas|Kakek|Kenji|[A-Z][A-Za-z]{1,14}(?:\s+[A-Z][A-Za-z]{1,14})?)\s*:\s*"
         )
-        clean_prompt = "\n".join(spk_strip_re.sub("", ln.strip()) for ln in prompt.splitlines() if ln.strip())
+        clean_lines = [spk_strip_re.sub("", ln.strip()) for ln in prompt.splitlines() if ln.strip()]
+        clean_prompt = "\n".join(_parse_inline_cue(ln)[1] for ln in clean_lines)
         ann = {"type": "speech_metadata"}
         if style:
             ann["style"] = style

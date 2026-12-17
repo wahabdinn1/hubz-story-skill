@@ -113,12 +113,35 @@ def find_solemn_slang(text: str) -> list[str]:
     return sorted({m.group(0).lower() for m in SOLEMN_SLANG_RE.finditer(text)})
 
 
+_SPEAKER_PREFIX_RE = re.compile(
+    r"^(?:Wanita|Cindy|Sari|Ibu|Host|Aji|Pak\s+Joko|Pria2|Petugas|Kakek|Kenji)\s*:\s*",
+    re.I,
+)
+_INLINE_CUE_RE = re.compile(r"^\[[^\]]+\]\s*")
+
+
+def _strip_script_markup(text: str) -> str:
+    """Strip leading speaker prefixes and inline '[delivery cue]' tags per line."""
+    cleaned: list[str] = []
+    for raw in text.splitlines():
+        ln = raw.strip()
+        if not ln:
+            continue
+        ln = _INLINE_CUE_RE.sub("", _SPEAKER_PREFIX_RE.sub("", ln)).strip()
+        if ln:
+            cleaned.append(ln)
+    return "\n".join(cleaned)
+
+
 def lint_script_text(
     text: str, tone: str = "casual", word_bounds: tuple[int, int] | None = None
 ) -> list[str]:
     errors: list[str] = []
-    lines = [l.strip() for l in text.splitlines() if l.strip()]
-    words = re.findall(r"[A-Za-zÀ-ÿ0-9'-]+", text)
+    if re.search(r"[\u2014\u2013]| -- ", text):
+        errors.append("script_has_forbidden_dash")
+    cleaned_text = _strip_script_markup(text)
+    lines = [l.strip() for l in cleaned_text.splitlines() if l.strip()]
+    words = re.findall(r"[A-Za-zÀ-ÿ0-9'-]+", cleaned_text)
     if word_bounds is not None:
         lo, hi = word_bounds
         if not (lo <= len(words) <= hi):
@@ -126,16 +149,14 @@ def lint_script_text(
     digit_lines = [i + 1 for i, l in enumerate(lines) if re.search(r"\d", l)]
     if digit_lines:
         errors.append(f"script_raw_digits_lines={digit_lines}")
-    if re.search(r"[\u2014\u2013]| -- ", text):
-        errors.append("script_has_forbidden_dash")
-    tells = find_textbook_tells(text)
+    tells = find_textbook_tells(cleaned_text)
     if tells:
         errors.append(f"script_textbook_tells={tells}")
-    forced = find_forced_slang(text)
+    forced = find_forced_slang(cleaned_text)
     if forced:
         errors.append(f"script_forced_slang={forced}")
     if tone == "solemn":
-        solemn = find_solemn_slang(text)
+        solemn = find_solemn_slang(cleaned_text)
         if solemn:
             errors.append(f"script_solemn_slang={solemn}")
     return errors
@@ -148,7 +169,7 @@ def lint_script_file(
         print(f"SCRIPT_LINT file={script_path.name} errors=['missing_script']")
         return False
     raw = script_path.read_text(encoding="utf-8")
-    words = re.findall(r"[A-Za-zÀ-ÿ0-9'-]+", raw)
+    words = re.findall(r"[A-Za-zÀ-ÿ0-9'-]+", _strip_script_markup(raw))
     errors = lint_script_text(raw, tone=tone, word_bounds=word_bounds)
     print(f"SCRIPT_LINT file={script_path.name} tone={tone} words={len(words)} errors={errors}")
     return len(errors) == 0
@@ -305,8 +326,9 @@ def lint_gate1_short(ep_dir: Path, tone: str = "casual", mode: str = "doc") -> b
 
     script_raw = script_path.read_text(encoding="utf-8")
     treat_raw = treat_path.read_text(encoding="utf-8")
-    lines = [l.strip() for l in script_raw.splitlines() if l.strip()]
-    words = re.findall(r"[A-Za-zÀ-ÿ0-9'-]+", script_raw)
+    cleaned_script = _strip_script_markup(script_raw)
+    lines = [l.strip() for l in cleaned_script.splitlines() if l.strip()]
+    words = re.findall(r"[A-Za-zÀ-ÿ0-9'-]+", cleaned_script)
 
     word_bounds = (180, 390) if mode == "story" else (190, 290)
     errors.extend(lint_script_text(script_raw, tone=tone, word_bounds=word_bounds))

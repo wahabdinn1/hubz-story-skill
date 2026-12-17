@@ -144,8 +144,9 @@ def main() -> int:
             raw_words.append({"word": tok, "start": ws, "end": we})
 
     speaker_prefix_re = re.compile(r"^(?:Wanita|Cindy|Sari|Ibu|Host|Aji|Pak\s+Joko|Pria2|Petugas|Kakek|Kenji)\s*:\s*", re.I)
+    inline_cue_re = re.compile(r"^\[[^\]]+\]\s*")
     script_lines = [
-        speaker_prefix_re.sub("", ln.strip())
+        inline_cue_re.sub("", speaker_prefix_re.sub("", ln.strip())).strip()
         for ln in script_path.read_text(encoding="utf-8").splitlines()
         if ln.strip()
     ]
