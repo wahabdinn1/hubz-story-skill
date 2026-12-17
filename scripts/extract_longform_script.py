@@ -40,6 +40,9 @@ def parse_and_validate(
     min_words: int = 1350,
     max_words: int = 2650,
     min_wanita: int = 4,
+    min_dialogue_pct: float = 22.0,
+    min_speakers: int = 2,
+    max_line_words: int = 34,
     solo: bool = False,
     tone: str = "casual",
 ) -> tuple[list[str], list[str], dict]:
@@ -72,9 +75,12 @@ def parse_and_validate(
 
     extracted: list[str] = []
     numbers: list[int] = []
-    host_count = 0
+    narrator_lines = 0
+    dialogue_lines = 0
+    dialogue_speakers: set[str] = set()
     wanita_count = 0
     word_count = 0
+    max_line_words_seen = 0
 
     for raw_line in sec3.splitlines():
         m = SPOKEN_LINE_RE.match(raw_line.strip())
@@ -82,15 +88,27 @@ def parse_and_validate(
             continue
         idx = int(m.group(1))
         speaker = m.group(2).strip()
+        speaker_key = re.sub(r"\s+", " ", speaker.lower())
         spoken = m.group(3).strip()
+        line_words = spoken.split()
+        line_wc = len(line_words)
         numbers.append(idx)
-        if speaker.lower() in FEMALE_SPEAKERS:
-            wanita_count += 1
+        if speaker_key == "host":
+            narrator_lines += 1
         else:
-            host_count += 1
-        word_count += len(spoken.split())
+            dialogue_lines += 1
+            dialogue_speakers.add(speaker_key)
+        if speaker_key in FEMALE_SPEAKERS:
+            wanita_count += 1
+        word_count += line_wc
+        if line_wc > max_line_words_seen:
+            max_line_words_seen = line_wc
         extracted.append(f"{speaker}: {spoken}")
 
+        if max_line_words > 0 and line_wc > max_line_words:
+            errors.append(
+                f"Line {idx} has {line_wc} words (exceeds max {max_line_words}): {spoken[:70]}"
+            )
         if re.search(r"\d", spoken):
             errors.append(f"Line {idx} contains raw digit(s) in spoken text: {spoken[:70]}")
         if not allow_stiff:
@@ -108,6 +126,10 @@ def parse_and_validate(
                 if solemn_hits:
                     errors.append(f"Line {idx} contains casual slang on solemn track {solemn_hits}: {spoken[:70]}")
 
+    total_lines = len(extracted)
+    dialogue_pct = round((dialogue_lines / total_lines) * 100.0, 1) if total_lines else 0.0
+    avg_line_words = round(word_count / total_lines, 1) if total_lines else 0.0
+
     if not numbers:
         errors.append("No numbered spoken lines ('1. `Host:` ...') found in Section 3.")
     elif numbers != list(range(1, len(numbers) + 1)):
@@ -116,14 +138,32 @@ def parse_and_validate(
     if word_count < min_words or word_count > max_words:
         errors.append(f"Spoken word count {word_count} is outside target {min_words:,}-{max_words:,} words.")
 
-    if not solo and wanita_count < min_wanita:
-        errors.append(f"Duet script has only {wanita_count} Wanita: line(s); target >= {min_wanita} across 4-5 scenes (use --solo to skip).")
+    if not solo:
+        if wanita_count < min_wanita:
+            errors.append(
+                f"Duet/cast script has only {wanita_count} female dialogue line(s); target >= {min_wanita} (use --solo to skip)."
+            )
+        if min_dialogue_pct > 0 and total_lines > 0 and dialogue_pct < min_dialogue_pct:
+            errors.append(
+                f"Character dialogue is only {dialogue_pct}% ({dialogue_lines}/{total_lines} lines); target >= {min_dialogue_pct:.1f}% (use --solo or --min-dialogue-pct 0)."
+            )
+        if min_speakers > 0 and len(dialogue_speakers) < min_speakers:
+            found_spk = ", ".join(sorted(dialogue_speakers)) or "none"
+            errors.append(
+                f"Only {len(dialogue_speakers)} non-Host speaker(s) ({found_spk}); target >= {min_speakers} so protagonist Aji speaks alongside co-cast (use --solo or --min-speakers 0)."
+            )
 
     stats = {
-        "lines": len(extracted),
-        "host_lines": host_count,
+        "lines": total_lines,
+        "host_lines": narrator_lines,
+        "narrator_lines": narrator_lines,
+        "dialogue_lines": dialogue_lines,
+        "dialogue_pct": dialogue_pct,
+        "dialogue_speakers": sorted(dialogue_speakers),
         "wanita_lines": wanita_count,
         "words": word_count,
+        "avg_line_words": avg_line_words,
+        "max_line_words": max_line_words_seen,
         "chapters": len(chapters),
     }
     return extracted, errors, stats
@@ -137,8 +177,11 @@ def main() -> int:
     parser.add_argument("--allow-stiff", action="store_true", help="Skip stiff essay phrase warnings")
     parser.add_argument("--min-words", type=int, default=1350, help="Minimum spoken words (default 1350 for 11-13 min @ 122-134 WPM)")
     parser.add_argument("--max-words", type=int, default=2650, help="Maximum spoken words (default 2650 covering 10-18 min scripts)")
-    parser.add_argument("--min-wanita", type=int, default=4, help="Minimum female dialogue lines in duet scripts (default 4)")
-    parser.add_argument("--solo", action="store_true", help="Allow solo narrator scripts (skip Wanita: minimum check)")
+    parser.add_argument("--min-wanita", type=int, default=4, help="Minimum female dialogue lines in multi-cast scripts (default 4)")
+    parser.add_argument("--min-dialogue-pct", type=float, default=22.0, help="Minimum non-Host dialogue line percentage (default 22.0; 0 to disable)")
+    parser.add_argument("--min-speakers", type=int, default=2, help="Minimum distinct non-Host speakers (default 2 so Aji speaks; 0 to disable)")
+    parser.add_argument("--max-line-words", type=int, default=34, help="Maximum words on a single spoken line (default 34; 0 to disable)")
+    parser.add_argument("--solo", action="store_true", help="Allow solo narrator scripts (skip dialogue ratio & multi-speaker checks)")
     parser.add_argument("--tone", choices=["casual", "solemn"], default="casual", help="Register check mode (default casual)")
     args = parser.parse_args()
 
@@ -153,6 +196,9 @@ def main() -> int:
         min_words=args.min_words,
         max_words=args.max_words,
         min_wanita=args.min_wanita,
+        min_dialogue_pct=args.min_dialogue_pct,
+        min_speakers=args.min_speakers,
+        max_line_words=args.max_line_words,
         solo=args.solo,
         tone=args.tone,
     )
@@ -170,8 +216,10 @@ def main() -> int:
 
     print(
         f"LONGFORM_EXTRACT_PASS: {md_path.name} | "
-        f"{stats['lines']}L ({stats['host_lines']}H/{stats['wanita_lines']}W) | "
-        f"{stats['words']} words | {stats['chapters']} chapters"
+        f"{stats['lines']}L ({stats['narrator_lines']}N/{stats['dialogue_lines']}D {stats['dialogue_pct']}%, "
+        f"{len(stats['dialogue_speakers'])} spk) | "
+        f"{stats['words']}W (avg {stats['avg_line_words']}w, max {stats['max_line_words']}w) | "
+        f"{stats['chapters']} chapters"
     )
     return 0
 
