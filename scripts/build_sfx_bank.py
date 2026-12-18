@@ -156,7 +156,7 @@ def gen_stamp_thud(sr: int = TARGET_SR) -> np.ndarray:
 
 
 SFX_SPECS: list[dict] = [
-    # 1. beds/ (8 loopable beds)
+    # 1. beds/ (11 loopable beds)
     {"id": "kos_fridge_neon_hum", "rel_path": "beds/kos_fridge_neon_hum.wav", "category": "beds", "tracks": ["S3"], "loopable": True, "kind": "proc", "fn": gen_kos_fridge_neon_hum, "usageHint": "Kos malam sunyi: dengung kulkas + lampu neon 50Hz; potong saat hush"},
     {"id": "room_tone_quiet", "rel_path": "beds/room_tone_quiet.wav", "category": "beds", "tracks": ["S3", "LF"], "loopable": True, "kind": "earshot_sound", "arg": "room_tone/quiet", "usageHint": "Ruang kamar tertutup netral untuk adegan dialog tenang/investigasi"},
     {"id": "office_ac_hum", "rel_path": "beds/office_ac_hum.wav", "category": "beds", "tracks": ["S3", "LF"], "loopable": True, "kind": "proc", "fn": gen_office_ac_hum, "usageHint": "Ambience AC kantor & bilik kerja untuk satir rapat/korporat"},
@@ -165,6 +165,9 @@ SFX_SPECS: list[dict] = [
     {"id": "desk_fan", "rel_path": "beds/desk_fan.wav", "category": "beds", "tracks": ["S3"], "loopable": True, "kind": "earshot_recipe", "arg": "desk_fan", "dur": 12.0, "strip_lead_sec": 0.45, "loop_crossfade_sec": 0.8, "usageHint": "Dengung kipas angin kamar kos siang/malam tanpa klik sakelar awal"},
     {"id": "campfire_history", "rel_path": "beds/campfire_history.wav", "category": "beds", "tracks": ["S2", "S3"], "loopable": True, "kind": "earshot_sound", "arg": "fire/camp", "usageHint": "Gemericik api unggun/obor malam untuk kisah sejarah & cerita mistis"},
     {"id": "ocean_waves", "rel_path": "beds/ocean_waves.wav", "category": "beds", "tracks": ["S2", "LF"], "loopable": True, "kind": "earshot_sound", "arg": "waves/sand", "usageHint": "Ombak pantai tenang untuk babak maritim, pelayaran, atau refleksi"},
+    {"id": "wind_open", "rel_path": "beds/wind_open.wav", "category": "beds", "tracks": ["S2", "S3"], "loopable": True, "kind": "earshot_sound", "arg": "wind/open", "usageHint": "Angin pesisir & pagi terbuka untuk S2-18 banjir rob dan S2-20 Hiroshima"},
+    {"id": "stream_river", "rel_path": "beds/stream_river.wav", "category": "beds", "tracks": ["S2", "LF"], "loopable": True, "kind": "earshot_sound", "arg": "stream/river", "usageHint": "Arus pasang laut & aliran sungai Motoyasu untuk S2-18 dan S2-20"},
+    {"id": "morning_birds", "rel_path": "beds/morning_birds.wav", "category": "beds", "tracks": ["LF", "S3"], "loopable": True, "kind": "earshot_sound", "arg": "forest/morning", "usageHint": "Suasana burung pagi untuk LF-15 berjemur pagi & LF-14 jalan pagi"},
 
     # 2. horror/ (6 files)
     {"id": "knock_door", "rel_path": "horror/knock_door.wav", "category": "horror", "tracks": ["S3"], "loopable": False, "kind": "earshot_sound", "arg": "door/knock", "usageHint": "Ketukan pintu/dinding tipis (pakai lowpassHz+pan untuk ketukan jauh)"},
@@ -174,7 +177,7 @@ SFX_SPECS: list[dict] = [
     {"id": "step_tile", "rel_path": "horror/step_tile.wav", "category": "horror", "tracks": ["S3"], "loopable": False, "kind": "earshot_sound", "arg": "step/tile", "usageHint": "Langkah kaki di lantai keramik lorong kos"},
     {"id": "dark_drone", "rel_path": "horror/dark_drone.wav", "category": "horror", "tracks": ["S3", "S2"], "loopable": False, "kind": "earshot_sound", "arg": "drone/dark", "usageHint": "Sub-bass drone gelap tipis saat ketegangan naik"},
 
-    # 3. daily/ (8 files)
+    # 3. daily/ (13 files)
     {"id": "phone_vibrate", "rel_path": "daily/phone_vibrate.wav", "category": "daily", "tracks": ["S3", "LF"], "loopable": False, "kind": "earshot_sound", "arg": "phone/vibrate", "usageHint": "Getar HP di meja kayu memecah sunyi"},
     {"id": "phone_ring", "rel_path": "daily/phone_ring.wav", "category": "daily", "tracks": ["S3"], "loopable": False, "kind": "earshot_sound", "arg": "phone/ring", "usageHint": "Nada dering telepon masuk tengah malam"},
     {"id": "wa_notify", "rel_path": "daily/wa_notify.wav", "category": "daily", "tracks": ["S3", "LF"], "loopable": False, "kind": "earshot_sound", "arg": "notify/pair", "usageHint": "Notifikasi pesan/transfer masuk"},
@@ -183,6 +186,11 @@ SFX_SPECS: list[dict] = [
     {"id": "clock_tick", "rel_path": "daily/clock_tick.wav", "category": "daily", "tracks": ["S3", "LF"], "loopable": False, "kind": "earshot_sound", "arg": "clock/mechanical", "usageHint": "Detik jam dinding mekanik untuk adegan menunggu/kompresi waktu"},
     {"id": "cup_stir", "rel_path": "daily/cup_stir.wav", "category": "daily", "tracks": ["S3", "LF"], "loopable": False, "kind": "earshot_sound", "arg": "spoon/stir", "usageHint": "Sendok mengaduk cangkir kopi/teh warkop atau kantin"},
     {"id": "pan_sizzle", "rel_path": "daily/pan_sizzle.wav", "category": "daily", "tracks": ["S3", "LF"], "loopable": False, "kind": "earshot_sound", "arg": "pan/sizzle", "usageHint": "Suara wajan menggoreng gorengan/masakan rumah"},
+    {"id": "alarm_beep", "rel_path": "daily/alarm_beep.wav", "category": "daily", "tracks": ["S2", "LF", "S3"], "loopable": False, "kind": "earshot_sound", "arg": "timer/done", "usageHint": "Alarm bangun tidur S2-19 jam 2 pagi & timer kebiasaan LF-05/LF-12"},
+    {"id": "drink_pour", "rel_path": "daily/drink_pour.wav", "category": "daily", "tracks": ["LF", "S3"], "loopable": False, "kind": "earshot_sound", "arg": "drink/pour", "usageHint": "Tuang air putih/kopi ke gelas untuk LF-10 air 2 liter & LF-09 kopi"},
+    {"id": "plate_ceramic", "rel_path": "daily/plate_ceramic.wav", "category": "daily", "tracks": ["LF", "S3"], "loopable": False, "kind": "earshot_sound", "arg": "plate/ceramic", "usageHint": "Dentingan piring makan untuk LF-07, LF-11, LF-12, dan LF-19 bekal"},
+    {"id": "lighter_flick", "rel_path": "daily/lighter_flick.wav", "category": "daily", "tracks": ["LF", "S3"], "loopable": False, "kind": "earshot_sound", "arg": "lighter/flick", "usageHint": "Klik pemantik rokok untuk LF-16 berhenti rokok & vape"},
+    {"id": "cough_person", "rel_path": "daily/cough_person.wav", "category": "daily", "tracks": ["LF", "S3"], "loopable": False, "kind": "earshot_sound", "arg": "cough/person", "usageHint": "Batuk paru/tersedak untuk LF-16 rokok & S3-12 pamali makan"},
 
     # 4. street/ (4 files)
     {"id": "motor_pass", "rel_path": "street/motor_pass.wav", "category": "street", "tracks": ["S3", "S2"], "loopable": False, "kind": "earshot_sound", "arg": "motorcycle/pass", "usageHint": "Motor melintas di jalanan malam atau depan kos"},
@@ -190,19 +198,26 @@ SFX_SPECS: list[dict] = [
     {"id": "tire_screech", "rel_path": "street/tire_screech.wav", "category": "street", "tracks": ["S3", "S2"], "loopable": False, "kind": "earshot_sound", "arg": "tyres/screech", "usageHint": "Decit rem ban mendadak menghindari tabrakan"},
     {"id": "thunder_roll", "rel_path": "street/thunder_roll.wav", "category": "street", "tracks": ["S3", "S2"], "loopable": False, "kind": "earshot_sound", "arg": "thunder/roll", "usageHint": "Guntur jauh bergemuruh saat malam badai"},
 
-    # 5. doc_lf/ (6 files)
+    # 5. doc_lf/ (9 files)
     {"id": "camera_shutter", "rel_path": "doc_lf/camera_shutter.wav", "category": "doc_lf", "tracks": ["LF", "S2", "S3"], "loopable": False, "kind": "earshot_sound", "arg": "camera/shutter", "usageHint": "Jepretan kamera arsip, bukti foto, atau pamali foto bertiga"},
     {"id": "page_turn", "rel_path": "doc_lf/page_turn.wav", "category": "doc_lf", "tracks": ["LF", "S2"], "loopable": False, "kind": "earshot_sound", "arg": "page/turn", "usageHint": "Membalik halaman buku/manuskrip bukti"},
     {"id": "mouse_click", "rel_path": "doc_lf/mouse_click.wav", "category": "doc_lf", "tracks": ["LF", "S3"], "loopable": False, "kind": "earshot_sound", "arg": "click/mouse", "usageHint": "Klik mouse/zoom layar arsip digital atau kursor UI"},
     {"id": "marker_stroke", "rel_path": "doc_lf/marker_stroke.wav", "category": "doc_lf", "tracks": ["LF", "S2"], "loopable": False, "kind": "proc", "fn": gen_marker_stroke, "usageHint": "Goresan spidol cepat di papan tulis HubzWhiteboardCard"},
     {"id": "stamp_thud", "rel_path": "doc_lf/stamp_thud.wav", "category": "doc_lf", "tracks": ["LF", "S2", "S3"], "loopable": False, "kind": "proc", "fn": gen_stamp_thud, "usageHint": "Hentakan stempel vonis HubzEvidenceDesk atau cap dokumen"},
     {"id": "heartbeat_loop", "rel_path": "doc_lf/heartbeat_loop.wav", "category": "doc_lf", "tracks": ["LF", "S2", "S3"], "loopable": True, "kind": "earshot_sound", "arg": "heartbeat/pulse", "usageHint": "Detak jantung tegang loopable untuk sains tubuh/horor"},
+    {"id": "book_open", "rel_path": "doc_lf/book_open.wav", "category": "doc_lf", "tracks": ["LF", "S2"], "loopable": False, "kind": "earshot_sound", "arg": "book/open", "usageHint": "Membuka buku cetak untuk LF-17 baca buku 20 menit"},
+    {"id": "pencil_write", "rel_path": "doc_lf/pencil_write.wav", "category": "doc_lf", "tracks": ["LF", "S2"], "loopable": False, "kind": "earshot_sound", "arg": "pencil/write", "usageHint": "Goresan pensil/pulpen di kertas untuk LF-18 jurnal & LF-20 catatan"},
+    {"id": "paper_rip", "rel_path": "doc_lf/paper_rip.wav", "category": "doc_lf", "tracks": ["LF", "S2"], "loopable": False, "kind": "earshot_sound", "arg": "paper/rip", "usageHint": "Sobekan amplop klinik LF-06 & kertas arsip S2-17/S2-20"},
 
-    # 6. history_s2/ (4 files)
+    # 6. history_s2/ (8 files)
     {"id": "boom_heavy", "rel_path": "history_s2/boom_heavy.wav", "category": "history_s2", "tracks": ["S2", "LF"], "loopable": False, "kind": "earshot_sound", "arg": "boom/heavy", "usageHint": "Impact rendah berat untuk momen sejarah besar atau runtuhnya imperium"},
     {"id": "gong_swell", "rel_path": "history_s2/gong_swell.wav", "category": "history_s2", "tracks": ["S2", "LF"], "loopable": False, "kind": "earshot_sound", "arg": "swell/gong", "usageHint": "Swell logam misterius menjelang fakta sejarah/sains tak terduga"},
     {"id": "fire_whoosh", "rel_path": "history_s2/fire_whoosh.wav", "category": "history_s2", "tracks": ["S2", "LF"], "loopable": False, "kind": "earshot_sound", "arg": "fire/whoosh", "usageHint": "Semburan api dramatis untuk sains energi, roket, atau pertempuran"},
     {"id": "horse_trot", "rel_path": "history_s2/horse_trot.wav", "category": "history_s2", "tracks": ["S2", "LF"], "loopable": False, "kind": "earshot_sound", "arg": "horse/trot", "usageHint": "Derap langkah kuda untuk latar sejarah klasik"},
+    {"id": "gate_metal", "rel_path": "history_s2/gate_metal.wav", "category": "history_s2", "tracks": ["S2"], "loopable": False, "kind": "earshot_sound", "arg": "gate/metal", "usageHint": "Gerbang besi berat untuk S2-15 pagar Berlin & S2-17 karantina Dubrovnik"},
+    {"id": "chain_rattle", "rel_path": "history_s2/chain_rattle.wav", "category": "history_s2", "tracks": ["S2"], "loopable": False, "kind": "earshot_sound", "arg": "chain/rattle", "usageHint": "Gemerincing rantai besi gerbang sejarah S2-17"},
+    {"id": "match_light", "rel_path": "history_s2/match_light.wav", "category": "history_s2", "tracks": ["S2", "S3"], "loopable": False, "kind": "earshot_sound", "arg": "match/light", "usageHint": "Goresan korek menyalakan lentera kertas S2-20"},
+    {"id": "bronze_bell_toll", "rel_path": "history_s2/bronze_bell_toll.wav", "category": "history_s2", "tracks": ["S2"], "loopable": False, "kind": "earshot_sound", "arg": "gong/hit", "usageHint": "Denting lonceng/gong perunggu duka jauh untuk S2-17 Wabah Hitam"},
 
     # 7. transitions/ (5 files)
     {"id": "whoosh_fast", "rel_path": "transitions/whoosh_fast.wav", "category": "transitions", "tracks": ["S3", "S2", "LF"], "loopable": False, "kind": "earshot_sound", "arg": "whoosh_fast/crisp", "usageHint": "Whoosh cepat untuk whip pan atau pindah scene gesit"},
