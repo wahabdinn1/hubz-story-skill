@@ -63,12 +63,12 @@ def check_stutter(narration_path: Path, beats: dict) -> list[str]:
 
     for b in beats.get("lines", []):
         words = str(b.get("text", "")).split()
-        first_has_punct = bool(words and words[0].endswith((",", "!", "?", ":")))
+        first_has_punct = bool(words and words[0].endswith((",", ".", "!", "?", ":")))
         i0 = max(0, int(float(b["start"]) * sr))
         i1 = min(len(pcm), i0 + win_n)
         vals = [rms_db(pcm[p : p + bin_n]) for p in range(i0, max(i0, i1 - bin_n + 1), bin_n)]
         # State machine: 0=wait onset, 1=initial voiced burst, 2=silence valley, 3=resumed speech
-        st, burst_bins, sil_bins = 0, 0, 0
+        st, burst_bins, sil_bins, min_sil_db = 0, 0, 0, 0.0
         flagged = False
         max_burst_bins = 7 if first_has_punct else 12
         for db in vals:
@@ -82,11 +82,16 @@ def check_stutter(narration_path: Path, beats: dict) -> list[str]:
                 elif db < -48.0:
                     st = 2
                     sil_bins = 1
+                    min_sil_db = db
             elif st == 2:
                 if db < -48.0:
                     sil_bins += 1
+                    if db < min_sil_db:
+                        min_sil_db = db
                 elif db > -30.0:
-                    if sil_bins >= 4 and burst_bins <= max_burst_bins:
+                    # Distinguish true inter-line digital silence (< -82 dBFS) or >=220ms freezes from 100-180ms spoken plosives (-62..-75 dBFS).
+                    is_interline_or_freeze = (min_sil_db < -82.0 and sil_bins >= 4) or sil_bins >= 11
+                    if is_interline_or_freeze and burst_bins <= max_burst_bins:
                         flagged = True
                     break
         if flagged:

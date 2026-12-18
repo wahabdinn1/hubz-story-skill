@@ -18,6 +18,7 @@ from __future__ import annotations
 
 import argparse
 import base64
+import hashlib
 import io
 import json
 import re
@@ -56,6 +57,8 @@ except ImportError:
         return None
 
 MODEL_ID = "gemini-3.8-flash-tts"
+_KEY_START_IDX = 0
+_DEAD_KEYS: set[int] = set()
 
 PILLAR_TONE = {
     "islamic": (
@@ -202,12 +205,15 @@ def call_gemini_tts(
     api_keys: list[tuple[str, str]],
     prompt: str,
     voice_name: str,
-    retries: int = 2,
+    retries: int = 4,
     style: str = "",
     female_voice: str | None = None,
     speaker_voices: dict[str, str] | None = None,
     director_note: str = "",
+    turn_cache_dir: Path | None = None,
+    cache_prefix: str = "",
 ) -> bytes:
+    global _KEY_START_IDX
     if MODEL_ID.startswith("gemini-3.8"):
         if female_voice or speaker_voices:
             # Synthesize each speaker turn via single-speaker Interactions API so extended
@@ -235,6 +241,8 @@ def call_gemini_tts(
                     turns.append((spk_voice, cue, [txt]))
             turn_pcms: list[bytes] = []
             clean_dir = director_note.strip()
+            if turn_cache_dir is not None:
+                turn_cache_dir.mkdir(parents=True, exist_ok=True)
             for ti, (spk_voice, cue, txts) in enumerate(turns):
                 if cue:
                     parts = [cue]
@@ -253,8 +261,18 @@ def call_gemini_tts(
                     )
                 else:
                     turn_style = style
-                turn_pcms.append(
-                    call_gemini_tts(
+
+                cached_hit = False
+                cache_file: Path | None = None
+                if turn_cache_dir is not None:
+                    key_hash = hashlib.sha1(f"{spk_voice}|{turn_style}|{' '.join(txts)}".encode("utf-8")).hexdigest()[:10]
+                    cache_file = turn_cache_dir / f"{cache_prefix}t{ti:03d}_{key_hash}.pcm"
+                if cache_file is not None and cache_file.exists() and cache_file.stat().st_size > 0:
+                    print(f"  [cache {ti + 1}/{len(turns)}] {cache_file.name}", flush=True)
+                    turn_pcms.append(cache_file.read_bytes())
+                    cached_hit = True
+                else:
+                    pcm = call_gemini_tts(
                         api_keys,
                         " ".join(txts),
                         spk_voice,
@@ -264,10 +282,16 @@ def call_gemini_tts(
                         speaker_voices=None,
                         director_note="",
                     )
-                )
+                    if cache_file is not None:
+                        tmp_cache = cache_file.with_suffix(".tmp")
+                        tmp_cache.write_bytes(pcm)
+                        tmp_cache.replace(cache_file)
+                        print(f"  [tts   {ti + 1}/{len(turns)}] {cache_file.name} ({len(pcm)} B)", flush=True)
+                    turn_pcms.append(pcm)
                 if ti < len(turns) - 1:
                     turn_pcms.append(b"\x00\x00" * int(24000 * 0.35))
-                    time.sleep(0.5)
+                    if not cached_hit:
+                        time.sleep(0.5)
             return b"".join(turn_pcms)
 
         # Strip dialogue speaker prefixes (e.g. "Aji:", "Pak Joko:", "Host:") and inline [cue] tags
@@ -291,41 +315,68 @@ def call_gemini_tts(
         }
         body = json.dumps(payload).encode("utf-8")
         last_err: Exception | None = None
-        for key_name, api_key in api_keys:
-            url = "https://generativelanguage.googleapis.com/v1beta/interactions"
-            for attempt in range(1, retries + 1):
-                req = urllib.request.Request(
-                    url,
-                    data=body,
-                    headers={"x-goog-api-key": api_key, "Content-Type": "application/json"},
-                    method="POST",
-                )
-                try:
-                    with urllib.request.urlopen(req, timeout=120) as resp:
-                        data = json.loads(resp.read().decode("utf-8"))
-                    for st in data.get("steps", []):
-                        if st.get("type") == "model_output":
-                            for c in st.get("content", []):
-                                if c.get("type") == "audio" and c.get("data"):
-                                    return _wav_bytes_to_pcm24k(base64.b64decode(c["data"]))
-                    raise RuntimeError(f"Empty audio payload from Gemini 3.8 Interactions TTS ({key_name}): {str(data)[:300]}")
-                except urllib.error.HTTPError as e:
-                    err_text = e.read().decode("utf-8", errors="ignore")[:400]
-                    last_err = RuntimeError(f"Gemini TTS HTTP {e.code} ({key_name}): {err_text}")
-                    if e.code == 429:
-                        print(f"  [429] {key_name} quota exhausted; rotating to next key...", flush=True)
-                        break
-                    if e.code in (500, 502, 503, 504) and attempt < retries:
-                        time.sleep(3.0 * attempt)
-                        continue
-                    raise last_err from None
-                except Exception as e:
-                    last_err = e
-                    if attempt < retries:
-                        time.sleep(3.0 * attempt)
-                        continue
-                    raise
-        assert last_err is not None
+        for sweep in range(3):
+            rpm_hits = 0
+            for offset in range(len(api_keys)):
+                ki = (_KEY_START_IDX + offset) % len(api_keys)
+                if ki in _DEAD_KEYS:
+                    continue
+                key_name, api_key = api_keys[ki]
+                url = "https://generativelanguage.googleapis.com/v1beta/interactions"
+                for attempt in range(1, retries + 1):
+                    req = urllib.request.Request(
+                        url,
+                        data=body,
+                        headers={"x-goog-api-key": api_key, "Content-Type": "application/json"},
+                        method="POST",
+                    )
+                    try:
+                        with urllib.request.urlopen(req, timeout=120) as resp:
+                            data = json.loads(resp.read().decode("utf-8"))
+                        for st in data.get("steps", []):
+                            if st.get("type") == "model_output":
+                                for c in st.get("content", []):
+                                    if c.get("type") == "audio" and c.get("data"):
+                                        _KEY_START_IDX = ki
+                                        return _wav_bytes_to_pcm24k(base64.b64decode(c["data"]))
+                        raise RuntimeError(f"Empty audio payload from Gemini 3.8 Interactions TTS ({key_name}): {str(data)[:300]}")
+                    except urllib.error.HTTPError as e:
+                        err_text = e.read().decode("utf-8", errors="ignore")[:400]
+                        last_err = RuntimeError(f"Gemini TTS HTTP {e.code} ({key_name}): {err_text}")
+                        if e.code in (400, 403):
+                            _DEAD_KEYS.add(ki)
+                            print(f"  [{e.code}] {key_name} disabled ({err_text[:120]}); skipping...", flush=True)
+                            break
+                        if e.code == 429:
+                            is_daily = "per day" in err_text.lower() or "per_day" in err_text.lower()
+                            if is_daily:
+                                _DEAD_KEYS.add(ki)
+                                print(f"  [429-RPD] {key_name} daily quota exhausted; rotating...", flush=True)
+                            else:
+                                rpm_hits += 1
+                                print(f"  [429-RPM] {key_name} rate limit; rotating...", flush=True)
+                            break
+                        if e.code in (500, 502, 503, 504):
+                            if attempt < retries:
+                                time.sleep(min(12.0, 2.5 * attempt))
+                                continue
+                            print(f"  [{e.code}] {key_name} temporarily unavailable; trying next key...", flush=True)
+                            break
+                        raise last_err from None
+                    except Exception as e:
+                        last_err = e
+                        if attempt < retries:
+                            time.sleep(3.0 * attempt)
+                            continue
+                        raise
+            if rpm_hits > 0 and sweep < 2 and len(_DEAD_KEYS) < len(api_keys):
+                wait_s = 25.0
+                print(f"  [RPM cooldown] sleeping {wait_s:.0f}s before retrying active keys...", flush=True)
+                time.sleep(wait_s)
+                continue
+            break
+        if last_err is None:
+            raise RuntimeError("No usable Gemini API keys left in .env pool.")
         raise last_err
 
     payload = {
@@ -401,6 +452,7 @@ def main() -> int:
     ap.add_argument("--env-file", type=Path, default=None)
     ap.add_argument("--tone", choices=["casual", "solemn"], default="casual", help="Register check mode for Gate 1 preflight")
     ap.add_argument("--skip-gate1", action="store_true", help="Bypass pre-TTS Gate 1 script lint (debug only)")
+    ap.add_argument("--turn-cache-dir", type=Path, default=None, help="Cache directory per TTS turn for quota-safe resume")
     ap.add_argument("--keep-raw", action="store_true")
     args = ap.parse_args()
 
@@ -476,6 +528,8 @@ def main() -> int:
                 female_voice=cfg.get("female_voice"),
                 speaker_voices=cfg.get("speaker_voices"),
                 director_note=args.director_note.strip(),
+                turn_cache_dir=args.turn_cache_dir,
+                cache_prefix=f"c{ci:02d}_",
             )
         )
         if gap_s > 0:

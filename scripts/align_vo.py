@@ -298,37 +298,74 @@ def main() -> int:
         })
 
     LEAD_IN_SEC = 0.14
+    SR_OUT = 48000
     total_gaps = LEAD_IN_SEC + sum(sp["gap"] for sp in seg_specs)
     target_dur = min(args.max_dur, len(raw_wp) / args.target_wpm * 60.0)
     target_speech = max(40.0, target_dur - total_gaps)
-    atempo = max(0.97, min(1.25, speech_total / target_speech))
+    raw_ratio = speech_total / target_speech
+    atempo = 1.0 if raw_ratio <= 1.035 else min(1.25, raw_ratio)
     print(f"[3/4] Waveform trim: speech={speech_total:.2f}s gaps={total_gaps:.2f}s -> adaptive atempo={atempo:.3f}", flush=True)
 
-    fc = [f"anullsrc=r=48000:cl=mono,atrim=duration={LEAD_IN_SEC:.3f}[lead]"]
-    concat_labels = ["[lead]"]
-    for idx, sp in enumerate(seg_specs):
-        seg_len = (sp["e_trim"] - sp["s_trim"]) / atempo
-        fade_in_d = 0.004 if idx == 0 else 0.012
-        fade_out_st = max(0.0, seg_len - 0.018)
-        fc.append(
-            f"[0:a]atrim=start={sp['s_trim']:.4f}:end={sp['e_trim']:.4f},"
-            f"asetpts=PTS-STARTPTS,atempo={atempo:.3f},"
-            f"afade=t=in:st=0:d={fade_in_d:.3f},afade=t=out:st={fade_out_st:.4f}:d=0.018[s{idx}]"
-        )
-        concat_labels.append(f"[s{idx}]")
-        if sp["gap"] > 0:
-            fc.append(f"anullsrc=r=48000:cl=mono,atrim=duration={sp['gap']:.3f}[g{idx}]")
-            concat_labels.append(f"[g{idx}]")
+    with tempfile.TemporaryDirectory() as td:
+        work_wav = Path(td) / "work_48k.wav"
+        dec_cmd = ["ffmpeg", "-y", "-v", "error", "-i", str(raw_mp3)]
+        if abs(atempo - 1.0) > 1e-4:
+            dec_cmd += ["-af", f"atempo={atempo:.5f}"]
+        dec_cmd += ["-ar", str(SR_OUT), "-ac", "1", "-sample_fmt", "s16", str(work_wav)]
+        subprocess.run(dec_cmd, check=True)
 
-    fc.append(f"{''.join(concat_labels)}concat=n={len(concat_labels)}:v=0:a=1,loudnorm=I=-14:TP=-1.5:LRA=9[out]")
-    subprocess.run(
-        [
-            "ffmpeg", "-y", "-v", "error", "-i", str(raw_mp3),
-            "-filter_complex", ";".join(fc), "-map", "[out]",
-            "-ar", "48000", "-ac", "1", "-b:a", "192k", str(out_mp3),
-        ],
-        check=True,
-    )
+        with wave.open(str(work_wav), "rb") as wf:
+            pcm_in = array("h")
+            pcm_in.frombytes(wf.readframes(wf.getnframes()))
+        n_in = len(pcm_in)
+        ratio = (n_in / SR_OUT) / orig_dur
+
+        def _taper_seg(seg: array, n_fi: int, n_fo: int) -> None:
+            n_seg = len(seg)
+            if n_fi > 0:
+                n_fi = min(n_fi, n_seg // 4)
+                for k in range(n_fi):
+                    seg[k] = int(round(seg[k] * (k / n_fi)))
+            if n_fo > 0:
+                n_fo = min(n_fo, n_seg // 4)
+                start_fo = n_seg - n_fo
+                for k in range(n_fo):
+                    seg[start_fo + k] = int(round(seg[start_fo + k] * (1.0 - (k + 1) / n_fo)))
+
+        pcm_out = array("h", [0] * int(round(LEAD_IN_SEC * SR_OUT)))
+        seg_placements: list[dict] = []
+        for idx, sp in enumerate(seg_specs):
+            i0 = max(0, min(n_in - 1, int(round(sp["s_trim"] * ratio * SR_OUT))))
+            i1 = max(i0 + 1, min(n_in, int(round(sp["e_trim"] * ratio * SR_OUT))))
+            seg = array("h", pcm_in[i0:i1])
+            fade_in_d = 0.004 if idx == 0 else 0.012
+            _taper_seg(seg, int(round(fade_in_d * SR_OUT)), int(round(0.018 * SR_OUT)))
+            seg_start_sec = len(pcm_out) / SR_OUT
+            pcm_out.extend(seg)
+            gap_n = int(round(sp["gap"] * SR_OUT))
+            if gap_n > 0:
+                pcm_out.extend([0] * gap_n)
+            seg_placements.append({
+                "sp": sp,
+                "start_sec": seg_start_sec,
+                "src_start": i0 / SR_OUT,
+            })
+
+        assembled_wav = Path(td) / "assembled_48k.wav"
+        with wave.open(str(assembled_wav), "wb") as wf:
+            wf.setnchannels(1)
+            wf.setsampwidth(2)
+            wf.setframerate(SR_OUT)
+            wf.writeframes(pcm_out.tobytes())
+
+        subprocess.run(
+            [
+                "ffmpeg", "-y", "-v", "error", "-i", str(assembled_wav),
+                "-af", "loudnorm=I=-14:TP=-1.5:LRA=9",
+                "-ar", str(SR_OUT), "-ac", "1", "-b:a", "192k", str(out_mp3),
+            ],
+            check=True,
+        )
     rem_aud.mkdir(parents=True, exist_ok=True)
     shutil.copy2(out_mp3, rem_aud / "narration.mp3")
 
@@ -341,12 +378,13 @@ def main() -> int:
 
     new_wp = []
     new_lines = []
-    cursor = LEAD_IN_SEC
     prev_start = LEAD_IN_SEC
-    for sp in seg_specs:
+    for pl in seg_placements:
+        sp = pl["sp"]
         ln = sp["line"]
         s_trim, e_trim = sp["s_trim"], sp["e_trim"]
-        seg_dur = (e_trim - s_trim) / atempo
+        seg_start_sec = pl["start_sec"]
+        src_start = pl["src_start"]
         lw = [w for w in raw_wp if w["line"] == ln]
         w_end_orig = lw[-1]["end"]
         extra_tail = max(0.0, (e_trim - 0.085) - w_end_orig)
@@ -360,8 +398,8 @@ def main() -> int:
                 span_cnt = n_lw - max(0, n_lw - 3)
                 ws += extra_tail * (k_rel / span_cnt)
                 we += extra_tail * ((k_rel + 1) / span_cnt)
-            ns = cursor + max(0.0, (ws - s_trim) / atempo)
-            ne = cursor + max(0.04, (we - s_trim) / atempo)
+            ns = seg_start_sec + max(0.0, ws * ratio - src_start)
+            ne = seg_start_sec + max(0.04, we * ratio - src_start)
             ns = round(max(prev_start + (0.01 if new_wp else 0.0), ns), 3)
             ne = round(max(ns + 0.04, ne), 3)
             prev_start = ns
@@ -369,7 +407,6 @@ def main() -> int:
             new_wp.append(entry)
             mapped.append(entry)
         new_lines.append({"line": ln, "text": sp["text"], "start": mapped[0]["start"], "end": mapped[-1]["end"]})
-        cursor += seg_dur + sp["gap"]
 
     rem_src.mkdir(parents=True, exist_ok=True)
     (rem_src / "word_pop.json").write_text(json.dumps(new_wp, ensure_ascii=False, indent=2), encoding="utf-8")

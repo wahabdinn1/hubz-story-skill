@@ -100,8 +100,9 @@ def main() -> int:
     args = ap.parse_args()
 
     speaker_prefix_re = re.compile(r"^(?:Wanita|Cindy|Sari|Ibu|Host|Aji|Pak\s+Joko|Pria2|Petugas|Kakek|Kenji)\s*:\s*", re.I)
+    inline_cue_re = re.compile(r"^\[[^\]]+\]\s*")
     clean_script_text = "\n".join(
-        speaker_prefix_re.sub("", ln.strip())
+        inline_cue_re.sub("", speaker_prefix_re.sub("", ln.strip())).strip()
         for ln in args.script.read_text(encoding="utf-8").splitlines()
         if ln.strip()
     )

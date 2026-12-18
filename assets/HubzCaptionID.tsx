@@ -60,45 +60,172 @@ const DEFAULT_BONDED_PAIRS_ID = new Set([
   "5|tingkat", "14|hektare", "hampir|14", "dari|357",
 ]);
 
-const ID_UNITS: [string, number][] = [
-  ["satu", 1], ["dua", 2], ["tiga", 3], ["empat", 4], ["lima", 5],
-  ["enam", 6], ["tujuh", 7], ["delapan", 8], ["sembilan", 9],
-];
+const ID_UNIT_MAP: Record<string, number> = {
+  satu: 1, dua: 2, tiga: 3, empat: 4, lima: 5,
+  enam: 6, tujuh: 7, delapan: 8, sembilan: 9,
+};
+
+const ID_MONTHS = new Set([
+  "januari", "februari", "maret", "april", "mei", "juni",
+  "juli", "agustus", "september", "oktober", "november", "desember",
+]);
+
+const ID_MEASURE_UNITS = new Set([
+  "kali", "tahun", "bulan", "minggu", "hari", "jam", "menit", "detik",
+  "meter", "kilometer", "sentimeter", "milimeter", "persen", "derajat",
+  "hektare", "ton", "kilogram", "gram", "liter", "tingkat", "lantai",
+  "lapis", "orang", "warga", "prajurit", "kapal", "mobil", "rumah",
+]);
 
 const ID_TENS_PATTERNS: NumeralPattern[] = [];
-for (const [tw, tv] of ID_UNITS.slice(1)) {
-  for (const [uw, uv] of ID_UNITS) {
+for (const [tw, tv] of Object.entries(ID_UNIT_MAP).filter(([, v]) => v >= 2)) {
+  for (const [uw, uv] of Object.entries(ID_UNIT_MAP)) {
     ID_TENS_PATTERNS.push({ seq: [tw, "puluh", uw], numeral: String(tv * 10 + uv) });
   }
 }
-for (const [tw, tv] of ID_UNITS.slice(1)) {
+for (const [tw, tv] of Object.entries(ID_UNIT_MAP).filter(([, v]) => v >= 2)) {
   ID_TENS_PATTERNS.push({ seq: [tw, "puluh"], numeral: String(tv * 10) });
 }
 
 const DEFAULT_NUMERAL_PATTERNS: NumeralPattern[] = [
-  { seq: ["dua", "ribu", "dua", "puluh", "enam"], numeral: "2026" },
-  { seq: ["dua", "ribu", "dua", "puluh", "lima"], numeral: "2025" },
-  { seq: ["dua", "ribu", "dua", "puluh", "empat"], numeral: "2024" },
-  { seq: ["dua", "ribu", "dua", "puluh", "tiga"], numeral: "2023" },
-  { seq: ["dua", "ribu", "tiga", "belas"], numeral: "2013" },
-  { seq: ["dua", "ribu", "dua", "puluh", "satu"], numeral: "2021" },
-  { seq: ["tiga", "ratus", "enam", "puluh", "lima"], numeral: "365" },
-  { seq: ["dua", "ratus", "empat", "puluh"], numeral: "240" },
-  { seq: ["dua", "puluh", "tujuh", "ribu"], numeral: "27.000" },
   { seq: ["tiga", "koma", "lima", "tujuh"], numeral: "3,57" },
   { seq: ["tiga", "belas", "koma", "sembilan", "tujuh"], numeral: "13,97" },
-  { seq: ["sembilan", "belas"], numeral: "19" },
-  { seq: ["delapan", "belas"], numeral: "18" },
-  { seq: ["tujuh", "belas"], numeral: "17" },
-  { seq: ["enam", "belas"], numeral: "16" },
-  { seq: ["lima", "belas"], numeral: "15" },
-  { seq: ["empat", "belas"], numeral: "14" },
-  { seq: ["tiga", "belas"], numeral: "13" },
-  { seq: ["dua", "belas"], numeral: "12" },
-  { seq: ["sebelas"], numeral: "11" },
-  ...ID_TENS_PATTERNS,
-  { seq: ["lima"], numeral: "5", nextMustBe: "tingkat" },
 ];
+
+function formatIndonesianInt(n: number, isYear: boolean): string {
+  if (isYear || n < 1000) return String(n);
+  return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ".");
+}
+
+function parseUnderThousand(tokens: string[], start: number): { value: number; len: number } | null {
+  let idx = start;
+  let total = 0;
+
+  if (idx < tokens.length && tokens[idx] === "seratus") {
+    total += 100;
+    idx += 1;
+  } else if (
+    idx + 1 < tokens.length &&
+    tokens[idx] in ID_UNIT_MAP &&
+    ID_UNIT_MAP[tokens[idx]] >= 2 &&
+    tokens[idx + 1] === "ratus"
+  ) {
+    total += ID_UNIT_MAP[tokens[idx]] * 100;
+    idx += 2;
+  }
+
+  if (idx < tokens.length && tokens[idx] === "sepuluh") {
+    total += 10;
+    idx += 1;
+  } else if (idx < tokens.length && tokens[idx] === "sebelas") {
+    total += 11;
+    idx += 1;
+  } else if (
+    idx + 1 < tokens.length &&
+    tokens[idx] in ID_UNIT_MAP &&
+    ID_UNIT_MAP[tokens[idx]] >= 2 &&
+    tokens[idx + 1] === "belas"
+  ) {
+    total += 10 + ID_UNIT_MAP[tokens[idx]];
+    idx += 2;
+  } else if (
+    idx + 1 < tokens.length &&
+    tokens[idx] in ID_UNIT_MAP &&
+    ID_UNIT_MAP[tokens[idx]] >= 2 &&
+    tokens[idx + 1] === "puluh"
+  ) {
+    total += ID_UNIT_MAP[tokens[idx]] * 10;
+    idx += 2;
+    if (idx < tokens.length && tokens[idx] in ID_UNIT_MAP) {
+      total += ID_UNIT_MAP[tokens[idx]];
+      idx += 1;
+    }
+  } else if (idx < tokens.length && tokens[idx] in ID_UNIT_MAP) {
+    total += ID_UNIT_MAP[tokens[idx]];
+    idx += 1;
+  }
+
+  return idx > start ? { value: total, len: idx - start } : null;
+}
+
+function parseSpokenIndonesianNumber(
+  words: PopWord[],
+  start: number
+): { numeral: string; len: number } | null {
+  const line = words[start].line;
+  const maxSpan = Math.min(10, words.length - start);
+  const tokens: string[] = [];
+  for (let k = 0; k < maxSpan; k++) {
+    if (words[start + k].line !== line) break;
+    tokens.push(cleanWord(words[start + k].word));
+  }
+  if (tokens.length === 0) return null;
+
+  const prevWord = start > 0 && words[start - 1].line === line ? cleanWord(words[start - 1].word) : "";
+  if (prevWord === "segi" || prevWord === "salah") return null;
+
+  let idx = 0;
+  let total = 0;
+  let hasThousand = false;
+
+  if (tokens[0] === "seribu") {
+    total = 1000;
+    idx = 1;
+    hasThousand = true;
+    const rem = parseUnderThousand(tokens, idx);
+    if (rem) {
+      total += rem.value;
+      idx += rem.len;
+    }
+  } else {
+    const head = parseUnderThousand(tokens, 0);
+    if (!head) return null;
+    if (head.len < tokens.length && tokens[head.len] === "ribu") {
+      total = head.value * 1000;
+      idx = head.len + 1;
+      hasThousand = true;
+      const rem = parseUnderThousand(tokens, idx);
+      if (rem) {
+        total += rem.value;
+        idx += rem.len;
+      }
+    } else {
+      total = head.value;
+      idx = head.len;
+    }
+  }
+
+  if (idx === 0) return null;
+
+  const nextWord =
+    start + idx < words.length && words[start + idx].line === line
+      ? cleanWord(words[start + idx].word)
+      : "";
+
+  // Single-word 1..9: convert only when clearly a date (9 November) or explicit unit (5 tingkat, 2 meter)
+  if (idx === 1 && tokens[0] in ID_UNIT_MAP) {
+    if (nextWord === "pun") return null;
+    const val = ID_UNIT_MAP[tokens[0]];
+    if (ID_MONTHS.has(nextWord)) {
+      return { numeral: String(val), len: 1 };
+    }
+    if (val >= 2 && ID_MEASURE_UNITS.has(nextWord)) {
+      return { numeral: String(val), len: 1 };
+    }
+    if (val === 1 && (nextWord === "meter" || nextWord === "kilometer" || nextWord === "persen" || nextWord === "jam")) {
+      return { numeral: "1", len: 1 };
+    }
+    return null;
+  }
+
+  const isYear =
+    hasThousand &&
+    total >= 1000 &&
+    total <= 2099 &&
+    (total % 100 !== 0 || prevWord === "tahun" || ID_MONTHS.has(prevWord));
+
+  return { numeral: formatIndonesianInt(total, isYear), len: idx };
+}
 
 export function normalizeIndonesianNumbers(
   words: PopWord[],
@@ -138,6 +265,22 @@ export function normalizeIndonesianNumbers(
         i += len;
         matched = true;
         break;
+      }
+    }
+    if (!matched) {
+      const parsed = parseSpokenIndonesianNumber(words, i);
+      if (parsed) {
+        const lastRaw = words[i + parsed.len - 1].word;
+        const punct = lastRaw.match(/[.,!?]+$/)?.[0] ?? "";
+        out.push({
+          word: `${parsed.numeral}${punct}`,
+          start: words[i].start,
+          end: words[i + parsed.len - 1].end,
+          line: words[i].line,
+          speaker: words[i].speaker,
+        });
+        i += parsed.len;
+        matched = true;
       }
     }
     if (!matched) {

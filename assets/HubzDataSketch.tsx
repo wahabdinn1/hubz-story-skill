@@ -436,7 +436,7 @@ export const HubzDataSketch: React.FC<HubzDataSketchProps> = ({
 
     // Fixed world-space plot box (world units = 1:1 canvas px at zoom = 1.0)
     const padTop = isVertical ? 320 : 196;
-    const padBottom = isVertical ? 520 : 152;
+    const padBottom = isVertical ? 520 : 184;
     const padLeft = isVertical ? 148 : 204;
     const padRight = isVertical ? 96 : 136;
     const plotX0 = padLeft;
@@ -970,7 +970,7 @@ const softClamp = (v: number, lo: number, hi: number, knee = 65) => {
       g.font = `600 17px Consolas, monospace`;
       g.fillStyle = P.inkSoft;
       g.textAlign = "left";
-      g.fillText(sourceLabel, plotX0, plotY1 + 68);
+      g.fillText(sourceLabel, plotX0, plotY1 + 54);
       g.restore();
     }
 

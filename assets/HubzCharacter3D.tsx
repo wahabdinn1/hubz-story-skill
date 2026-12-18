@@ -21,6 +21,7 @@ import * as THREE from "three";
 export type HubzCharPreset =
   | "aji"
   | "pak-joko"
+  | "pilot"
   | "bos-joko"
   | "ibu"
   | "satpam"
@@ -460,7 +461,7 @@ function makeFaceTexture(
       g.closePath();
       g.fill();
     }
-  } else if (lipOpen > 0 && expr !== "shock") {
+  } else if (lipOpen > 0) {
     const amp = lipOpen / 3.0;
     if (lipShape === 2) {
       const rx = 7.5 + amp * 4.5;
@@ -992,6 +993,88 @@ function makeTorsoTexture(
     g.stroke();
     g.fillStyle = "#3A2622";
     g.fillRect(0, 376, s, 136);
+  } else if (preset === "pilot") {
+    // Crisp white commercial airline captain shirt + navy tie + 4-stripe gold epaulettes + gold wings pin + navy trousers
+    g.fillStyle = primaryOverride ?? "#F4F6FA";
+    g.fillRect(0, 0, s, 356);
+    // Subtle front button placket line
+    ink(3.5);
+    g.beginPath();
+    g.moveTo(256, 86);
+    g.lineTo(256, 354);
+    g.stroke();
+    // Crisp shirt collar wings framing tie knot
+    g.fillStyle = "#FFFFFF";
+    g.beginPath();
+    g.moveTo(206, 56);
+    g.lineTo(256, 108);
+    g.lineTo(212, 134);
+    g.closePath();
+    g.fill();
+    ink(4.5);
+    g.stroke();
+    g.beginPath();
+    g.moveTo(306, 56);
+    g.lineTo(256, 108);
+    g.lineTo(300, 134);
+    g.closePath();
+    g.fill();
+    ink(4.5);
+    g.stroke();
+    // Tailored dark navy pilot tie
+    g.fillStyle = accentOverride ?? "#142642";
+    g.beginPath();
+    g.moveTo(244, 92);
+    g.lineTo(268, 92);
+    g.lineTo(274, 244);
+    g.lineTo(256, 276);
+    g.lineTo(238, 244);
+    g.closePath();
+    g.fill();
+    ink(4.5);
+    g.stroke();
+    // Twin chest flap pockets
+    for (const px of [156, 294]) {
+      g.fillStyle = "#EAEFF6";
+      g.fillRect(px, 168, 62, 66);
+      ink(4);
+      g.strokeRect(px, 168, 62, 66);
+      g.beginPath();
+      g.moveTo(px, 188);
+      g.lineTo(px + 31, 198);
+      g.lineTo(px + 62, 188);
+      g.stroke();
+    }
+    // 4-stripe gold captain shoulder epaulettes (visible cleanly on upper shoulder dome)
+    for (const ex of [128, 326]) {
+      g.fillStyle = "#142642";
+      g.fillRect(ex, 64, 58, 86);
+      ink(4);
+      g.strokeRect(ex, 64, 58, 86);
+      g.fillStyle = "#FFD700";
+      for (let k = 0; k < 4; k++) {
+        g.fillRect(ex + 5, 76 + k * 17, 48, 8);
+      }
+    }
+    // Gold airline captain wings badge above left chest pocket
+    g.fillStyle = "#142642";
+    g.fillRect(154, 134, 66, 24);
+    ink(3.5);
+    g.strokeRect(154, 134, 66, 24);
+    g.fillStyle = "#FFD700";
+    g.fillRect(160, 141, 54, 9);
+    g.beginPath();
+    g.arc(187, 145, 7, 0, Math.PI * 2);
+    g.fill();
+    // Navy belt + silver buckle + navy uniform trousers
+    g.fillStyle = "#111827";
+    g.fillRect(0, 352, s, 28);
+    g.fillStyle = "#CBD5E1";
+    g.fillRect(232, 350, 48, 32);
+    ink(4);
+    g.strokeRect(232, 350, 48, 32);
+    g.fillStyle = "#172033";
+    g.fillRect(0, 380, s, 132);
   } else if (preset === "bos-joko") {
     // Tailored dark charcoal office blazer + crisp white shirt + crimson tie
     g.fillStyle = primaryOverride ?? "#262B38";
@@ -1206,7 +1289,7 @@ export const HubzCharacter3D: React.FC<HubzCharacter3DProps> = ({
         ? "hardhat"
         : preset === "cindy-crew"
           ? "stewardess"
-          : preset === "satpam"
+          : preset === "satpam" || preset === "pilot"
             ? "cap"
             : preset === "driver"
               ? "helmet"
@@ -1218,6 +1301,7 @@ export const HubzCharacter3D: React.FC<HubzCharacter3DProps> = ({
   const effMustache =
     mustache ??
     (preset === "pak-joko" ||
+      preset === "pilot" ||
       preset === "bos-joko" ||
       preset === "satpam" ||
       preset === "ranger" ||
@@ -1225,7 +1309,7 @@ export const HubzCharacter3D: React.FC<HubzCharacter3DProps> = ({
       preset === "ming-general");
   const effHair =
     hairColor ??
-    (preset === "pak-joko" || preset === "bos-joko" || preset === "ibu" || preset === "ranger" || preset === "rail-officer"
+    (preset === "pak-joko" || preset === "pilot" || preset === "bos-joko" || preset === "ibu" || preset === "ranger" || preset === "rail-officer"
       ? "#3A3940"
       : "#1D1B22");
 

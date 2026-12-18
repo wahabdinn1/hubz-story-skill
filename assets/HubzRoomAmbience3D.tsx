@@ -311,18 +311,18 @@ export const AmbienceGradeOverlay: React.FC<{ mood: AmbienceMood }> = ({ mood })
         }
       : mood === "comedy"
         ? {
-            wash: "linear-gradient(155deg, rgba(224,242,254,0.16) 0%, rgba(254,249,195,0.10) 52%, rgba(15,23,42,0.06) 100%)",
-            vignette: "radial-gradient(ellipse at 50% 35%, rgba(255,255,255,0.12) 0%, rgba(15,23,42,0.09) 100%)",
+            wash: "linear-gradient(155deg, rgba(224,242,254,0.07) 0%, rgba(254,249,195,0.04) 52%, rgba(15,23,42,0.06) 100%)",
+            vignette: "radial-gradient(ellipse at 50% 35%, rgba(255,255,255,0.04) 0%, rgba(15,23,42,0.09) 100%)",
           }
         : mood === "day"
       ? {
-          wash: "linear-gradient(155deg, rgba(224,242,254,0.14) 0%, rgba(255,251,235,0.08) 46%, rgba(15,23,42,0.12) 100%)",
-          vignette: "radial-gradient(ellipse at 32% 22%, rgba(255,253,240,0.10) 0%, rgba(15,23,42,0.14) 100%)",
+          wash: "linear-gradient(155deg, rgba(224,242,254,0.06) 0%, rgba(255,251,235,0.03) 46%, rgba(15,23,42,0.12) 100%)",
+          vignette: "radial-gradient(ellipse at 32% 22%, rgba(255,253,240,0.04) 0%, rgba(15,23,42,0.14) 100%)",
         }
       : mood === "afternoon"
         ? {
-            wash: "linear-gradient(140deg, rgba(251,146,60,0.20) 0%, rgba(253,224,71,0.10) 44%, rgba(67,20,7,0.18) 100%)",
-            vignette: "radial-gradient(ellipse at 24% 18%, rgba(254,215,170,0.18) 0%, rgba(30,20,14,0.24) 100%)",
+            wash: "linear-gradient(140deg, rgba(251,146,60,0.08) 0%, rgba(253,224,71,0.04) 44%, rgba(67,20,7,0.18) 100%)",
+            vignette: "radial-gradient(ellipse at 24% 18%, rgba(254,215,170,0.05) 0%, rgba(30,20,14,0.24) 100%)",
           }
         : mood === "night"
           ? {
@@ -331,7 +331,7 @@ export const AmbienceGradeOverlay: React.FC<{ mood: AmbienceMood }> = ({ mood })
             }
           : mood === "boardroom"
             ? {
-                wash: "linear-gradient(160deg, rgba(241,245,249,0.08) 0%, rgba(148,163,184,0.04) 55%, rgba(15,23,42,0.16) 100%)",
+                wash: "linear-gradient(160deg, rgba(241,245,249,0.03) 0%, rgba(148,163,184,0.02) 55%, rgba(15,23,42,0.16) 100%)",
                 vignette: "radial-gradient(ellipse at center, rgba(255,255,255,0.0) 58%, rgba(15,23,42,0.18) 100%)",
               }
             : {
