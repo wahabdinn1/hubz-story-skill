@@ -516,6 +516,19 @@ def audit_3d_src(src_dir: Path) -> bool:
         errors.append(
             "missing_motivated_key_light(add directionalLight/spotLight/WorldAtmosphere3D for clear 3D light direction)"
         )
+    if "HubzWhiteboardCard" in combined and re.search(r'\bkind\s*:\s*["\'](?:split|items)["\']', combined):
+        errors.append(
+            "static_whiteboard_lecture(replace split/items HubzWhiteboardCard with Opuscar HubzDataSketch.tsx or cinematic 3D action)"
+        )
+    if re.search(r"\b(?:stackBoardTex|xrayBoardTex|useWallSignTexture)\b", combined):
+        errors.append(
+            "disguised_3d_whiteboard(remove 3D wall signboards; use Opuscar HubzDataSketch.tsx for live hand-drawn graphs and pure cinematic 3D scenes)"
+        )
+    pm_count = len(re.findall(r'["\']point-map["\']', combined))
+    if pm_count > 4:
+        warnings.append(
+            f"excessive_teacher_point_map(count={pm_count} > 4: replace lecturing poses with cinematic character actions and 3-5s camera cuts)"
+        )
 
     print(
         f"AUDIT_3D dir={src_dir.name} files={[p.name for p in tsx_files]} "
