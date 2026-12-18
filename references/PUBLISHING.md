@@ -1,4 +1,4 @@
-# Hubz Story (`v1.7.0`): Multi-Platform Publishing Guide (`PUBLISHING.md`)
+# Hubz Story (`v1.8.0`): Multi-Platform Publishing Guide (`PUBLISHING.md`)
 
 Gate 2 social metadata, Keyword Mapping Table, color-coded dual thumbnails, linters, and Season 2 Obsidian Content Tracker protocol. Wait for explicit user approval at Gate 2 before writing `publishing/metadata.md`, rendering thumbnails, or marking Obsidian `Siap Upload`.
 
@@ -140,7 +140,7 @@ Use this section instead of Short-Form Section 2 whenever finalizing `1920x1080`
 
 ---
 
-## 6. Platform Distribution Rules (`v1.7.0`, Data-Backed from Publisher Analytics)
+## 6. Platform Distribution Rules (`v1.8.0`, Data-Backed from Publisher Analytics)
 
 Distribution is **not** identical parity. One master video, packaging adapted per platform (publisher DB medians, Dec 2026: YouTube 353 views/video, Instagram 201, Facebook 7, TikTok untested):
 

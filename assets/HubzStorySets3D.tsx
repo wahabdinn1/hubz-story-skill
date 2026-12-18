@@ -1,5 +1,5 @@
 /**
- * Hubz Story (`v1.7.0`): Modular 5-Set Indonesian 3D Story Environments & Chameleon Props (`HubzStorySets3D.tsx`)
+ * Hubz Story (`v1.8.0`): Modular 5-Set Indonesian 3D Story Environments & Chameleon Props (`HubzStorySets3D.tsx`)
  *
  * Designed for Season 3+ Freeform Story Mode (`--mode story`) and Long-Form scenes:
  * - 5 reusable Indonesian locations (`KosRoomAndHallway3D`, `OfficeAndPantry3D`, `RumahIbuDining3D`,
@@ -213,6 +213,118 @@ function usePhoneMessageTexture(sender: string, message: string, timeLabel: stri
   return tex;
 }
 
+function useWoodGrainTexture(baseHex: string, grainHex: string): THREE.CanvasTexture {
+  const tex = useMemo(() => {
+    const s = 256;
+    const c = document.createElement("canvas");
+    c.width = c.height = s;
+    const g = c.getContext("2d")!;
+    g.fillStyle = baseHex;
+    g.fillRect(0, 0, s, s);
+    g.strokeStyle = grainHex;
+    g.globalAlpha = 0.28;
+    for (let y = 8; y < s; y += 14) {
+      g.lineWidth = 2 + (y % 3);
+      g.beginPath();
+      g.moveTo(0, y);
+      g.quadraticCurveTo(128, y + ((y % 2 === 0 ? 1 : -1) * 5), s, y);
+      g.stroke();
+    }
+    g.globalAlpha = 1;
+    const t = new THREE.CanvasTexture(c);
+    t.colorSpace = THREE.SRGBColorSpace;
+    t.wrapS = t.wrapT = THREE.RepeatWrapping;
+    t.needsUpdate = true;
+    return t;
+  }, [baseHex, grainHex]);
+  useEffect(() => () => tex.dispose(), [tex]);
+  return tex;
+}
+
+function useAsphaltTexture(darkHex: string): THREE.CanvasTexture {
+  const tex = useMemo(() => {
+    const s = 256;
+    const c = document.createElement("canvas");
+    c.width = c.height = s;
+    const g = c.getContext("2d")!;
+    g.fillStyle = darkHex;
+    g.fillRect(0, 0, s, s);
+    for (let i = 0; i < 420; i++) {
+      const px = (i * 73) % s;
+      const py = (i * 139 + (i % 17) * 11) % s;
+      g.fillStyle = i % 2 === 0 ? "rgba(255,255,255,0.06)" : "rgba(0,0,0,0.18)";
+      g.fillRect(px, py, 2 + (i % 3), 2);
+    }
+    const t = new THREE.CanvasTexture(c);
+    t.colorSpace = THREE.SRGBColorSpace;
+    t.wrapS = t.wrapT = THREE.RepeatWrapping;
+    t.repeat.set(6, 6);
+    t.needsUpdate = true;
+    return t;
+  }, [darkHex]);
+  useEffect(() => () => tex.dispose(), [tex]);
+  return tex;
+}
+
+function useLaptopScreenTexture(mood: StorySetMood): THREE.CanvasTexture {
+  const tex = useMemo(() => {
+    const c = document.createElement("canvas");
+    c.width = 256;
+    c.height = 160;
+    const g = c.getContext("2d")!;
+    g.fillStyle = mood === "horror" ? "#0F1E26" : "#F8FAFC";
+    g.fillRect(0, 0, 256, 160);
+    g.fillStyle = "#1E3A8A";
+    g.fillRect(0, 0, 256, 22);
+    g.fillStyle = mood === "horror" ? "#264754" : "#E2E8F0";
+    for (let row = 0; row < 5; row++) {
+      g.fillRect(14, 34 + row * 22, 140 + ((row * 31) % 70), 12);
+    }
+    g.fillStyle = "#38BDF8";
+    g.fillRect(14, 144, 64, 8);
+    const t = new THREE.CanvasTexture(c);
+    t.colorSpace = THREE.SRGBColorSpace;
+    t.needsUpdate = true;
+    return t;
+  }, [mood]);
+  useEffect(() => () => tex.dispose(), [tex]);
+  return tex;
+}
+
+function useFamilyPortraitTexture(): THREE.CanvasTexture {
+  const tex = useMemo(() => {
+    const c = document.createElement("canvas");
+    c.width = 256;
+    c.height = 176;
+    const g = c.getContext("2d")!;
+    g.fillStyle = "#FEF3C7";
+    g.fillRect(0, 0, 256, 176);
+    g.fillStyle = "#D97706";
+    g.fillRect(0, 128, 256, 48);
+    for (const [fx, r, h, col] of [
+      [82, 16, 44, "#1F2937"],
+      [130, 15, 42, "#B85D43"],
+      [176, 12, 34, "#2F69C4"],
+    ] as [number, number, number, string][]) {
+      g.fillStyle = col;
+      g.fillRect(fx - 11, 130 - h, 22, h);
+      g.fillStyle = "#FAF4E7";
+      g.strokeStyle = INK;
+      g.lineWidth = 3;
+      g.beginPath();
+      g.arc(fx, 130 - h - r, r, 0, Math.PI * 2);
+      g.fill();
+      g.stroke();
+    }
+    const t = new THREE.CanvasTexture(c);
+    t.colorSpace = THREE.SRGBColorSpace;
+    t.needsUpdate = true;
+    return t;
+  }, []);
+  useEffect(() => () => tex.dispose(), [tex]);
+  return tex;
+}
+
 // ============================================================================
 // Standalone Chameleon Props (reusable inside sets and character-free macro inserts)
 // ============================================================================
@@ -226,6 +338,7 @@ export const WoodenDoor3D: React.FC<{
   glassPanel?: boolean;
 }> = ({ position = [0, 0, 0], rotationY = 0, roomLabel, openAngle = 0, mood = "slice", glassPanel = false }) => {
   const pal = moodPalette(mood);
+  const woodTex = useWoodGrainTexture(pal.wood, pal.woodDark);
   const plaqueTex = usePlaqueTexture(roomLabel ?? "03", "#F5E6C4", INK);
   const doorW = 1.06;
   const doorH = 2.38;
@@ -249,8 +362,19 @@ export const WoodenDoor3D: React.FC<{
       <group position={[-doorW / 2, 0, 0]} rotation={[0, openAngle, 0]}>
         <mesh position={[doorW / 2, doorH / 2, 0]} castShadow receiveShadow>
           <boxGeometry args={[doorW, doorH, 0.08]} />
-          <meshStandardMaterial color={glassPanel ? "#475569" : pal.wood} roughness={0.68} />
+          <meshStandardMaterial
+            map={glassPanel ? undefined : woodTex}
+            color={glassPanel ? "#475569" : "#FFFFFF"}
+            roughness={0.68}
+          />
         </mesh>
+        {!glassPanel &&
+          [0.62, 1.46].map((my) => (
+            <mesh key={my} position={[doorW / 2, my, 0.043]}>
+              <boxGeometry args={[0.74, 0.56, 0.018]} />
+              <meshStandardMaterial color={pal.woodDark} roughness={0.74} />
+            </mesh>
+          ))}
         {glassPanel && (
           <mesh position={[doorW / 2, doorH * 0.62, 0.044]}>
             <planeGeometry args={[0.66, 1.1]} />
@@ -258,7 +382,7 @@ export const WoodenDoor3D: React.FC<{
           </mesh>
         )}
         {roomLabel && (
-          <mesh position={[doorW / 2, 1.82, 0.046]}>
+          <mesh position={[doorW / 2, 1.82, 0.056]}>
             <planeGeometry args={[0.38, 0.20]} />
             <meshStandardMaterial map={plaqueTex} roughness={0.45} />
           </mesh>
@@ -268,8 +392,8 @@ export const WoodenDoor3D: React.FC<{
           <boxGeometry args={[0.06, 0.18, 0.03]} />
           <meshStandardMaterial color="#D4A23E" metalness={0.68} roughness={0.28} />
         </mesh>
-        <mesh position={[doorW - 0.18, 1.04, 0.105]} castShadow>
-          <boxGeometry args={[0.14, 0.032, 0.045]} />
+        <mesh position={[doorW - 0.18, 1.04, 0.105]} rotation={[0, 0, Math.PI / 2]} castShadow>
+          <cylinderGeometry args={[0.018, 0.018, 0.14, 12]} />
           <meshStandardMaterial color="#F2C85B" metalness={0.75} roughness={0.22} />
         </mesh>
       </group>
@@ -496,6 +620,8 @@ export const OfficeAndPantry3D: React.FC<{
 }> = ({ mood = "comedy", bossDoorOpen = 0.35 }) => {
   const pal = moodPalette(mood);
   const floorTex = useCheckerTileTexture(pal.floor, pal.tileAlt, 8, 8);
+  const woodTex = useWoodGrainTexture(pal.wood, pal.woodDark);
+  const screenTex = useLaptopScreenTexture(mood);
   return (
     <group>
       <mesh rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
@@ -519,18 +645,27 @@ export const OfficeAndPantry3D: React.FC<{
           <meshStandardMaterial color="#F8FAFC" roughness={0.35} />
         </mesh>
       </group>
-      {/* Office desks at z=-0.55 and height y=0.74 (below waist y=0.88) */}
+      {/* Office desks at z=-1.15 and height y=0.72 (below waist y=0.88) */}
       {[-1.55, 1.55].map((dx) => (
         <group key={dx} position={[dx, 0, -1.15]}>
           <mesh position={[0, 0.72, 0]} castShadow receiveShadow>
             <boxGeometry args={[1.45, 0.06, 0.72]} />
-            <meshStandardMaterial color={pal.wood} roughness={0.58} />
+            <meshStandardMaterial map={woodTex} roughness={0.58} />
           </mesh>
           <mesh position={[0, 0.36, -0.3]} castShadow>
             <boxGeometry args={[1.38, 0.72, 0.06]} />
             <meshStandardMaterial color="#94A3B8" roughness={0.7} />
           </mesh>
-          {/* Stylized open laptop on desk */}
+          {/* Office swivel chair seated behind desk */}
+          <mesh position={[0, 0.44, -0.62]} castShadow>
+            <boxGeometry args={[0.48, 0.07, 0.46]} />
+            <meshStandardMaterial color="#1E293B" roughness={0.7} />
+          </mesh>
+          <mesh position={[0, 0.72, -0.82]} castShadow>
+            <boxGeometry args={[0.44, 0.52, 0.06]} />
+            <meshStandardMaterial color="#334155" roughness={0.68} />
+          </mesh>
+          {/* Stylized open laptop with UI screen texture */}
           <mesh position={[0, 0.765, 0]} castShadow>
             <boxGeometry args={[0.38, 0.02, 0.26]} />
             <meshStandardMaterial color="#334155" metalness={0.5} roughness={0.3} />
@@ -538,6 +673,10 @@ export const OfficeAndPantry3D: React.FC<{
           <mesh position={[0, 0.90, -0.12]} rotation={[-0.18, 0, 0]} castShadow>
             <boxGeometry args={[0.38, 0.24, 0.015]} />
             <meshStandardMaterial color="#1E293B" roughness={0.35} />
+          </mesh>
+          <mesh position={[0, 0.90, -0.111]} rotation={[-0.18, 0, 0]}>
+            <planeGeometry args={[0.34, 0.20]} />
+            <meshBasicMaterial map={screenTex} toneMapped={false} />
           </mesh>
         </group>
       ))}
@@ -552,6 +691,8 @@ export const RumahIbuDining3D: React.FC<{
 }> = ({ mood = "slice", clockHour = 19, clockMinute = 30 }) => {
   const pal = moodPalette(mood);
   const floorTex = useCheckerTileTexture(pal.floor, pal.tileAlt, 7, 7);
+  const woodTex = useWoodGrainTexture(pal.wood, pal.woodDark);
+  const portraitTex = useFamilyPortraitTexture();
   return (
     <group>
       <mesh rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
@@ -564,7 +705,7 @@ export const RumahIbuDining3D: React.FC<{
       </mesh>
       <WoodenDoor3D position={[-2.2, 0, -2.42]} mood={mood} />
       <WallClock3D position={[0.0, 2.35, -2.42]} hour={clockHour} minute={clockMinute} mood={mood} />
-      {/* Framed family photo on wall */}
+      {/* Framed family stickman portrait on wall */}
       <group position={[1.45, 1.88, -2.42]}>
         <mesh castShadow>
           <boxGeometry args={[0.85, 0.62, 0.05]} />
@@ -572,14 +713,18 @@ export const RumahIbuDining3D: React.FC<{
         </mesh>
         <mesh position={[0, 0, 0.03]}>
           <planeGeometry args={[0.72, 0.48]} />
-          <meshStandardMaterial color="#FDE68A" roughness={0.8} />
+          <meshStandardMaterial map={portraitTex} roughness={0.72} />
         </mesh>
       </group>
-      {/* Dining table offset left/back z=-1.35 at y=0.74 */}
+      {/* Dining table with wood grain and woven table runner */}
       <group position={[0, 0, -1.35]}>
         <mesh position={[0, 0.72, 0]} castShadow receiveShadow>
           <boxGeometry args={[2.1, 0.06, 0.95]} />
-          <meshStandardMaterial color={pal.wood} roughness={0.65} />
+          <meshStandardMaterial map={woodTex} roughness={0.65} />
+        </mesh>
+        <mesh position={[0, 0.755, 0]}>
+          <boxGeometry args={[1.65, 0.012, 0.34]} />
+          <meshStandardMaterial color={pal.fabric} roughness={0.88} />
         </mesh>
         {[-0.92, 0.92].map((lx) =>
           [-0.38, 0.38].map((lz) => (
@@ -600,6 +745,7 @@ export const WarkopTeras3D: React.FC<{
   const pal = moodPalette(mood);
   const bannerTex = usePlaqueTexture("WARKOP", "#F59E0B", INK);
   const floorTex = useCheckerTileTexture("#4B5563", "#374151", 8, 8);
+  const woodTex = useWoodGrainTexture(pal.wood, pal.woodDark);
   return (
     <group>
       <mesh rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
@@ -615,11 +761,11 @@ export const WarkopTeras3D: React.FC<{
         <planeGeometry args={[2.6, 0.65]} />
         <meshStandardMaterial map={bannerTex} roughness={0.6} />
       </mesh>
-      {/* Long wooden warung counter/table at z=-1.55 */}
+      {/* Long wooden warung counter/table + front wooden bench */}
       <group position={[0, 0, -1.65]}>
         <mesh position={[0, 0.75, 0]} castShadow receiveShadow>
           <boxGeometry args={[3.4, 0.07, 0.85]} />
-          <meshStandardMaterial color={pal.wood} roughness={0.72} />
+          <meshStandardMaterial map={woodTex} roughness={0.72} />
         </mesh>
         {[-1.5, 0, 1.5].map((lx) => (
           <mesh key={lx} position={[lx, 0.37, 0]} castShadow>
@@ -627,11 +773,26 @@ export const WarkopTeras3D: React.FC<{
             <meshStandardMaterial color={pal.woodDark} roughness={0.8} />
           </mesh>
         ))}
-        {/* Gorengan plate & coffee cups */}
+        <mesh position={[0, 0.44, 0.78]} castShadow receiveShadow>
+          <boxGeometry args={[2.8, 0.05, 0.36]} />
+          <meshStandardMaterial map={woodTex} roughness={0.76} />
+        </mesh>
+        {/* Gorengan plate & crispy fried snacks */}
         <mesh position={[-0.4, 0.80, 0.05]} castShadow>
           <cylinderGeometry args={[0.24, 0.16, 0.04, 18]} />
           <meshStandardMaterial color="#F8FAFC" roughness={0.35} />
         </mesh>
+        {[
+          [-0.46, 0.83, 0.02],
+          [-0.34, 0.83, 0.08],
+          [-0.42, 0.84, 0.12],
+          [-0.36, 0.85, -0.02],
+        ].map(([gx, gy, gz], idx) => (
+          <mesh key={idx} position={[gx, gy, gz]} scale={[1.2, 0.55, 0.9]} castShadow>
+            <sphereGeometry args={[0.055, 10, 8]} />
+            <meshStandardMaterial color="#D97706" roughness={0.72} />
+          </mesh>
+        ))}
         {[0.35, 0.65].map((cx) => (
           <mesh key={cx} position={[cx, 0.84, 0.08]} castShadow>
             <cylinderGeometry args={[0.065, 0.055, 0.12, 16]} />
@@ -653,12 +814,14 @@ export const NightRoadAndPosRonda3D: React.FC<{
   mood?: StorySetMood;
 }> = ({ mood = "horror" }) => {
   const pal = moodPalette(mood);
+  const roadTex = useAsphaltTexture(mood === "horror" ? "#161B22" : "#2D333D");
+  const woodTex = useWoodGrainTexture(pal.wood, pal.woodDark);
   return (
     <group>
-      {/* Wet night asphalt road + dirt shoulder */}
+      {/* Wet night asphalt road + textured grit */}
       <mesh rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
         <planeGeometry args={[18, 22]} />
-        <meshStandardMaterial color={mood === "horror" ? "#161B22" : "#2D333D"} roughness={0.42} metalness={0.1} />
+        <meshStandardMaterial map={roadTex} roughness={0.42} metalness={0.1} />
       </mesh>
       {/* Dashed white road center stripes */}
       {[-6, -3, 0, 3, 6].map((zPos) => (
@@ -667,11 +830,11 @@ export const NightRoadAndPosRonda3D: React.FC<{
           <meshStandardMaterial color="#CBD5E1" roughness={0.8} />
         </mesh>
       ))}
-      {/* Traditional Indonesian wooden Pos Ronda on right shoulder z=-2.25 */}
+      {/* Traditional Indonesian wooden Pos Ronda + hanging bamboo kentongan */}
       <group position={[2.15, 0, -2.25]}>
         <mesh position={[0, 0.48, 0]} castShadow receiveShadow>
           <boxGeometry args={[2.1, 0.14, 1.65]} />
-          <meshStandardMaterial color={pal.wood} roughness={0.82} />
+          <meshStandardMaterial map={woodTex} roughness={0.82} />
         </mesh>
         {[-0.95, 0.95].map((px) =>
           [-0.72, 0.72].map((pz) => (
@@ -681,6 +844,11 @@ export const NightRoadAndPosRonda3D: React.FC<{
             </mesh>
           ))
         )}
+        {/* Bamboo kentongan hanging inside Pos Ronda */}
+        <mesh position={[0.72, 1.48, 0.56]} castShadow>
+          <cylinderGeometry args={[0.065, 0.065, 0.52, 14]} />
+          <meshStandardMaterial color="#CA8A04" roughness={0.65} />
+        </mesh>
         {/* Sloped pitched roof */}
         <mesh position={[0, 2.55, 0]} rotation={[0, Math.PI / 4, 0]} castShadow>
           <coneGeometry args={[1.65, 0.85, 4]} />
@@ -693,16 +861,24 @@ export const NightRoadAndPosRonda3D: React.FC<{
         </mesh>
         <pointLight position={[-0.45, 1.98, 0.45]} color="#FBBF24" intensity={2.4} distance={9} decay={1.6} />
       </group>
-      {/* Distant dark tree silhouettes lining forest road */}
-      {[-4.2, -2.8, 4.4].map((tx) => (
-        <group key={tx} position={[tx, 0, -5.2]}>
+      {/* Multi-cluster organic trees lining road (zero bare primitive cone trees) */}
+      {[-4.2, -2.8, 4.4].map((tx, idx) => (
+        <group key={tx} position={[tx, 0, -5.2 - (idx % 2) * 0.8]}>
           <mesh position={[0, 1.6, 0]} castShadow>
             <cylinderGeometry args={[0.18, 0.28, 3.2, 10]} />
             <meshStandardMaterial color="#1F1612" roughness={0.95} />
           </mesh>
-          <mesh position={[0, 3.8, 0]} castShadow>
-            <coneGeometry args={[1.35, 2.8, 8]} />
-            <meshStandardMaterial color="#0F2418" roughness={0.95} />
+          <mesh position={[0, 3.45, 0]} scale={[1.15, 0.9, 1.05]} castShadow>
+            <sphereGeometry args={[1.12, 14, 10]} />
+            <meshStandardMaterial color="#0F2418" roughness={0.92} />
+          </mesh>
+          <mesh position={[-0.55, 3.1, 0.35]} scale={[0.9, 0.85, 0.9]} castShadow>
+            <sphereGeometry args={[0.85, 12, 10]} />
+            <meshStandardMaterial color="#143222" roughness={0.92} />
+          </mesh>
+          <mesh position={[0.58, 3.85, -0.22]} scale={[0.95, 0.85, 0.9]} castShadow>
+            <sphereGeometry args={[0.9, 12, 10]} />
+            <meshStandardMaterial color="#0D1F15" roughness={0.92} />
           </mesh>
         </group>
       ))}

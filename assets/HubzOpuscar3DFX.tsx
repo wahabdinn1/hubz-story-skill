@@ -1,5 +1,5 @@
 /**
- * Hubz Story (`v1.7.0`): Reusable Lemo-Opuscar 3D Craft & Shader Pack (`HubzOpuscar3DFX.tsx`)
+ * Hubz Story (`v1.8.0`): Reusable Lemo-Opuscar 3D Craft & Shader Pack (`HubzOpuscar3DFX.tsx`)
  *
  * Adapted from `lemomo-ai/lemo-opuscar` (MIT License) for Three.js r186 + React Three Fiber + Remotion:
  * 1. `createXRayThicknessMaterial` & `HubzXRayColorizerShader` (`security-xray`):

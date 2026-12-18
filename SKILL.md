@@ -10,7 +10,7 @@ description: >-
   multi-platform distribution across YouTube, Instagram, Facebook, and TikTok.
 ---
 
-# Hubz Story Skill (`v1.7.0` · Unified 4-Profile Shorts 9:16 + Long-Form 16:9 Studio)
+# Hubz Story Skill (`v1.8.0` · Unified 4-Profile Shorts 9:16, Freeform Story & Long-Form 16:9 Studio)
 
 Produce broadcast-grade vertical (`1080x1920`, `30 fps`) animated storytelling Shorts/Reels AND horizontal (`1920x1080`, `30 fps`) long-form YouTube documentaries from a single self-contained skill. Select **1 Topic Profile** at Phase 0 (`islamic`, `sejarah`, `sains`, or `longform`) while sharing one unified `gflow-cli` (`0`-credit), `gemini-3.8-flash-tts`, `48 kHz` audio, Remotion, and 2026 publishing toolchain.
 
@@ -29,7 +29,7 @@ Produce broadcast-grade vertical (`1080x1920`, `30 fps`) animated storytelling S
 
 ---
 
-## Single Source of Truth Numeric Spec (`v1.7.0`: Authoritative Across All Guides)
+## Single Source of Truth Numeric Spec (`v1.8.0`: Authoritative Across All Guides)
 
 | Parameter | Locked Standard |
 |---|---|

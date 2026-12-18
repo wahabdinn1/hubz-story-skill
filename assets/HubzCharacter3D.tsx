@@ -1,5 +1,5 @@
 /**
- * Hubz Story (`v1.7.0`): Fluid Pure-Black Bezier 3D Stickman Character System (`HubzCharacter3D.tsx`)
+ * Hubz Story (`v1.8.0`): Fluid Pure-Black Bezier 3D Stickman Character System (`HubzCharacter3D.tsx`)
  *
  * Reusable Full-3D character rig proven in `S2-09 Gunung Padang V7`:
  * - Pure sleek black stickman limbs rendered as continuous 3D Quadratic Bezier tubes
@@ -224,7 +224,8 @@ function makeFaceTexture(
   blinkAmt: number,
   lipOpen: number,
   lipShape: number,
-  gender: HubzCharGender = "male"
+  gender: HubzCharGender = "male",
+  hideBangs: boolean = false
 ): THREE.CanvasTexture {
   const w = 512;
   const h = 256;
@@ -236,26 +237,28 @@ function makeFaceTexture(
   g.fillStyle = CREAM_SKIN;
   g.fillRect(0, 0, w, h);
 
-  // Distinct hairlines: neat side-swept feminine bangs vs short masculine bangs
-  g.fillStyle = hairColor;
-  g.fillRect(0, 0, w, gender === "female" ? 72 : 68);
-  g.beginPath();
-  if (gender === "female") {
-    g.moveTo(132, 66);
-    g.quadraticCurveTo(185, 108, 240, 82);
-    g.quadraticCurveTo(286, 62, 344, 102);
-    g.lineTo(380, 70);
-    g.lineTo(380, 44);
-    g.lineTo(132, 44);
-  } else {
-    g.moveTo(145, 66);
-    g.quadraticCurveTo(208, 94, 256, 72);
-    g.quadraticCurveTo(304, 94, 367, 66);
-    g.lineTo(367, 46);
-    g.lineTo(145, 46);
+  // Distinct hairlines: omit bangs completely when wrapped in hijab so 0 forehead hair leaks
+  if (!hideBangs) {
+    g.fillStyle = hairColor;
+    g.fillRect(0, 0, w, gender === "female" ? 72 : 68);
+    g.beginPath();
+    if (gender === "female") {
+      g.moveTo(132, 66);
+      g.quadraticCurveTo(185, 108, 240, 82);
+      g.quadraticCurveTo(286, 62, 344, 102);
+      g.lineTo(380, 70);
+      g.lineTo(380, 44);
+      g.lineTo(132, 44);
+    } else {
+      g.moveTo(145, 66);
+      g.quadraticCurveTo(208, 94, 256, 72);
+      g.quadraticCurveTo(304, 94, 367, 66);
+      g.lineTo(367, 46);
+      g.lineTo(145, 46);
+    }
+    g.closePath();
+    g.fill();
   }
-  g.closePath();
-  g.fill();
 
   const cx = 256;
   const eyeY = 126;
@@ -1233,8 +1236,8 @@ export const HubzCharacter3D: React.FC<HubzCharacter3DProps> = ({
   const effEnergy = talking ? clamp(voiceEnergy) : 0;
 
   const faceTex = useMemo(
-    () => makeFaceTexture(expr, effHair, effMustache, blinkBucket, effLipOpen, effLipShape, effGender),
-    [expr, effHair, effMustache, blinkBucket, effLipOpen, effLipShape, effGender]
+    () => makeFaceTexture(expr, effHair, effMustache, blinkBucket, effLipOpen, effLipShape, effGender, effHairStyle === "hijab"),
+    [expr, effHair, effMustache, blinkBucket, effLipOpen, effLipShape, effGender, effHairStyle]
   );
   useEffect(() => () => faceTex.dispose(), [faceTex]);
 
@@ -1806,7 +1809,7 @@ export const HubzCharacter3D: React.FC<HubzCharacter3DProps> = ({
                 <cylinderGeometry args={[0.052, 0.044, 0.035, 16]} />
                 <meshBasicMaterial color="#FFFBEB" toneMapped={false} />
               </mesh>
-              <mesh position={[0, 0.92, 0]}>
+              <mesh position={[0, 0.92, 0]} rotation={[Math.PI, 0, 0]}>
                 <coneGeometry args={[0.45, 1.6, 18, 1, true]} />
                 <meshBasicMaterial color="#FEF3C7" transparent opacity={0.14} depthWrite={false} side={THREE.DoubleSide} />
               </mesh>
@@ -1880,7 +1883,7 @@ export const HubzCharacter3D: React.FC<HubzCharacter3DProps> = ({
             )}
 
             {effHairStyle === "hijab" && (
-              /* Clean Indonesian wrapped hijab framing the oval cream face with subtle chin drape */
+              /* Clean Indonesian wrapped hijab with upper crown wrap, inner ciput band, and soft chin drape */
               <group>
                 <mesh position={[0, 0.02, -0.05]} castShadow>
                   <sphereGeometry args={[0.392, 26, 20, Math.PI * 0.72, Math.PI * 1.56]} />
@@ -1889,6 +1892,14 @@ export const HubzCharacter3D: React.FC<HubzCharacter3DProps> = ({
                 <mesh position={[0, 0.02, -0.05]} scale={[1.055, 1.055, 1.055]}>
                   <sphereGeometry args={[0.392, 22, 16, Math.PI * 0.72, Math.PI * 1.56]} />
                   <meshBasicMaterial color={OUTLINE_COLOR} side={THREE.BackSide} />
+                </mesh>
+                <mesh castShadow>
+                  <sphereGeometry args={[0.394, 24, 14, 0, Math.PI * 2, 0, Math.PI * 0.34]} />
+                  <meshStandardMaterial color="#5E456B" roughness={0.78} side={THREE.DoubleSide} />
+                </mesh>
+                <mesh position={[0, 0.14, 0.03]} rotation={[-0.24, 0, 0]}>
+                  <cylinderGeometry args={[0.365, 0.378, 0.06, 24, 1, true]} />
+                  <meshStandardMaterial color="#3F2D49" roughness={0.85} side={THREE.DoubleSide} />
                 </mesh>
                 <mesh position={[0, -0.24, 0.08]} rotation={[0.18, 0, 0]} castShadow>
                   <cylinderGeometry args={[0.26, 0.34, 0.26, 22]} />
@@ -1911,7 +1922,7 @@ export const HubzCharacter3D: React.FC<HubzCharacter3DProps> = ({
             )}
 
             {effHat === "helmet" && (
-              /* Half-face stylized motorcycle helmet with dark visor band */
+              /* Half-face stylized motorcycle helmet with concentric visor flush over helmet front */
               <group position={[0, 0.06, -0.02]}>
                 <mesh castShadow>
                   <sphereGeometry args={[0.41, 26, 18, 0, Math.PI * 2, 0, Math.PI * 0.62]} />
@@ -1921,16 +1932,17 @@ export const HubzCharacter3D: React.FC<HubzCharacter3DProps> = ({
                   <sphereGeometry args={[0.41, 22, 14, 0, Math.PI * 2, 0, Math.PI * 0.62]} />
                   <meshBasicMaterial color={OUTLINE_COLOR} side={THREE.BackSide} />
                 </mesh>
-                <mesh position={[0, 0.02, 0.21]} rotation={[0.08, 0, 0]}>
-                  <cylinderGeometry args={[0.38, 0.39, 0.15, 24, 1, true, -Math.PI * 0.38, Math.PI * 0.76]} />
+                <mesh position={[0, 0.02, 0]} rotation={[0.08, 0, 0]}>
+                  <cylinderGeometry args={[0.418, 0.422, 0.14, 24, 1, true, -Math.PI * 0.36, Math.PI * 0.72]} />
                   <meshStandardMaterial color="#0F172A" transparent opacity={0.62} roughness={0.14} metalness={0.35} side={THREE.DoubleSide} />
                 </mesh>
               </group>
             )}
 
             {effHat === "headset" && (
+              /* Ear-to-ear studio/call headset arching across top of head with left mic boom */
               <group position={[0, 0.04, 0]}>
-                <mesh rotation={[0, Math.PI / 2, 0]}>
+                <mesh>
                   <torusGeometry args={[0.38, 0.022, 10, 24, Math.PI]} />
                   <meshStandardMaterial color="#27272A" metalness={0.4} roughness={0.4} />
                 </mesh>
@@ -1940,6 +1952,10 @@ export const HubzCharacter3D: React.FC<HubzCharacter3DProps> = ({
                     <meshStandardMaterial color="#1F2937" roughness={0.5} />
                   </mesh>
                 ))}
+                <mesh position={[-0.34, -0.09, 0.14]} rotation={[Math.PI / 2.2, 0, -0.22]}>
+                  <cylinderGeometry args={[0.01, 0.01, 0.24, 8]} />
+                  <meshStandardMaterial color="#18181B" metalness={0.5} roughness={0.4} />
+                </mesh>
               </group>
             )}
 

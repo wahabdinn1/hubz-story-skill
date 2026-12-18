@@ -1,4 +1,4 @@
-# Hubz Story (`v1.7.0`): Cross-Platform Social Benchmarks & Phase 6 Review (`SOCIAL_BENCHMARKS.md`)
+# Hubz Story (`v1.8.0`): Cross-Platform Social Benchmarks & Phase 6 Review (`SOCIAL_BENCHMARKS.md`)
 
 > **Scope Boundary:** **Sections 1-4** apply to **Shorts `9:16` & Reels** (`islamic`, `sejarah`, `sains`). **Section 5** applies to **YouTube Long-Form `16:9`** (`--pillar longform`).
 
