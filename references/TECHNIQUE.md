@@ -166,18 +166,22 @@ Copy `assets/HubzV6Engine.tsx` from **this skill folder** into `projects/season-
 
 ## 5. Phase 4: Audio Mix, Broadcast Mastering (`master_mux.py`) & QA Checks 3-4 `[Shared Shorts & Long-Form]`
 
-1. Mix VO + `music.wav` + `sfx_events.json` strictly via `scripts/addmusic.py` (which enforces `asplit=2[voice][control]` before `sidechaincompress`; NEVER hand-write ad-hoc FFmpeg `sidechaincompress` filtergraphs without `asplit`):
+1. Mix VO + optional `music.wav` + `sfx_events.json` strictly via `scripts/addmusic.py` (which enforces `asplit=2[voice][control]` before `sidechaincompress`; NEVER hand-write ad-hoc FFmpeg `sidechaincompress` filtergraphs without `asplit`):
    ```powershell
    python .agents/skills/hubz-story-skill/scripts/addmusic.py `
      --speech projects/season-<N>/<ep>/audio/narration.mp3 `
      -m projects/season-<N>/<ep>/audio/music.wav --music-volume 0.24 `
      --duck --duck-ratio 2.5 --duck-attack 40 --duck-release 650 `
      --voice-pocket --low-end-guard `
+     --beats projects/season-<N>/<ep>/remotion/src/beats.json `
      --events projects/season-<N>/<ep>/audio/sfx_events.json `
      -o projects/season-<N>/<ep>/audio/final_mix.wav
    ```
-   (Or pass `-i <video.mp4>` to output a mixed MP4 directly.) `--voice-pocket` carves `-3.5 dB` around `1.4 kHz` (`300 Hz - 4 kHz`) on the music bed so narration cuts through cleanly, and `--low-end-guard` trims muddy sub-bass (`36 Hz` HPF + `-2.5 dB @ 95 Hz`) for phone speakers. Immediately run `python .agents/skills/hubz-story-skill/scripts/prerender_audit.py --ep-dir projects/season-<N>/<ep>` after mixing to verify `vo_env_corr >= 0.45` and `music_env_corr <= 0.70` before running `master_mux.py`.
-2. **Broadcast Mastering (`master_mux.py`, MIT pattern from `lemo-opuscar/core/render/mux.sh`):**
+   (Or pass `-i <video.mp4>` to output a mixed MP4 directly, and omit `-m` altogether for pure-ambience/horror episodes with zero music bed.) `--voice-pocket` carves `-3.5 dB` around `1.4 kHz` (`300 Hz - 4 kHz`) on the music bed so narration cuts through cleanly, and `--low-end-guard` trims muddy sub-bass (`36 Hz` HPF + `-2.5 dB @ 95 Hz`) for phone speakers. Immediately run `python .agents/skills/hubz-story-skill/scripts/prerender_audit.py --ep-dir projects/season-<N>/<ep>` after mixing to verify `vo_env_corr >= 0.45` (and `music_env_corr <= 0.70` when `music.wav` exists) before running `master_mux.py`.
+2. **Shared Indonesian Story, History & Long-Form SFX Bank (`assets/sfx/` + `addmusic.py` Events):**
+   - Check `assets/sfx/catalog.json` first (41 curated `48 kHz` WAVs built offline via `scripts/build_sfx_bank.py` across `beds/`, `horror/`, `daily/`, `street/`, `doc_lf/`, `history_s2/`, and `transitions/`). Run `earshot make` only when an episode needs custom one-off foley not already in `catalog.json`.
+   - Each entry in `audio/sfx_events.json` supports `path` (relative to `sfx_events.json` or workspace root), timing via `atSeconds` OR `lineId` + `anchor` (`"start"` | `"end"`) + `offsetSec` (resolved automatically from `--beats beats.json`), plus optional `gain` (`0-4`), `loop` (`true` requires `duration`), `duration`, `fadeIn`, `fadeOut`, `pan` (`-1.0` left to `1.0` right), `lowpassHz` (`80-20000`, ideal for distant behind-wall knocks at `650-800 Hz`), and `highpassHz` (`20-12000`). Example pattern for horror: loop `assets/sfx/beds/kos_fridge_neon_hum.wav` with `duration` stopping `0.2s` before `--hush-line`, and drop total silence (`0` bed, `0` BGM) before the final close-mic knock (`pan: 0.75`).
+3. **Broadcast Mastering (`master_mux.py`, MIT pattern from `lemo-opuscar/core/render/mux.sh`):**
    ```powershell
    python .agents/skills/hubz-story-skill/scripts/master_mux.py `
      --video projects/season-<N>/<ep>/out/raw.mp4 `
@@ -185,12 +189,12 @@ Copy `assets/HubzV6Engine.tsx` from **this skill folder** into `projects/season-
      --out projects/season-<N>/<ep>/out/<ep>-v6-final.mp4 --fps 30
    ```
    - Runs two-pass linear `loudnorm` (`-14.0 LUFS` / `TP -1.2`) + `192 kHz` 4× oversampled `alimiter` with **`latency=1`** (compensates 10 ms look-ahead so SFX stay frame-exact) + automatic up-to-3× AAC true-peak guard (`<= -1.0 dBFS`) + WAV header truncation check.
-3. **Burned-In Subtitle `.srt` Naming:** Because captions are burned into the video, name any exported subtitle file `subtitles_id.srt` (never identical to `<ep>-v6-final.mp4`) so desktop players do not render duplicate captions.
-4. **Reading-Time & Mobile Text Floor:** Every on-screen evidence card, whiteboard card, or infographic text block must remain readable for at least `max(1.8, non_space_chars / 15 + 1.5)` seconds (verify via `checkWhiteboardReadTime()` in `HubzWhiteboardCard.tsx`), stay `>= 24px` (`>= 32px` for secondary labels at 1080p), and avoid 1-word orphan wrap lines on large headlines.
-5. **QA Check 3 (Mandatory Pixel Leak + Render/Motion/Loudness QC):** Run BOTH:
+4. **Burned-In Subtitle `.srt` Naming:** Because captions are burned into the video, name any exported subtitle file `subtitles_id.srt` (never identical to `<ep>-v6-final.mp4`) so desktop players do not render duplicate captions.
+5. **Reading-Time & Mobile Text Floor:** Every on-screen evidence card, whiteboard card, or infographic text block must remain readable for at least `max(1.8, non_space_chars / 15 + 1.5)` seconds (verify via `checkWhiteboardReadTime()` in `HubzWhiteboardCard.tsx`), stay `>= 24px` (`>= 32px` for secondary labels at 1080p), and avoid 1-word orphan wrap lines on large headlines.
+6. **QA Check 3 (Mandatory Pixel Leak + Render/Motion/Loudness QC):** Run BOTH:
    - `python .agents/skills/hubz-story-skill/scripts/qc_pixel_scan.py --video <mp4>` (pass `--ignore-sec` only for verified intentional full-black transitions) -> `QC_CHECK_PASS`.
    - `python .agents/skills/hubz-story-skill/scripts/qc.py --render <mp4> --max-still 3 --ignore-bottom-pct 28` (Shorts `9:16`) OR `--max-still 8 --ignore-bottom-pct 22` (Long-Form `16:9`) to check `-14.0 LUFS` / `<= -1.0 dBTP`, zero black gaps `>= 0.5s`, zero empty frame-0, and zero frozen scenes (`--ignore-bottom-pct` masks captions). Run `qc.py` read-only (never `--fix` or `--layout`); optionally run `scripts/sync_check.py` for SFX onsets (`<= 0.1s`). Optionally verify hero foley with `earshot describe <sfx.wav>` or `earshot match <sfx.wav> "<intended sound>"`, or render a visual audio-sync sheet via `earshot sheet <mp4> -o out/audio_sheet.png --detail low` and inspect with `read_file`.
-6. **QA Check 4 (100% VO-to-Visual Sheet, Safe-Zone Sheet, 0.2s Action Strip & Transition Strip):**
+7. **QA Check 4 (100% VO-to-Visual Sheet, Safe-Zone Sheet, 0.2s Action Strip & Transition Strip):**
    - **Mandatory 100% VO-Audit Sheets:** Run `python .agents/skills/hubz-story-skill/scripts/contact_sheet.py <mp4> --vo-audit --beats remotion/src/beats.json -o out/vo_audit.png` and inspect EVERY page (`_part1.png`, `_part2.png`, ...) via `read_file` verifying every prop, action, mood, and light direction matches the VO burned below each tile.
    - **Safe-Zone & Transition Sheets:** Run `contact_sheet.py <mp4> -o <out.png> --at "<16_to_20_timestamps>" --cols 4 --grid shorts` (or `--grid tiktok` / `--grid 16x9`), plus optional `--transitions --beats remotion/src/beats.json` (`3` frames/cut).
    - **Enlarged `0.2s` Action-Strip Audit:** For the 2 most complex physical actions (picking/placing props, pat-shoulder, eyebrow mood turns), sample `6-8` frames `0.2s` apart (`--cols 4`): verify clean hand contact, wheel/ball rotation (`distance / radius`), and accurate eyebrow angles.

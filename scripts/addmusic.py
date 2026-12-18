@@ -42,7 +42,7 @@ def parse_args(argv=None):
     parser.add_argument("--input", "-i", type=str, default=None, help="Input video file path (omit with --speech to output audio-only final_mix.wav)")
     parser.add_argument("--output", "-o", type=str, required=True, help="Output video or WAV audio file path")
     parser.add_argument("--duration", type=float, default=None, help="Optional mix duration in seconds (default: input video or speech duration)")
-    parser.add_argument("--music", "-m", type=str, required=True, help="Existing music audio file path")
+    parser.add_argument("--music", "-m", type=str, default=None, help="Optional background music audio file path (omit for pure-ambience/horror mixes)")
     parser.add_argument("--music-volume", type=float, default=0.15, help="Music volume level 0.0-1.0 (default: 0.15)")
     parser.add_argument("--original-volume", type=float, default=1.0, help="Original audio volume level 0.0-1.0 (default: 1.0)")
     parser.add_argument("--fade-in", type=float, default=0.0, help="Music fade-in duration in seconds (default: 0)")
@@ -51,7 +51,8 @@ def parse_args(argv=None):
     parser.add_argument("--dry-run", action="store_true", help="Show planned mix without writing output")
     parser.add_argument("--duck", action="store_true", help="Duck background music under speech via FFmpeg sidechaincompress")
     parser.add_argument("--speech", help="Isolated narration audio replacing original audio and controlling --duck")
-    parser.add_argument("--events", type=Path, help="JSON array of {path, atSeconds, gain}; paths relative to JSON file")
+    parser.add_argument("--beats", type=Path, default=None, help="Optional beats.json to resolve lineId-based event timings")
+    parser.add_argument("--events", type=Path, help="JSON array of {path, atSeconds|lineId, gain, loop, duration, fadeIn, fadeOut, pan, lowpassHz, highpassHz}")
     parser.add_argument("--duck-threshold", type=float, default=0.03, help="Sidechain threshold 0.000976-1 (default: 0.03)")
     parser.add_argument("--duck-ratio", type=float, default=8.0, help="Compression ratio 1-20 (default: 8)")
     parser.add_argument("--duck-attack", type=float, default=20.0, help="Attack in ms (default: 20)")
@@ -92,27 +93,110 @@ def finite(value, label, low, high):
     return value
 
 
-def load_events(path, duration):
+def load_beats_map(beats_path: Path | None) -> dict[int, tuple[float, float]]:
+    if beats_path is None:
+        return {}
+    beats_path = Path(beats_path)
+    if not beats_path.is_file():
+        raise ValueError(f"Beats file not found: {beats_path}")
+    data = json.loads(beats_path.read_text(encoding="utf-8-sig"))
+    if isinstance(data, list):
+        items = data
+    elif isinstance(data, dict):
+        items = data.get("lines") if isinstance(data.get("lines"), list) else data.get("beats")
+    else:
+        items = None
+    if not isinstance(items, list):
+        raise ValueError(f"Beats file has no lines/beats array: {beats_path}")
+    mapping: dict[int, tuple[float, float]] = {}
+    for idx, item in enumerate(items):
+        if not isinstance(item, dict):
+            continue
+        line_val = item.get("line", item.get("id", idx + 1))
+        start_val = item.get("start", item.get("startSec"))
+        end_val = item.get("end", item.get("endSec"))
+        if isinstance(line_val, bool) or not isinstance(line_val, int):
+            raise ValueError(f"Invalid line identifier in beats file: {line_val}")
+        if start_val is None or end_val is None:
+            raise ValueError(f"Missing start/end timestamps for line {line_val} in {beats_path}")
+        mapping[line_val] = (float(start_val), float(end_val))
+    return mapping
+
+
+def _resolve_event_path(events_dir: Path, raw_path: str) -> Path:
+    cand = (events_dir / raw_path).resolve()
+    if cand.is_file():
+        return cand
+    cwd_cand = (Path.cwd() / raw_path).resolve()
+    if cwd_cand.is_file():
+        return cwd_cand
+    raise ValueError(f"Effect file not found: {cand}")
+
+
+def load_events(path, duration, beats_path: Path | None = None):
     if path is None:
         return []
     path = Path(path)
     events = json.loads(path.read_text(encoding="utf-8-sig"))
     if not isinstance(events, list) or len(events) > 128:
         raise ValueError("events must be an array of at most 128 sound effects")
+    beats_map = load_beats_map(beats_path)
     normalized = []
     for event in events:
         if not isinstance(event, dict) or not isinstance(event.get("path"), str) or not event["path"].strip():
-            raise ValueError("Each effect needs a path and atSeconds")
-        effect = (path.parent / event["path"]).resolve()
-        if not effect.is_file():
-            raise ValueError(f"Effect file not found: {effect}")
+            raise ValueError("Each effect needs a path and timing (atSeconds or lineId)")
+        effect = _resolve_event_path(path.parent, event["path"].strip())
         if not has_audio(str(effect)):
             raise ValueError(f"Effect has no audio: {effect}")
-        normalized.append({
+        if "lineId" in event or "line" in event:
+            line_raw = event.get("lineId", event.get("line"))
+            if isinstance(line_raw, bool) or not isinstance(line_raw, int):
+                raise ValueError(f"lineId must be an integer, got: {line_raw}")
+            if not beats_map:
+                raise ValueError("--beats <beats.json> is required when sfx_events.json uses lineId")
+            if line_raw not in beats_map:
+                raise ValueError(f"lineId {line_raw} not found in {beats_path}")
+            anchor = event.get("anchor", "start")
+            if anchor not in ("start", "end"):
+                raise ValueError(f"anchor must be 'start' or 'end', got: {anchor}")
+            offset = finite(event.get("offsetSec", 0.0), "offsetSec", -duration, duration)
+            start_t, end_t = beats_map[line_raw]
+            raw_at = (start_t if anchor == "start" else end_t) + offset
+        else:
+            raw_at = event.get("atSeconds")
+        loop_val = event.get("loop", False)
+        if not isinstance(loop_val, bool):
+            raise ValueError("event loop must be a boolean")
+        dur_val = None
+        if event.get("duration") is not None:
+            dur_val = finite(event["duration"], "event duration", 0.01, duration)
+        elif loop_val:
+            raise ValueError("event duration is required when loop is true")
+        fade_in = finite(event.get("fadeIn", 0.0), "fadeIn", 0.0, 60.0) if event.get("fadeIn") is not None else 0.0
+        fade_out = finite(event.get("fadeOut", 0.0), "fadeOut", 0.0, 60.0) if event.get("fadeOut") is not None else 0.0
+        lowpass_hz = finite(event["lowpassHz"], "lowpassHz", 80.0, 20000.0) if event.get("lowpassHz") is not None else None
+        highpass_hz = finite(event["highpassHz"], "highpassHz", 20.0, 12000.0) if event.get("highpassHz") is not None else None
+        pan_val = finite(event.get("pan", 0.0), "pan", -1.0, 1.0) if event.get("pan") is not None else 0.0
+        item = {
             "path": str(effect),
-            "atSeconds": finite(event.get("atSeconds"), "atSeconds", 0, duration - 0.001),
+            "atSeconds": finite(raw_at, "atSeconds", 0, duration - 0.001),
             "gain": finite(event.get("gain", 1), "effect gain", 0, 4),
-        })
+        }
+        if loop_val:
+            item["loop"] = True
+        if dur_val is not None:
+            item["duration"] = dur_val
+        if fade_in > 0.0:
+            item["fadeIn"] = fade_in
+        if fade_out > 0.0:
+            item["fadeOut"] = fade_out
+        if lowpass_hz is not None:
+            item["lowpassHz"] = lowpass_hz
+        if highpass_hz is not None:
+            item["highpassHz"] = highpass_hz
+        if pan_val != 0.0:
+            item["pan"] = pan_val
+        normalized.append(item)
     return normalized
 
 
@@ -160,48 +244,99 @@ def build_mix_command(
     voice_audio = has_audio(str(speech or video_path))
     if (duck or speech) and not voice_audio:
         raise ValueError("--duck requires video audio or an audio file supplied with --speech")
+    has_music = music_path is not None
+    use_duck = bool(duck and has_music)
     if video_path is None:
-        command = ["ffmpeg", "-y", "-v", "error", "-i", str(speech), "-stream_loop", "-1", "-i", str(music_path)]
+        command = ["ffmpeg", "-y", "-v", "error", "-i", str(speech)]
+        if has_music:
+            command += ["-stream_loop", "-1", "-i", str(music_path)]
+            event_start_index = 2
+        else:
+            event_start_index = 1
         voice_index = 0
-        event_start_index = 2
     else:
-        command = ["ffmpeg", "-y", "-v", "error", "-i", str(video_path), "-stream_loop", "-1", "-i", str(music_path)]
+        command = ["ffmpeg", "-y", "-v", "error", "-i", str(video_path)]
+        if has_music:
+            command += ["-stream_loop", "-1", "-i", str(music_path)]
         voice_index = 0
         if speech:
-            voice_index = 2
+            voice_index = 2 if has_music else 1
             command += ["-i", str(speech)]
-        event_start_index = 3 if speech else 2
-    music_filter = f"volume={music_volume},atrim=duration={duration},asetpts=PTS-STARTPTS"
-    if low_end_guard:
-        music_filter += ",highpass=f=36,bass=g=-2.5:f=95:w=0.9"
-    if voice_pocket:
-        music_filter += ",equalizer=f=1400:width_type=o:width=2.2:g=-3.5"
-    if fade_in:
-        music_filter += f",afade=t=in:d={fade_in}"
-    if fade_out:
-        music_filter += f",afade=t=out:st={duration - fade_out}:d={fade_out}"
-    filters = [f"[1:a:0]{music_filter}[music]"]
+        if has_music:
+            event_start_index = 3 if speech else 2
+        else:
+            event_start_index = 2 if speech else 1
+    if has_music:
+        music_filter = f"volume={music_volume},atrim=duration={duration},asetpts=PTS-STARTPTS"
+        if low_end_guard:
+            music_filter += ",highpass=f=36,bass=g=-2.5:f=95:w=0.9"
+        if voice_pocket:
+            music_filter += ",equalizer=f=1400:width_type=o:width=2.2:g=-3.5"
+        if fade_in:
+            music_filter += f",afade=t=in:d={fade_in}"
+        if fade_out:
+            music_filter += f",afade=t=out:st={duration - fade_out}:d={fade_out}"
+        filters = [f"[1:a:0]{music_filter}[music]"]
+    else:
+        filters = [f"anullsrc=r=48000:cl=stereo,atrim=duration={duration}[bed]"]
     if voice_audio:
         filters.append(
             f"[{voice_index}:a:0]asetpts=PTS-STARTPTS,apad,atrim=duration={duration}"
-            + (",asplit=2[voice][control]" if duck else "[voice]")
+            + (",asplit=2[voice][control]" if use_duck else "[voice]")
         )
     else:
         filters.append(f"anullsrc=r=48000:cl=stereo,atrim=duration={duration}[voice]")
     filters.append(f"[voice]volume={original_volume}[spoken]")
-    if duck:
-        filters.append(
-            f"[music][control]sidechaincompress=threshold={threshold}:ratio={ratio}:attack={attack}:release={release}[bed]"
-        )
-    else:
-        filters.append("[music]anull[bed]")
+    if has_music:
+        if use_duck:
+            filters.append(
+                f"[music][control]sidechaincompress=threshold={threshold}:ratio={ratio}:attack={attack}:release={release}[bed]"
+            )
+        else:
+            filters.append("[music]anull[bed]")
     labels = ["[spoken]", "[bed]"]
     for i, event in enumerate(events):
         when = finite(event["atSeconds"], "atSeconds", 0, duration - 0.001)
         gain = finite(event.get("gain", 1), "effect gain", 0, 4)
-        command += ["-i", str(event["path"])]
+        loop_val = bool(event.get("loop", False))
+        dur_val = finite(event["duration"], "event duration", 0.01, duration) if event.get("duration") is not None else None
+        if loop_val and dur_val is None:
+            raise ValueError("event duration is required when loop is true")
+        if loop_val:
+            command += ["-stream_loop", "-1", "-i", str(event["path"])]
+        else:
+            command += ["-i", str(event["path"])]
         index = i + event_start_index
-        filters.append(f"[{index}:a:0]asetpts=PTS-STARTPTS,volume={gain},adelay={round(when * 1000)}:all=1[fx{i}]")
+        chain = [f"[{index}:a:0]asetpts=PTS-STARTPTS"]
+        if dur_val is not None:
+            chain.append(f"atrim=0:{dur_val:.4f},asetpts=PTS-STARTPTS")
+        if event.get("highpassHz") is not None:
+            hp_hz = finite(event["highpassHz"], "highpassHz", 20.0, 12000.0)
+            chain.append(f"highpass=f={hp_hz:g}")
+        if event.get("lowpassHz") is not None:
+            lp_hz = finite(event["lowpassHz"], "lowpassHz", 80.0, 20000.0)
+            chain.append(f"lowpass=f={lp_hz:g}")
+        if event.get("fadeIn") is not None:
+            fi = finite(event["fadeIn"], "fadeIn", 0.0, 60.0)
+            if fi > 0.0:
+                chain.append(f"afade=t=in:d={fi:.4f}")
+        if event.get("fadeOut") is not None:
+            fo = finite(event["fadeOut"], "fadeOut", 0.0, 60.0)
+            if fo > 0.0:
+                clip_dur = dur_val if dur_val is not None else get_media_duration(str(event["path"]))
+                if clip_dur and clip_dur > 0.0:
+                    d_out = min(fo, clip_dur)
+                    st_out = max(0.0, clip_dur - d_out)
+                    chain.append(f"afade=t=out:st={st_out:.4f}:d={d_out:.4f}")
+        chain.append(f"volume={gain}")
+        if event.get("pan") is not None:
+            pan_val = finite(event["pan"], "pan", -1.0, 1.0)
+            if pan_val != 0.0:
+                left = math.cos((pan_val + 1.0) * math.pi / 4.0)
+                right = math.sin((pan_val + 1.0) * math.pi / 4.0)
+                chain.append(f"aformat=sample_rates=48000:channel_layouts=mono,pan=stereo|c0={left:.5f}*c0|c1={right:.5f}*c0")
+        chain.append(f"adelay={round(when * 1000)}:all=1")
+        filters.append(",".join(chain) + f"[fx{i}]")
         labels.append(f"[fx{i}]")
     mixed = []
     for i, label in enumerate(labels):
@@ -282,8 +417,11 @@ def main(argv=None):
     if args.speech and not Path(args.speech).exists():
         print(f"Error: Speech file not found: {args.speech}", file=sys.stderr)
         sys.exit(1)
-    if not Path(args.music).exists():
+    if args.music and not Path(args.music).exists():
         print(f"Error: Music file not found: {args.music}", file=sys.stderr)
+        sys.exit(1)
+    if args.beats and not Path(args.beats).exists():
+        print(f"Error: Beats file not found: {args.beats}", file=sys.stderr)
         sys.exit(1)
     if not 0.0 <= args.music_volume <= 1.0:
         print("Error: --music-volume must be between 0.0 and 1.0", file=sys.stderr)
@@ -301,7 +439,7 @@ def main(argv=None):
         sys.exit(1)
 
     try:
-        events = load_events(args.events, media_duration)
+        events = load_events(args.events, media_duration, beats_path=args.beats)
         if args.events and Path(args.output).resolve() == args.events.resolve():
             raise ValueError("Output cannot replace the events JSON")
         build_mix_command(
@@ -350,7 +488,8 @@ def main(argv=None):
         if args.json:
             print(json.dumps(result, indent=2))
         else:
-            print(f"Dry run: mix {args.music} with {primary_source} -> {output_path} ({media_duration:.2f}s)")
+            music_desc = args.music if args.music else "no-music (ambience/SFX only)"
+            print(f"Dry run: mix {music_desc} with {primary_source} -> {output_path} ({media_duration:.2f}s)")
         return
 
     if not mix_audio_with_video(
