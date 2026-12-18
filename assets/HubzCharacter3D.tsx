@@ -132,6 +132,8 @@ export interface HubzCharacter3DProps {
   action?: HubzCharAction;
   /** True ONLY during this character's direct-dialogue `talkRanges` (false during narrator lines). */
   talking?: boolean;
+  /** Optional direct-dialogue `[startSec, endSec]` intervals; auto-computes a smooth pause-bridged gesture envelope when `talkBlend` is omitted. */
+  talkRanges?: Array<[number, number]>;
   /** Smooth 0..1 speaking turn envelope so arms and torso ease smoothly across brief pauses. */
   talkBlend?: number;
   /** Frame-exact audio-driven mouth openness from `lip_sync.json` (0=closed, 1=slight, 2=medium, 3=wide). */
@@ -1171,6 +1173,7 @@ export const HubzCharacter3D: React.FC<HubzCharacter3DProps> = ({
   expr = "calm",
   action = "idle",
   talking = false,
+  talkRanges,
   talkBlend,
   lipOpen = 0,
   lipShape = 0,
@@ -1230,10 +1233,35 @@ export const HubzCharacter3D: React.FC<HubzCharacter3DProps> = ({
   const rawBlink = blinkPhase > 3.18 ? Math.sin(((blinkPhase - 3.18) / 0.22) * Math.PI) : 0;
   const blinkBucket = Math.round(clamp(rawBlink) * 2) / 2;
 
-  const speakWeight = smoothstep(clamp(talkBlend !== undefined ? talkBlend : talking ? 1 : 0));
+  // Smooth C1-continuous speaking gesture envelope: bridges short intra-sentence breaths (<0.42s)
+  // at a soft 0.52 readiness floor and eases across longer pauses so gestures never snap.
+  let autoBlend = talking ? 1 : 0;
+  if (talkBlend === undefined && talkRanges && talkRanges.length > 0) {
+    const fadeIn = 0.28;
+    const fadeOut = 0.34;
+    let best = 0;
+    for (let i = 0; i < talkRanges.length; i++) {
+      const [s, e] = talkRanges[i];
+      if (sec >= s - fadeIn && sec <= e + fadeOut) {
+        const rIn = sec < s ? smoothstep((sec - (s - fadeIn)) / fadeIn) : 1;
+        const rOut = sec > e ? smoothstep(1 - (sec - e) / fadeOut) : 1;
+        best = Math.max(best, Math.min(rIn, rOut));
+      }
+      if (i + 1 < talkRanges.length) {
+        const nextS = talkRanges[i + 1][0];
+        const gap = nextS - e;
+        if (gap > 0 && gap < 0.42 && sec > e && sec < nextS) {
+          best = Math.max(best, 1 - 0.48 * Math.sin(((sec - e) / gap) * Math.PI));
+        }
+      }
+    }
+    autoBlend = best;
+  }
+  const speakWeight = smoothstep(clamp(talkBlend !== undefined ? talkBlend : autoBlend));
   const effLipOpen = talking ? Math.max(0, Math.min(3, Math.round(lipOpen))) : 0;
   const effLipShape = talking ? Math.max(0, Math.min(3, Math.round(lipShape))) : 0;
-  const effEnergy = talking ? clamp(voiceEnergy) : 0;
+  // Softly floor voiceEnergy while speaking so syllable pauses modulate gently without head/torso jerks
+  const effEnergy = speakWeight > 0.01 ? lerp(0.32, 1.0, clamp(voiceEnergy)) * speakWeight : 0;
 
   const faceTex = useMemo(
     () => makeFaceTexture(expr, effHair, effMustache, blinkBucket, effLipOpen, effLipShape, effGender, effHairStyle === "hijab"),
