@@ -74,7 +74,7 @@ Proven architecture for `1920x1080 @ 30 fps` (`11-13` min = `~23,400-28,000` fra
 3. **Hard `3-5s` Camera Cut Rhythm & Anti-Stall Guard:** Keep **`0:00 - 0:30`** high-energy (`32-35%` active motion, `5-7` visual cuts) and enforce a **hard `3-5s` max per camera framing**. Any spoken line longer than `6s` MUST split into `2-3` motivated angles (`wide` -> `close-up expression` -> `prop insert` / `over-the-shoulder`) so scenes never look frozen (`< 8%` static bins).
 4. **Fast Local Remotion Render (`Core Ultra / Intel iGPU`):**
    - Strictly avoid CSS `filter: drop-shadow` on animated elements and full-screen `<svg><pattern>` grids.
-   - Run `python scripts/qc_pixel_scan.py --audit-3d projects/longform/<ep-slug>/remotion/src` AND visually calibrate stills across EVERY room set, 2-character interaction, 3D data prop, and 2D cutaway BEFORE full render.
+   - Run `python scripts/qc_pixel_scan.py --audit-3d projects/longform/<ep-slug>/remotion/src` AND render/inspect 100% per-shot calibration stills (`scripts/calibrate_stills.py --keep-stills`) across EVERY room set, 2-character interaction, 3D data prop, and 2D cutaway to catch asset leaks and visual defects. STOP at Gate 1.5 for user go-ahead BEFORE running full `npx remotion render` (unless waived upfront).
    - Render silent video using cached `chrome-headless-shell.exe` with `--concurrency=8 --image-format=jpeg --jpeg-quality=90 --muted --gl=angle`, then mux 48 kHz mastered audio via `scripts/master_mux.py`.
 
 ---
