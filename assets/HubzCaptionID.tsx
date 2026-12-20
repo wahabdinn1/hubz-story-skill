@@ -584,7 +584,9 @@ export const HubzCaptionLongformID: React.FC<{
   bottomPx?: number;
   /** Optional custom label map for non-narrator speakers (e.g. `{ Wanita: "SARI" }`). */
   speakerLabels?: Record<string, string>;
-}> = ({ sec, chunks, bottomPx = 24, speakerLabels }) => {
+  /** Render the uppercase speaker pill left of dialogue captions (default false for clean film-style captions). */
+  showSpeakerBadge?: boolean;
+}> = ({ sec, chunks, bottomPx = 24, speakerLabels, showSpeakerBadge = false }) => {
   const activeChunk = useMemo(() => {
     for (let i = 0; i < chunks.length; i++) {
       const c = chunks[i];
@@ -598,7 +600,7 @@ export const HubzCaptionLongformID: React.FC<{
   const alpha = easeOutCubic((sec - activeChunk.start + 0.04) / 0.12);
   const rawSpk = activeChunk.speaker ?? "";
   const isDialogue = rawSpk !== "" && rawSpk.toLowerCase() !== "host" && rawSpk.toLowerCase() !== "narrator";
-  const badgeText = isDialogue ? (speakerLabels?.[rawSpk] ?? rawSpk.toUpperCase()) : "";
+  const badgeText = showSpeakerBadge && isDialogue ? (speakerLabels?.[rawSpk] ?? rawSpk.toUpperCase()) : "";
   const fullText = activeChunk.words.map((w) => w.word).join(" ");
 
   return (

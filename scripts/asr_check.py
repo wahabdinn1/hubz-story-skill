@@ -59,6 +59,34 @@ def norm(w: str) -> str:
     return ID_NUM_WORDS.get(clean, clean)
 
 
+def collapse_id_numerals(tokens: list[str]) -> list[str]:
+    """Collapse multi-word Indonesian numerals (`dua puluh empat`->`24`, `nol koma nol`->`00`)."""
+    out: list[str] = []
+    i = 0
+    n = len(tokens)
+    while i < n:
+        t = tokens[i]
+        if i + 2 < n and t in {"2", "3", "4", "5", "6", "7", "8", "9"} and tokens[i + 1] == "puluh" and tokens[i + 2] in {"1", "2", "3", "4", "5", "6", "7", "8", "9"}:
+            out.append(t + tokens[i + 2])
+            i += 3
+            continue
+        if i + 1 < n and t in {"2", "3", "4", "5", "6", "7", "8", "9"} and tokens[i + 1] == "puluh":
+            out.append(t + "0")
+            i += 2
+            continue
+        if i + 2 < n and t.isdigit() and tokens[i + 1] == "koma" and tokens[i + 2].isdigit():
+            out.append(t + tokens[i + 2])
+            i += 3
+            continue
+        if i + 1 < n and t == "0" and tokens[i + 1] == "0":
+            out.append("00")
+            i += 2
+            continue
+        out.append(t)
+        i += 1
+    return out
+
+
 def transcribe_padded(audio_path: Path, model_name: str, pad_sec: float = 0.6) -> str:
     """Pad 0.6s silence on both sides before Whisper transcription to avoid edge word clipping."""
     with tempfile.TemporaryDirectory() as td:
@@ -115,9 +143,9 @@ def main() -> int:
     if len(aligned) != len(script_words):
         errors.append(f"Word count mismatch: aligned={len(aligned)} vs script={len(script_words)}")
 
-    script_norm_list = [norm(w) for w in script_words if norm(w)]
+    script_norm_list = collapse_id_numerals([norm(w) for w in script_words if norm(w)])
     aligned_norm = [norm(item["word"]) for item in aligned]
-    aligned_norm_nonempty = [w for w in aligned_norm if w]
+    aligned_norm_nonempty = collapse_id_numerals([w for w in aligned_norm if w])
     align_ratio = SequenceMatcher(None, script_norm_list, aligned_norm_nonempty).ratio() if script_norm_list else 0.0
     if align_ratio < args.min_ratio:
         errors.append(f"Alignment ratio too low: {align_ratio:.3f} < {args.min_ratio:.2f}")
@@ -130,7 +158,7 @@ def main() -> int:
         raw_text = transcribe_padded(args.audio, args.whisper_model, pad_sec=args.pad_sec)
 
     if raw_text is not None:
-        raw_words = [norm(w) for w in raw_text.split() if norm(w)]
+        raw_words = collapse_id_numerals([norm(w) for w in raw_text.split() if norm(w)])
         raw_ratio = SequenceMatcher(None, script_norm_list, raw_words).ratio() if script_norm_list else 0.0
         raw_ratio_str = f" raw_ratio={raw_ratio:.3f}"
         if raw_ratio < args.min_ratio:

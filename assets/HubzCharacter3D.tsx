@@ -117,6 +117,7 @@ export interface HubzCharacter3DProps {
   holdCakeBox?: boolean;
   holdRock?: boolean;
   holdClipboard?: boolean;
+  holdSlipTex?: THREE.Texture;
   holdMug?: boolean;
   holdFlashlight?: boolean;
   phoneScreenColor?: string;
@@ -1242,6 +1243,7 @@ export const HubzCharacter3D: React.FC<HubzCharacter3DProps> = ({
   holdCakeBox = false,
   holdRock = false,
   holdClipboard = false,
+  holdSlipTex,
   holdMug = false,
   holdFlashlight = false,
   phoneScreenColor = "#6CE0FF",
@@ -1712,9 +1714,9 @@ export const HubzCharacter3D: React.FC<HubzCharacter3DProps> = ({
     lEnd = lerp3(lEnd, lEndTarget, speakWeight);
   }
 
-  if (holdClipboard && action !== "crouch-place" && action !== "slip-balance") {
-    lCtrl = [-0.42, -0.08, 0.18];
-    lEnd = [-0.34, -0.06 + Math.sin(sec * 1.9 + seed) * 0.015, 0.36];
+  if ((holdClipboard || holdSlipTex) && action !== "crouch-place" && action !== "slip-balance") {
+    lCtrl = [-0.42, -0.06, 0.20];
+    lEnd = [-0.34, -0.04 + Math.sin(sec * 1.9 + seed) * 0.015, holdSlipTex ? 0.40 : 0.36];
   }
 
   // Opuscar shoulder-girdle lift (`TECHNIQUE.md` §10): shoulders rise & shift subtly forward whenever arms lift above waist
@@ -1825,6 +1827,19 @@ export const HubzCharacter3D: React.FC<HubzCharacter3DProps> = ({
               <mesh position={[0, 0.11, 0.015]}>
                 <boxGeometry args={[0.075, 0.028, 0.016]} />
                 <meshStandardMaterial color="#CBD5E1" metalness={0.75} roughness={0.28} />
+              </mesh>
+            </group>
+          )}
+
+          {holdSlipTex && action !== "crouch-place" && action !== "slip-balance" && (
+            <group position={[lEnd[0] - 0.01, lEnd[1] + 0.11, lEnd[2] + 0.05]} rotation={[-0.18, 0.26, 0.06]}>
+              <mesh castShadow>
+                <boxGeometry args={[0.25, 0.33, 0.012]} />
+                <meshStandardMaterial color="#FEF08A" roughness={0.65} />
+              </mesh>
+              <mesh position={[0, 0, 0.008]}>
+                <planeGeometry args={[0.23, 0.31]} />
+                <meshStandardMaterial map={holdSlipTex} roughness={0.55} />
               </mesh>
             </group>
           )}
