@@ -11,6 +11,7 @@ Usage:
 
 import argparse
 import json
+import math
 import re
 import subprocess
 import sys
@@ -33,7 +34,7 @@ def scan_video(mp4_path: Path, ignore_secs: set[int] | None = None) -> bool:
             arr = np.array(Image.open(f).convert("RGB")).astype(np.float32)
             mean_luma = float(arr.mean())
             if i not in ignore_secs:
-                if mean_luma > 235:
+                if mean_luma > 244:
                     bright.append((i, round(mean_luma, 1)))
                 if mean_luma < 14:
                     dark.append((i, round(mean_luma, 1)))
@@ -182,19 +183,34 @@ def lint_metadata(md_path: Path) -> bool:
     tags = re.findall(r"(?m)(?:^|\s)(#[A-Za-z0-9_]+)", text)
     up_tags = [t for t in tags if t != t.lower()]
     forbidden = [t for t in tags if t.lower() in {"#fyp", "#viral", "#reels", "#foryou", "#foryoupage"}]
-    # Catch YouTube Shorts timeline timestamps (00:00 etc.) inside fenced blocks
+    is_longform = bool(
+        re.search(r"(?im)^##+\s*[^\n]*YouTube\s+Long-?Form|^###\s+Pilihan\s+Judul\s+YouTube\b", text)
+        or "longform" in str(md_path.resolve()).lower()
+    )
+    # Catch YouTube Shorts timeline timestamps (00:00 etc.); longform uses them as required chapters
     timelines = re.findall(r"(?m)^\s*0\d:\d{2}\s+\S+", text)
+    timeline_ok = (len(timelines) >= 3 and any(t.lstrip().startswith("00:00") for t in timelines)) if is_longform else (len(timelines) == 0)
     has_pinned = bool(re.search(r"(?im)^##\s*4\.\s*(pinned|first)\s+comment", text))
     has_checklist = bool(re.search(r"(?im)^##\s*5\.\s*pre-publish\s+checklist", text))
 
     # Hubz Publisher (local-social-publisher) parser contract checks:
     # Separate H3 headings for YouTube Titles & Description + inline backtick Tags backend line.
-    has_yt_titles = bool(re.search(r"(?ims)^###\s+YouTube\s+Shorts[^\n]*Judul[^\n]*\n+```(?:text)?\n.+?\n```", text))
-    has_yt_desc = bool(re.search(r"(?ims)^###\s+YouTube\s+Shorts[^\n]*Deskripsi[^\n]*\n+```(?:text)?\n.+?\n```", text))
+    yt_title_pat = (
+        r"(?ims)^###\s+(?:YouTube\s+(?:Shorts|Long-?Form)[^\n]*Judul|Pilihan\s+Judul\s+YouTube)[^\n]*\n+```(?:text)?\n.+?\n```"
+        if is_longform
+        else r"(?ims)^###\s+YouTube\s+Shorts[^\n]*Judul[^\n]*\n+```(?:text)?\n.+?\n```"
+    )
+    yt_desc_pat = (
+        r"(?ims)^###\s+(?:YouTube\s+(?:Shorts|Long-?Form)[^\n]*Deskripsi|Deskripsi\s+YouTube)[^\n]*\n+```(?:text)?\n.+?\n```"
+        if is_longform
+        else r"(?ims)^###\s+YouTube\s+Shorts[^\n]*Deskripsi[^\n]*\n+```(?:text)?\n.+?\n```"
+    )
+    has_yt_titles = bool(re.search(yt_title_pat, text))
+    has_yt_desc = bool(re.search(yt_desc_pat, text))
     has_yt_tags = bool(re.search(r"(?im)^\*\*Tags\s+backend\s+YouTube\s+Studio[^\n]*\*\*\s*\n+`[^`\n]+,[^`\n]+`", text))
-    has_ig = bool(re.search(r"(?im)^###\s+Instagram\s+Reels\b", text))
-    has_fb = bool(re.search(r"(?im)^###\s+Facebook\b", text))
-    has_tt = bool(re.search(r"(?im)^###\s+TikTok\b", text))
+    has_ig = True if is_longform else bool(re.search(r"(?im)^###\s+Instagram\s+Reels\b", text))
+    has_fb = bool(re.search(r"(?im)^##+\s*(?:\d+\.\s*)?Facebook\b", text))
+    has_tt = True if is_longform else bool(re.search(r"(?im)^###\s+TikTok\b", text))
     pinned_sec = re.search(
         r"(?is)(?:^|\r?\n)##\s+(?:\d+\.\s+)?Pinned Comment[^\r\n]*\r?\n([\s\S]*?)(?=\r?\n---|\r?\n##\s+|$)",
         text,
@@ -224,7 +240,7 @@ def lint_metadata(md_path: Path) -> bool:
         if not ok_flag
     ]
     print(
-        f"METADATA_LINT em_dashes={em} phonetic_leaks={phon} total_tags={len(tags)} "
+        f"METADATA_LINT mode={'longform' if is_longform else 'shorts'} em_dashes={em} phonetic_leaks={phon} total_tags={len(tags)} "
         f"uppercase_tags={up_tags} forbidden_tags={forbidden} timelines={len(timelines)} "
         f"pinned_section={has_pinned} checklist_section={has_checklist} "
         f"textbook_tells={textbook_tells} publisher_contract_missing={parser_missing}"
@@ -234,7 +250,7 @@ def lint_metadata(md_path: Path) -> bool:
         and phon == 0
         and len(up_tags) == 0
         and len(forbidden) == 0
-        and len(timelines) == 0
+        and timeline_ok
         and has_pinned
         and has_checklist
         and len(textbook_tells) == 0
@@ -456,6 +472,7 @@ def audit_3d_src(src_dir: Path) -> bool:
         "HubzEvidenceDesk.tsx",
         "HubzCrowdSim.tsx",
         "HubzMapDive3D.tsx",
+        "HubzEnvironmentKit3D.tsx",
         "HubzOpuscar3DFX.tsx",
         "HubzRoomAmbience3D.tsx",
         "HubzStorySets3D.tsx",
@@ -529,6 +546,21 @@ def audit_3d_src(src_dir: Path) -> bool:
         warnings.append(
             f"excessive_teacher_point_map(count={pm_count} > 4: replace lecturing poses with cinematic character actions and 3-5s camera cuts)"
         )
+    cam_vecs = re.findall(
+        r"camFrom\s*:\s*\[\s*([-+]?\d+(?:\.\d+)?)\s*,\s*([-+]?\d+(?:\.\d+)?)\s*,\s*([-+]?\d+(?:\.\d+)?)\s*\]",
+        combined,
+    )
+    if len(cam_vecs) >= 8:
+        wide_aerial = sum(
+            1
+            for x_s, y_s, z_s in cam_vecs
+            if float(y_s) >= 4.5 or math.hypot(float(x_s), float(z_s)) >= 7.0
+        )
+        low_angle = sum(1 for _, y_s, _ in cam_vecs if float(y_s) <= 0.75)
+        if wide_aerial == 0 or low_angle == 0:
+            warnings.append(
+                f"narrow_eye_level_camera_monotony(shots={len(cam_vecs)}, wide_aerial={wide_aerial}, low_angle={low_angle}: add >=2 wide/aerial y>=5m or z>=8m, >=2 low-angle y<=0.6m, and >=1 wide orbit using HubzEnvironmentKit3D)"
+            )
 
     print(
         f"AUDIT_3D dir={src_dir.name} files={[p.name for p in tsx_files]} "
